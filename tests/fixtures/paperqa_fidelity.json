@@ -1,0 +1,29 @@
+{
+  "selection": "12 physical PDF pages, 24 source elements; modality selection, no question/gold labels",
+  "cases": [
+    {"doc_id":"chen2024","page":2,"element":"Table 1 headers and power cells","tokens":["H100","H20","700","400"]},
+    {"doc_id":"chen2024","page":2,"element":"Estimated H20 price footnote","tokens":["estimated","relative","H100"]},
+    {"doc_id":"chen2024","page":3,"element":"Table 2 parameter units","tokens":["70 billion","8192","GQA"]},
+    {"doc_id":"chen2024","page":3,"element":"Staggered pipelining explanation","tokens":["staggered pipelining","hardware utilization"]},
+    {"doc_id":"li2025a","page":6,"element":"Table 6 cells","tokens":["245.37","39.19","58.57","27.02"]},
+    {"doc_id":"li2025a","page":6,"element":"Table 6 sampling scope","tokens":["20%","30%","HellaSwag","MMLU"]},
+    {"doc_id":"li2025a","page":7,"element":"Table 7 decimal cells","tokens":["376.41","53.77","210.80","28.22"]},
+    {"doc_id":"li2025a","page":7,"element":"Table 7 header and cost unit","tokens":["Table 7","zettaFLOPs"]},
+    {"doc_id":"wu2021a","page":5,"element":"Figure 6 caption value and cadence","tokens":["20%","every 6 months"]},
+    {"doc_id":"wu2021a","page":5,"element":"Figure 7 caption multiplier","tokens":["800","platform-level caching"]},
+    {"doc_id":"wu2021a","page":6,"element":"Figure 8 printed improvement","tokens":["28.5%","two-year"]},
+    {"doc_id":"wu2021a","page":6,"element":"Figure 8 scope caveat","tokens":["electricity demand","increase over time"]},
+    {"doc_id":"xia2024","page":3,"element":"Figure 3 caption relationships","tokens":["Hellaswag","GSM8K","dense and sparse"]},
+    {"doc_id":"xia2024","page":3,"element":"Fine-tuning configuration","tokens":["5e-5","10 epochs"]},
+    {"doc_id":"xia2024","page":4,"element":"Figure 4 caption, series and units","tokens":["Fig. 4","Forward","Backward","Optimizer","seconds"]},
+    {"doc_id":"xia2024","page":4,"element":"Figure 4 exact bar totals","tokens":["Fig. 4"],"unresolved":"Vector chart has no printed exact bar totals; native text/OCR does not establish values"},
+    {"doc_id":"shehabi2024","page":56,"element":"Direct water range and unit","tokens":["60","124","billion liters"]},
+    {"doc_id":"shehabi2024","page":56,"element":"Indirect water source definition","tokens":["power generation source","12,000"]},
+    {"doc_id":"shehabi2024","page":57,"element":"Figure 5.10 caption and population","tokens":["Figure 5.10","by county"]},
+    {"doc_id":"shehabi2024","page":57,"element":"Printed national energy and water","tokens":["176","800","billion"]},
+    {"doc_id":"strubell2019","page":2,"element":"Equation 1 fraction structure","tokens":["1.58","1000"],"unresolved":"Parsed numerator and denominator lack an explicit fraction relationship and subscripts"},
+    {"doc_id":"strubell2019","page":2,"element":"Equation 2 coefficient","tokens":["CO2e","0.954"]},
+    {"doc_id":"strubell2019","page":3,"element":"BERT hardware/time scope","tokens":["110M","16 TPU","96 hours"]},
+    {"doc_id":"strubell2019","page":3,"element":"NVIDIA BERT reported time","tokens":["79.2 hours","64 Tesla V100"]}
+  ]
+}

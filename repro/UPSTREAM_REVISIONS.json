@@ -1,0 +1,122 @@
+[
+  {
+    "name": "TAT-QA",
+    "revision": "870accc41953dcde885aabeb963d94aabdc0fbc3",
+    "url": "https://github.com/NExTplusplus/TAT-QA",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "../research_upstream/TAT-QA",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "FinQA",
+    "revision": "0f16e2867befa6840783e58be38c9efb9229d742",
+    "url": "https://github.com/czyssrs/FinQA",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "../research_upstream/FinQA",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "crag",
+    "revision": "de7c2961ae624a1483a138c5798e1f6d0c4fb0e0",
+    "url": "https://github.com/HuskyInSalt/CRAG",
+    "license_files": [],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "references/upstream/crag",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "hipporag",
+    "revision": "d5c8329422e0a0b834a15874545cb6a74b4f9b26",
+    "url": "https://github.com/OSU-NLP-Group/HippoRAG",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "references/upstream/hipporag",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "ircot",
+    "revision": "3c1820f698eea5eeddb4fba3c56b64c961e063e4",
+    "url": "https://github.com/StonyBrookNLP/ircot",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "references/upstream/ircot",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "kohakurag",
+    "revision": "f3d27c8d24616b75508795766355632640979e5b",
+    "url": "https://github.com/Kohaku-Lab/KohakuRAG",
+    "license_files": [],
+    "declared_license": {
+      "text": "Apache-2.0"
+    },
+    "symlink": true,
+    "restore": "references/upstream/kohakurag",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "openscholar",
+    "revision": "0e9b8fb912273d3dae39e593da86e4f6d3bf8de1",
+    "url": "https://github.com/AkariAsai/OpenScholar",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "references/upstream/openscholar",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "paperqa",
+    "revision": "c692d0dfeac4a0296599f7fe21a253a58b7ac12a",
+    "url": "https://github.com/Future-House/paper-qa",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": {
+      "file": "LICENSE"
+    },
+    "symlink": true,
+    "restore": "references/upstream/paperqa",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "s2g_rag",
+    "revision": "a891e5652a8521e4ddbea1fa76771ff6819819e7",
+    "url": "https://github.com/nianaaa/S2G-RAG",
+    "license_files": [],
+    "declared_license": null,
+    "symlink": false,
+    "restore": "references/upstream/s2g_rag",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  },
+  {
+    "name": "sure_rag",
+    "revision": "fa9ec380d32eb9092512a8d00f906828b036b0fb",
+    "url": "https://github.com/mouwumou/SURE-RAG",
+    "license_files": [
+      "LICENSE"
+    ],
+    "declared_license": {
+      "text": "Apache-2.0"
+    },
+    "symlink": false,
+    "restore": "references/upstream/sure_rag",
+    "redistribution": "Two MIT helper source files with licenses are bundled. Other upstream checkouts are external."
+  }
+]

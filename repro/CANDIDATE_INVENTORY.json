@@ -1,0 +1,1060 @@
+{
+  "files": [
+    {
+      "path": "wattbot/__init__.py",
+      "bytes": 87,
+      "sha256": "43ea7c6b303cde9c8f723e1821cbdba50c78f00260873c47ce2db2c1af6c747c"
+    },
+    {
+      "path": "wattbot/__main__.py",
+      "bytes": 67,
+      "sha256": "2b2c36c4de79e5988b3cc64e17c8d966a500b68b12a2cbf89d2646778bd15c64"
+    },
+    {
+      "path": "wattbot/answer_serialization.py",
+      "bytes": 3963,
+      "sha256": "f5fe24f774e5c9c295343912babc98587a98b1c04cd343f0fa9dc6ec172e4663"
+    },
+    {
+      "path": "wattbot/api_budget.py",
+      "bytes": 22277,
+      "sha256": "a42c24d46f9e64ab2fb4524ca003fd16ece9e4fb2a7caaac6b8da57a07cc3983"
+    },
+    {
+      "path": "wattbot/backbone_live.py",
+      "bytes": 26431,
+      "sha256": "90985f0152d0d61085fc994867fd63f17937d5632f5b9f2d14911a3a48385451"
+    },
+    {
+      "path": "wattbot/backbone_protocol.py",
+      "bytes": 5489,
+      "sha256": "fe606ed3d656c97680c65a5b8aeb57e6e4e527047b2fcecff3a90027a10551aa"
+    },
+    {
+      "path": "wattbot/benchmark.py",
+      "bytes": 3893,
+      "sha256": "3d82a542648761ed9f2ae3a11bd5f9e00b93315239aa7120fa7401457123cae4"
+    },
+    {
+      "path": "wattbot/campaign_authorization.py",
+      "bytes": 16186,
+      "sha256": "358ff1c351f62439f0f5acea00c8ca0732bcdf2aa7c021768a881dbe347a5917"
+    },
+    {
+      "path": "wattbot/chunking.py",
+      "bytes": 3615,
+      "sha256": "f5a32a4657d77fd49fc3ba99c4221ef4a9846636ca23784b830cf05578ebaba9"
+    },
+    {
+      "path": "wattbot/cli.py",
+      "bytes": 11300,
+      "sha256": "6560066c9256af477993e86f24ea870c00cc6567210ef24db13809cedbcb6b41"
+    },
+    {
+      "path": "wattbot/common.py",
+      "bytes": 4779,
+      "sha256": "07ae74ed292e1010a67459c54ad37458d3048940f90b53bf72c8c8a13d2febb2"
+    },
+    {
+      "path": "wattbot/contracts.py",
+      "bytes": 3532,
+      "sha256": "d034a5ddbef924bf87792bb09a8bc6a1e9d65793dd82fe48f75034ae200fb22a"
+    },
+    {
+      "path": "wattbot/corpus.py",
+      "bytes": 9843,
+      "sha256": "b71b23c30c80be40bc62f74893103920353bb350845fa821c8c4cd69496a45a1"
+    },
+    {
+      "path": "wattbot/dense.py",
+      "bytes": 9847,
+      "sha256": "7a0453d2229adfe78c9357694b8ccd14bd09897f1ae0a64a23294ca9356b0dad"
+    },
+    {
+      "path": "wattbot/diagnostic_trace.py",
+      "bytes": 5528,
+      "sha256": "592961fca587c1d83e2fe709c4e5b2ea7753f0b11eaf10b3dd9ccf9d648681fd"
+    },
+    {
+      "path": "wattbot/download.py",
+      "bytes": 7386,
+      "sha256": "edc644a90458935568c55ca6be538922a0afa24949454bccb39656ea66292eb9"
+    },
+    {
+      "path": "wattbot/evaluation.py",
+      "bytes": 4939,
+      "sha256": "99b0e32f9404c3e283aebb859ae35b8194a52798dd33fc7f4068afd9c621d0be"
+    },
+    {
+      "path": "wattbot/evidence_chains.py",
+      "bytes": 98400,
+      "sha256": "eabb5803e558f7b77d7d1a9e8c443369fcd323d84449c0ff197a03c1bf139077"
+    },
+    {
+      "path": "wattbot/evidence_gap_recovery.py",
+      "bytes": 72758,
+      "sha256": "2e37991aaca0f6d2e9db6912d218df2eb04a20ae15d1d3392a1051e5d946a69a"
+    },
+    {
+      "path": "wattbot/evidence_ordering.py",
+      "bytes": 7039,
+      "sha256": "e7d88a4775340cba35ad27cf5a2c734928778f2e3d3295a6d4690f5405ea7191"
+    },
+    {
+      "path": "wattbot/evidence_selection.py",
+      "bytes": 12321,
+      "sha256": "ccd1767135c2a427a74e8cb895885c749149c52f575db69a875468505b978abf"
+    },
+    {
+      "path": "wattbot/extractive.py",
+      "bytes": 2959,
+      "sha256": "7fe1b8fedff46aa7f2cc6b07b5ccd9b66ea2026516b69fa4a245b455ca08f86f"
+    },
+    {
+      "path": "wattbot/fusion.py",
+      "bytes": 1190,
+      "sha256": "83e9ce5de13400491117a9e602d2eff44dca30852f10c929582fb0a39514c12d"
+    },
+    {
+      "path": "wattbot/generation.py",
+      "bytes": 13398,
+      "sha256": "fd7d32dac4a8673a5a14d60fdaf3899d864f2816a266baa85ad5bfb63e1c3c51"
+    },
+    {
+      "path": "wattbot/indexing.py",
+      "bytes": 2240,
+      "sha256": "d0b9233189d3fdaf3bac19dc5e2060c99bf83212ad81cbf1a8fd4596bf64554e"
+    },
+    {
+      "path": "wattbot/kohaku_live.py",
+      "bytes": 12890,
+      "sha256": "65025522fe0a49933242f346faa42eb3e23b248100d4438273fce0940a9eb08f"
+    },
+    {
+      "path": "wattbot/kohaku_production.py",
+      "bytes": 45748,
+      "sha256": "ede3eff44fdcd284fd06b74bfd58397bacb3cacdd08e050bce45738515aa9cff"
+    },
+    {
+      "path": "wattbot/kohaku_recovery.py",
+      "bytes": 36647,
+      "sha256": "a489a20dbaaeafc8e5f117022fe54c31af8b2e1baf06bf3141e2a3081f628c83"
+    },
+    {
+      "path": "wattbot/kohaku_runtime.py",
+      "bytes": 4167,
+      "sha256": "0dae3c89423c3dad6c979325aa537e2389970fd227d3faeb8f76d02900fdc834"
+    },
+    {
+      "path": "wattbot/llm_io.py",
+      "bytes": 3691,
+      "sha256": "58e412c8b39e3960e3f9ed4f8b1ae77907f0921bae65bba4b39a2926af99ef95"
+    },
+    {
+      "path": "wattbot/modelapi.py",
+      "bytes": 7735,
+      "sha256": "18202c13f1943f5603426d3a15cc4da3187c92b155232fb68d9f57ccecdc0806"
+    },
+    {
+      "path": "wattbot/modelapi_budget.py",
+      "bytes": 12726,
+      "sha256": "ba3558179901e5ef63424805d671259c72d94eae64a2385177ecb37dce4b3b7f"
+    },
+    {
+      "path": "wattbot/modelapi_prepaid.py",
+      "bytes": 18753,
+      "sha256": "8bef902974a7c82b5503b144f046cb8483ef7335665fda79a1999eb2bc6d1315"
+    },
+    {
+      "path": "wattbot/modelapi_submission.py",
+      "bytes": 16260,
+      "sha256": "78c937cb8e2d345037828be640ecb25600495030233245c2066970fad812fbf6"
+    },
+    {
+      "path": "wattbot/neural_assets.py",
+      "bytes": 2920,
+      "sha256": "1667650950d8032793536ff6710062f17d316f12cc0eb41c85cb0b36f9083507"
+    },
+    {
+      "path": "wattbot/neural_backend.py",
+      "bytes": 3655,
+      "sha256": "362eea29da9ca10bd4a64a71e92fde250de5d66834cf8654c744073ee1cf7fad"
+    },
+    {
+      "path": "wattbot/neural_context.py",
+      "bytes": 4634,
+      "sha256": "b52696ee33a8523df8b55cde88a5f83673f8058184f22e938287949275f34a86"
+    },
+    {
+      "path": "wattbot/numeric.py",
+      "bytes": 11712,
+      "sha256": "9b0ef5669937269670ab0f4d243c652c295b435d58161b095272513118274aa0"
+    },
+    {
+      "path": "wattbot/openrouter_resume.py",
+      "bytes": 11014,
+      "sha256": "be18ca07d385796695f17885e3f9c1f3222f1a8bbf04e116189fa6d1139ef2ba"
+    },
+    {
+      "path": "wattbot/operand_verification.py",
+      "bytes": 12071,
+      "sha256": "13cb9748870435c482d7cf848e5fc54d1ceb3c7ba7528e9b5b6461bcc4a1b872"
+    },
+    {
+      "path": "wattbot/paperqa_agent.py",
+      "bytes": 13069,
+      "sha256": "53862352747f19c0202c5bafc3e94fd041a68c523523663fd15b093c24832778"
+    },
+    {
+      "path": "wattbot/paperqa_fidelity.py",
+      "bytes": 3922,
+      "sha256": "a60494c17eac4086edfe2101a61bfd3908bcaafd97e5f8d1f7ee7100d5582933"
+    },
+    {
+      "path": "wattbot/paperqa_runtime.py",
+      "bytes": 9263,
+      "sha256": "37d262859059e41755fcb851816e491bebd76aa3d1a0d7a9b5877bf5491cf62a"
+    },
+    {
+      "path": "wattbot/paperqa_sources.py",
+      "bytes": 5428,
+      "sha256": "4d64263aeacd00cf087243852a72af9fea209224f78c2416e7aacb4db8f09f3b"
+    },
+    {
+      "path": "wattbot/parsing.py",
+      "bytes": 10546,
+      "sha256": "31ebbab7d18d499c80f368fc399d339786bf918919dc5c7bf4975c5ac68783dc"
+    },
+    {
+      "path": "wattbot/pdf_tables.py",
+      "bytes": 7404,
+      "sha256": "2b364375810e1a75020798fee56df9d7f11ab51582f3307bcdbb56c4a482494f"
+    },
+    {
+      "path": "wattbot/pipeline.py",
+      "bytes": 5867,
+      "sha256": "33791b81c660bbb15cb9ce9f68853033e22dd0ea802c5b77c7359d80eadcb667"
+    },
+    {
+      "path": "wattbot/planning.py",
+      "bytes": 2218,
+      "sha256": "fef908764a7d2dd2665a63a4fbffbb108ebe02137d407e1daadc603f26399c93"
+    },
+    {
+      "path": "wattbot/production_run.py",
+      "bytes": 7672,
+      "sha256": "470bf6e1cb1da678866ef4bd388176b721ae5d6d7bcf51c71e8d020f4d9614de"
+    },
+    {
+      "path": "wattbot/prompts.py",
+      "bytes": 4517,
+      "sha256": "8bb41e57d05190653b455396c2190065ca1779feed393453272aa77c4e748e46"
+    },
+    {
+      "path": "wattbot/q145_recovery.py",
+      "bytes": 16459,
+      "sha256": "edefdff8de90e24c7e966cc2b78ad299c7d288265095410a36249614faa4ef5b"
+    },
+    {
+      "path": "wattbot/question_requirements.py",
+      "bytes": 32464,
+      "sha256": "ac875328c2324d2f4f3dc45fe906cacfb76add5820fe3d607be1021280b9c71e"
+    },
+    {
+      "path": "wattbot/reranking.py",
+      "bytes": 2199,
+      "sha256": "9ea8cf563545e31f6cf664583bf0c61d3628215486f651912f50e6ed48719ac5"
+    },
+    {
+      "path": "wattbot/resources.py",
+      "bytes": 1985,
+      "sha256": "112faeecabd0adcb288c026f114c4dff8613cf76ebe599a9eb2a2d12f510c624"
+    },
+    {
+      "path": "wattbot/retrieval.py",
+      "bytes": 10632,
+      "sha256": "603ec1b0ffd41ef6319b51576d1f40969492c19551bd9a495313f5774b896c43"
+    },
+    {
+      "path": "wattbot/run_budget.py",
+      "bytes": 18247,
+      "sha256": "cc8f2f3363f6173d9ece4e46085308e506dc9583337904de1b071b6a67235ba6"
+    },
+    {
+      "path": "wattbot/runner.py",
+      "bytes": 7995,
+      "sha256": "62e3bfd49759be23cf936bfd9541d695310d7cfe288db8b3b8321bf8a5e45231"
+    },
+    {
+      "path": "wattbot/scientific.py",
+      "bytes": 27876,
+      "sha256": "db7899a0eb38e6756e0585be57356b2243ec7336b6544a2f0f461b578e8aa5de"
+    },
+    {
+      "path": "wattbot/scientific_policy.py",
+      "bytes": 1770,
+      "sha256": "17893dcee7239a733a9fd4b53f939b6ce4d230450ea12c41272c2ab39c432c29"
+    },
+    {
+      "path": "wattbot/scientific_run.py",
+      "bytes": 13600,
+      "sha256": "b8a4f3cb9325960428ad7d129c61e3373263fee7f1a4780093680e5673594de7"
+    },
+    {
+      "path": "wattbot/scope_selection.py",
+      "bytes": 8822,
+      "sha256": "9fe1f8a10bd8d4907edc6f7cf40025d4612e90be0fa52615857dac25822b9682"
+    },
+    {
+      "path": "wattbot/semantic_proof_integration.py",
+      "bytes": 21248,
+      "sha256": "dd25bb3979c2ede91080e8a5733b2967208bf098e3870171d795ab71c1627f44"
+    },
+    {
+      "path": "wattbot/smoke.py",
+      "bytes": 3332,
+      "sha256": "e82e715bbcf5f5d67fe9e6ca8f44dd10ee99371712b909d1d7bfd58b966def8e"
+    },
+    {
+      "path": "wattbot/source_selection.py",
+      "bytes": 8787,
+      "sha256": "a156cc59d207abd82837de6743def9f6ce503a5d24a18fa80a51d11dc7fc1de1"
+    },
+    {
+      "path": "wattbot/sparse.py",
+      "bytes": 2163,
+      "sha256": "627ff497f188ef41f51b8027b185a3687c6df4722961d8d27570fa7eb52510a1"
+    },
+    {
+      "path": "wattbot/status_report.py",
+      "bytes": 5215,
+      "sha256": "eed10b0500880cdbaebacd42eb6b96ed70796f4bae6c90a202a1bd4fe035ae79"
+    },
+    {
+      "path": "wattbot/storage.py",
+      "bytes": 701,
+      "sha256": "d3c1a07e83f70e7e625a637ab6376d1af0c5f952649bb7ff401cd31b625cae36"
+    },
+    {
+      "path": "wattbot/submission_budget.py",
+      "bytes": 29178,
+      "sha256": "2ad43b6b4da0405bed7e0370d78be555d3e22e010fb0e828c007fd4fe9fad0e6"
+    },
+    {
+      "path": "wattbot/submission_csv.py",
+      "bytes": 10904,
+      "sha256": "de84bcea83da688bb6ec1e9f7a5ba141d4b5f65355a9447cdbd1fe685e441c00"
+    },
+    {
+      "path": "wattbot/submission_run.py",
+      "bytes": 72119,
+      "sha256": "6feb7a0ca4fbcfb856f1af15bc92b13ae444df970b66a20b9a27cc6b56c65d7a"
+    },
+    {
+      "path": "wattbot/table_geometry.py",
+      "bytes": 18995,
+      "sha256": "1e56c426edddbca470ffd6607e0d320b4e3e11b1073049df9779cc1b72e3d367"
+    },
+    {
+      "path": "wattbot/transport.py",
+      "bytes": 2161,
+      "sha256": "a867563b6691615c725d685dc6fdfd1fdf08254c9cb4d2e3bc0390c43732f69d"
+    },
+    {
+      "path": "wattbot/upstream_mechanisms.py",
+      "bytes": 1693,
+      "sha256": "099b2432a227648faf8e3a38af19fb8440ae0130715f69dc488302dc3363a1a2"
+    },
+    {
+      "path": "wattbot/verification.py",
+      "bytes": 11110,
+      "sha256": "e542743a4d548d977eec399902c941f8c0b28911fd3e2d8f0e36ba68feecf8ee"
+    },
+    {
+      "path": "tests/step5_cases.py",
+      "bytes": 7006,
+      "sha256": "f29cddc7037d53d7d2399d817236494cbdb5454f161e4963f9d7584c82f00451"
+    },
+    {
+      "path": "tests/test_acceptance.py",
+      "bytes": 3646,
+      "sha256": "dfcc04c9fbc5fcc0c95255b10e4debb49c5bdf277720a219b9cd232a4c8d7933"
+    },
+    {
+      "path": "tests/test_answer_serialization.py",
+      "bytes": 4163,
+      "sha256": "74e54d7d0fa1ce5f8498f99f8bc51376f214421cd9e8aab957ecab1ccd584127"
+    },
+    {
+      "path": "tests/test_api_budget.py",
+      "bytes": 15417,
+      "sha256": "7749f45d134f4c7702ed9b430a17ab8ef1c0c62670098678fe5bae7f4d751c19"
+    },
+    {
+      "path": "tests/test_campaign_amendments.py",
+      "bytes": 12255,
+      "sha256": "d8cb7386bc7660aff704904488869a9e14f947938c308bd070ea969b3f57950a"
+    },
+    {
+      "path": "tests/test_campaign_budget.py",
+      "bytes": 11787,
+      "sha256": "b7458696b2f117d5361d73320fae77c440cdb61915fef0e3ac8f788ae67f0dc6"
+    },
+    {
+      "path": "tests/test_canonical_inference.py",
+      "bytes": 11302,
+      "sha256": "4a8dd420268b0c78238d34a2e58c3ae9340a8a88dd28f91d0a2a3a57e1d6061f"
+    },
+    {
+      "path": "tests/test_common.py",
+      "bytes": 472,
+      "sha256": "29d702343c6f2273fdf668abce96c6016e089d0cdc8065198d85fe03b468e7da"
+    },
+    {
+      "path": "tests/test_core.py",
+      "bytes": 13496,
+      "sha256": "c8e0a046dafa033e50a4b526251e9e39f83af4b02dff00a125a31951479a7931"
+    },
+    {
+      "path": "tests/test_diagnostic_trace.py",
+      "bytes": 2003,
+      "sha256": "512616b1419ff5d8d94d2458d0d37dd8ac6cbddf661f3ff1aa0becb4d7eef5f4"
+    },
+    {
+      "path": "tests/test_evidence_chains.py",
+      "bytes": 41604,
+      "sha256": "0f2af75b55b6ba0ca11d3d05bcfabc3b8064ba8f2e8c629703359202125e39d6"
+    },
+    {
+      "path": "tests/test_evidence_gap_recovery.py",
+      "bytes": 35113,
+      "sha256": "3cad32c0e1c0f81fd82921a1a6d7f3e5c2dc2317c0479b2799665dcd1af2f2b6"
+    },
+    {
+      "path": "tests/test_evidence_ordering.py",
+      "bytes": 11387,
+      "sha256": "1658fb98dc58252329864cbfbc58a1efe82eea7beac556779bd4bdc74cc9f859"
+    },
+    {
+      "path": "tests/test_evidence_selection.py",
+      "bytes": 9976,
+      "sha256": "d0bdbbcc80d844c9010c561f6f7113ae684c7347467235138c08c1642f2e03e7"
+    },
+    {
+      "path": "tests/test_evidence_wiring.py",
+      "bytes": 5295,
+      "sha256": "eaa8ea7c96992ae8ed3e2c7153294760fc7192b5f8c82fe02de2c144499d3779"
+    },
+    {
+      "path": "tests/test_indexing.py",
+      "bytes": 1557,
+      "sha256": "0c82410be2591d64a67170178b054fdab54f98cbae2d06f55d7ed7daec6ffe66"
+    },
+    {
+      "path": "tests/test_kohaku_production.py",
+      "bytes": 2501,
+      "sha256": "9d48678be8e390e7e4c94ad76c6654b1cebd98db92e708c02ae972726da17145"
+    },
+    {
+      "path": "tests/test_llm_io.py",
+      "bytes": 3518,
+      "sha256": "acd92f146f850187954ec6d95802b96ce4d984773c0a7e63789e690b20170284"
+    },
+    {
+      "path": "tests/test_migration.py",
+      "bytes": 8282,
+      "sha256": "9c829624ff96bab3eebfa5bb1b73331a571e1bb69dabf36d2ab4f919eb175079"
+    },
+    {
+      "path": "tests/test_modelapi.py",
+      "bytes": 9376,
+      "sha256": "af0fc01a24b0cecbb5fb06cffb68031791de1940be41bfd753a81b1a6e4aa8a9"
+    },
+    {
+      "path": "tests/test_modelapi_budget.py",
+      "bytes": 12530,
+      "sha256": "7eb4ed6d6dcbd47ffc7ee9d7c4636fe7963884251b43985351566a5d12cdfb58"
+    },
+    {
+      "path": "tests/test_modelapi_prepaid.py",
+      "bytes": 6460,
+      "sha256": "c09d1aef4a8da496432a01a9172804fb6aa74508983dcbd2c0ca6c7ee66c1dea"
+    },
+    {
+      "path": "tests/test_openrouter_resume.py",
+      "bytes": 5068,
+      "sha256": "23442141ec5e0cfd93b62415e4c35fd65540dc671cbddf879998a64e98a655c1"
+    },
+    {
+      "path": "tests/test_operand_followup.py",
+      "bytes": 13421,
+      "sha256": "8dbf089fc3b185c13daed1416d5a552727d534f015c2ac23d88aa2e6e0954932"
+    },
+    {
+      "path": "tests/test_operand_verification.py",
+      "bytes": 14009,
+      "sha256": "cca990e38f8aab637f2cef554801aabacac4f7544fda6587931a3e0743806554"
+    },
+    {
+      "path": "tests/test_paired_pilot_scope.py",
+      "bytes": 1587,
+      "sha256": "f540bf2e6892cfb85cf843ce71d1b3ec2332d4161e46c49eaef37a933a831a46"
+    },
+    {
+      "path": "tests/test_paperqa_agent.py",
+      "bytes": 2430,
+      "sha256": "50f2174cb69fcd2ed211c857ff62b45b120d16f18965c300165b2766a8c16129"
+    },
+    {
+      "path": "tests/test_paperqa_sources.py",
+      "bytes": 4881,
+      "sha256": "2feee53da0354c717187432fd75b4fe3aadc707445be084a3004bd67be0716ff"
+    },
+    {
+      "path": "tests/test_parsing.py",
+      "bytes": 4176,
+      "sha256": "c106cdaf114d1f0fae75191351f58876f55572aaa77425d3c8d1573024ff4156"
+    },
+    {
+      "path": "tests/test_pdf_tables.py",
+      "bytes": 14396,
+      "sha256": "a58522950bae3e47d0f9a68902ea550d92a43e742ecd26632f9c62e669740d0b"
+    },
+    {
+      "path": "tests/test_production_environment.py",
+      "bytes": 1280,
+      "sha256": "89777cca7edf210935741d9b4f918d5e7377bc918acfda325dfa99a8ca6fe238"
+    },
+    {
+      "path": "tests/test_q145_recovery.py",
+      "bytes": 5506,
+      "sha256": "87b4f7393f8ee198096b1e37414c450bc355c46bfa211e331ba6fdc5ae723e65"
+    },
+    {
+      "path": "tests/test_question_page_recovery.py",
+      "bytes": 21716,
+      "sha256": "e6c6506a447743872bb5edeef953cc658ebf354fc33ba895e8273cdfaf800e6f"
+    },
+    {
+      "path": "tests/test_question_requirements.py",
+      "bytes": 20882,
+      "sha256": "34459ac84021bbf6a442d17001f354367c7facc161cb99edb8a5ad52066606cc"
+    },
+    {
+      "path": "tests/test_retrieval.py",
+      "bytes": 5787,
+      "sha256": "1460365b63cf045d07f19c1af5b96c778f6d91b4f4351060a815e16ee9605d8c"
+    },
+    {
+      "path": "tests/test_runner.py",
+      "bytes": 5885,
+      "sha256": "f7fd5f4eef094541e4c01080905e6103fe9084d84df507a50bc77e750e72e636"
+    },
+    {
+      "path": "tests/test_scientific.py",
+      "bytes": 5262,
+      "sha256": "786acd4b24491fbfb64b1d9c7f8d68d2495f27e2f96db19c7a1ede8562e12217"
+    },
+    {
+      "path": "tests/test_scientific_policy.py",
+      "bytes": 1868,
+      "sha256": "9ad8e5911c2507ebfb2c6b8e1df1dc43ad764ad02b148c11e017d59372066234"
+    },
+    {
+      "path": "tests/test_scientific_run.py",
+      "bytes": 2270,
+      "sha256": "ea19a9de4e838917f7018d93dcb5b82815fb9a0a97292382c8d1d434b3bf9591"
+    },
+    {
+      "path": "tests/test_scope_selection.py",
+      "bytes": 9681,
+      "sha256": "d36f17569ee5755c46db2d55cebeb805a2791f21b494ff95835544c2d90eb8f1"
+    },
+    {
+      "path": "tests/test_semantic_proof_integration.py",
+      "bytes": 33759,
+      "sha256": "03817b108976fedf1b8633007144ae0a39b7ecb52abc16d24872a9ae2a82856c"
+    },
+    {
+      "path": "tests/test_semantic_proof_integration_hardening.py",
+      "bytes": 30999,
+      "sha256": "a643284318aa3f5d98ae1d73ba8c0bd16714969bc675f7e631594ee8283adc27"
+    },
+    {
+      "path": "tests/test_source_selection.py",
+      "bytes": 5869,
+      "sha256": "df2327e3a72241ec5c958053353c815b0bc2ec9e2e190c7169fa8336a684beb9"
+    },
+    {
+      "path": "tests/test_status_report.py",
+      "bytes": 2004,
+      "sha256": "25807e61f6fc8d9875a6e45023d9c4a634dd74134d593412dbca6a42d449651e"
+    },
+    {
+      "path": "tests/test_step5_adversarial.py",
+      "bytes": 3033,
+      "sha256": "69ce91e07c21684ace54e9a641723ee97f15643b303f037cfb256c60450d6817"
+    },
+    {
+      "path": "tests/test_step5_operations.py",
+      "bytes": 5873,
+      "sha256": "5659c78788e878c1143d9e1c9a06f0092c589e99ab8562d24c5210be54171766"
+    },
+    {
+      "path": "tests/test_submission.py",
+      "bytes": 33202,
+      "sha256": "a5fe2f39a707996020972df9ac907542def4cb26b83caaf29dbe8514833d216a"
+    },
+    {
+      "path": "tests/test_table_geometry.py",
+      "bytes": 21348,
+      "sha256": "442c6c916ba911e49187a460ae57c85c4043ae10366ed993851690aa6e08be79"
+    },
+    {
+      "path": "tests/test_table_structure_gate.py",
+      "bytes": 5773,
+      "sha256": "416bd60d1b78c66108172830788e3db84cc20c7e7bad9cf142cea4af194f8f96"
+    },
+    {
+      "path": "tests/fixtures/paperqa_fidelity.json",
+      "bytes": 3116,
+      "sha256": "ca2e0d433b4c2fec3cd8da97854ff40d7bf6816c1e8b29a2214029f8293a3f4b"
+    },
+    {
+      "path": "configs/inference/README.md",
+      "bytes": 7878,
+      "sha256": "60e28bd44eb243e7d1c125f68481880efca17df12e0efcc048d9d17b1f27f9d4"
+    },
+    {
+      "path": "configs/inference/baseline.json",
+      "bytes": 1269,
+      "sha256": "10a3235685942b1ba48bd8ba36e65698e4874829339a17e878beb1f546456bfa"
+    },
+    {
+      "path": "configs/inference/candidate.json",
+      "bytes": 1211,
+      "sha256": "c2fbd865967f0bb38f4c81eab33bf591d350fcd8b3fbdd5cb26191ac672866b3"
+    },
+    {
+      "path": "configs/inference/control.json",
+      "bytes": 1211,
+      "sha256": "6ec90d6f7a8935817849a0f2228ebda3028f684c6b63a44ceeac04b97075628b"
+    },
+    {
+      "path": "configs/inference/semantic_step4.json",
+      "bytes": 1285,
+      "sha256": "66e39c8f416a8cb54ffba71a6db9cc0006e8c70170af434b0b40d961b7780346"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8016,
+      "sha256": "0ce98e5ef82d62f50274a817fe6f19d1068278b4d72af36c32429c5ccbfc193f"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 624,
+      "sha256": "194121d25632cae655f2cd2b53da1827ceef3af44c6122335354408c6374d9a0"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 155,
+      "sha256": "23969b60275d66cdee28ed207f0ff9b130df28f80f58de3f2df11f52f7fd572b"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 1778,
+      "sha256": "c94a0df23fbaadcd0a18ca9198c5ef357f7d5e557052220d32130bfd2bc5bde5"
+    },
+    {
+      "path": "EVALUATION_SUMMARY.md",
+      "bytes": 2796,
+      "sha256": "3c72894eb8d9e552752e08fe8f40fac9aada3fcab237a0e58bd5cfb57761085f"
+    },
+    {
+      "path": "IMPLEMENTATION_GAP_MATRIX.md",
+      "bytes": 7187,
+      "sha256": "51ed58b5af66189776c4ecf4959cbfc3c8121a5f39d0841200e8090a3ce11d9d"
+    },
+    {
+      "path": "PIPELINE_ROOT_CAUSE.md",
+      "bytes": 10177,
+      "sha256": "8d147d6e1e9cb97dcff02482788aaec6d546747c1314b825c5bd5d3e5bbcbd22"
+    },
+    {
+      "path": "REPAIR_CHANGELOG.md",
+      "bytes": 2023,
+      "sha256": "9542c349555283a876b91d0de8bd3e2496f78fe7ad9850787b7d3532166d6cb5"
+    },
+    {
+      "path": "WATTBOT_CODEX_MISSION.md",
+      "bytes": 19291,
+      "sha256": "c0b6efa8e23890a800bc7716feacc635fca2d78d793097f9b101967a11035f11"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/STEP4_CONTEXT_INVENTORY.md",
+      "bytes": 52654,
+      "sha256": "85ace1a4c64706f893d9952291cc69ab2e82540990967c9b9ae54fbc34d3d041"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step1/QUESTION_REQUIREMENT_CONTRACT.md",
+      "bytes": 5339,
+      "sha256": "2c7257518340f03632dd77b54b3518d4998b8deebaaae8c3c7a8c0d7161d7644"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step1/SEMANTIC_PLANNER_IMPLEMENTATION.md",
+      "bytes": 5188,
+      "sha256": "caa3d77948a391e3bb3db1f0dc8004eb78588cc31ef40d3bc0cfddf84d604c38"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step1/STEP1_TEST_RESULTS.md",
+      "bytes": 3211,
+      "sha256": "f333e307488773dcd17bfd33fd2eee53f4e11421290feafb8ed2402c7d990439"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step1/STEP2_INTERFACE_AND_READINESS.md",
+      "bytes": 2748,
+      "sha256": "ea0cb546d6be6590dc1b3c5a1572eae560010cb47dc1913a186787c643600864"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step1/UPSTREAM_SOURCE_MANIFEST.md",
+      "bytes": 7065,
+      "sha256": "b4051d3169b13ca555ae4aa0fd7776efbdd7bd1e787ffd859e557c565df982d6"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step1/VERIFIED_SOURCE_MECHANISMS.md",
+      "bytes": 10082,
+      "sha256": "8d506e683090d648ddbeeb2894cb7ffaa873cef194b580bac0848c03c5881c87"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step2/SOURCE_GROUNDED_CHAIN_DESIGN.md",
+      "bytes": 10484,
+      "sha256": "b9dbeecf8492952ba4167d3c0f70467efbb86131c5eb1c6383241f52b0cc9b57"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step2/STAGE_02_ACCEPTANCE.md",
+      "bytes": 6852,
+      "sha256": "1a23e980c97489767f1f97ef42fe3162dfe3d2ef139fff2027ce271533d45bab"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step2/STEP2_TEST_RESULTS.md",
+      "bytes": 4833,
+      "sha256": "36f62f60310ac63d67f0a97677662e45672b43fbd7af90803985a18ef6218e3f"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/BOUNDED_RECOVERY_RUNTIME.md",
+      "bytes": 3767,
+      "sha256": "1442ea3ce9dd93ed8c5c4ca71c414ed4c112257b2fafb0131956595724ae1b3d"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/CANONICAL_PAGE_RECOVERY_AUDIT.md",
+      "bytes": 2633,
+      "sha256": "18a746b18a2b97ff07650f20d9b94efd25e515c1f2210e3da19a2b2e4b6a66ee"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/DEPENDENCY_RESOLUTION_AUDIT.md",
+      "bytes": 3013,
+      "sha256": "59e2213fdb529d16b046545f02a51fe674e6df8637dc7a23891dd249dad068f7"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/FINAL_MISSING_SOURCE_EXPERIMENT.md",
+      "bytes": 7231,
+      "sha256": "8b8855756efcc39f8c7389cff507a563af5c256ec125c922f8c2112e05c17c11"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/GAP_ELIGIBILITY_AND_ROUTING.md",
+      "bytes": 4077,
+      "sha256": "345835f88e5bc3d428dd255edb3a946ae0414f1bcb2bcab147e74cd88dd37140"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/HIERARCHY_ACCOUNTING_CORRECTION.md",
+      "bytes": 4346,
+      "sha256": "37727235629c4ae34831b52279d2b960a032f96a729819ca6b184b52fd20fc85"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/PROVENANCE_AND_HIERARCHY_AUDIT.md",
+      "bytes": 3780,
+      "sha256": "1dec062fd11a6fa420307538de1a499f2cf0485e4388f260b646d952e723ae73"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/REAL_KOHAKURAG_RECOVERY_RECEIPT.md",
+      "bytes": 5372,
+      "sha256": "801e858b8fcb11829dc6621a8faac58f2b64389ca5d46db95e7b5be49d6a00ef"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/RETRIEVAL_INTERFACE_AUDIT.md",
+      "bytes": 4541,
+      "sha256": "53805b49ba48c22a28bd70e9060e6ca27c59b1c1da0cedf13d9332562d802616"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/SEMANTIC_RECOVERY_CORRECTNESS.md",
+      "bytes": 3372,
+      "sha256": "d13c512d860800428f3810f05f8ac43e91b3bd7733fd267ac047497ebe455d08"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/SESSION_HANDOFF.md",
+      "bytes": 9317,
+      "sha256": "4fd49357adb766368b6059e39d05139d388e4bc4cd901aed74e5e8a2aa8c731f"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/STAGE_03_ACCEPTANCE.md",
+      "bytes": 6587,
+      "sha256": "a9b2246d2ad71741f88d6f543e365088deec9ac690cd05e587ef6b1a6384614b"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/STEP3_TEST_RESULTS.md",
+      "bytes": 6804,
+      "sha256": "411620eb394626c0296390ed6e08321ab5bf68c880edcee91b5c335fe803b608"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/STEP4_INTERFACE_AND_READINESS.md",
+      "bytes": 2577,
+      "sha256": "704960c156d3d6d2f60ec745ae0b7b551de477378a325d62b60cd9e885d5f34d"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/TARGETED_QUERY_GENERATION.md",
+      "bytes": 2123,
+      "sha256": "0c0cdbaea3f9ce21b3efe0997a9997a6e0b255e771755ccfb76caa0b51dae3fb"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/PROOF_INTEGRATION_TRACE.md",
+      "bytes": 5026,
+      "sha256": "a1b556e48929148b35450bcb61d8de1ab5fbda602c4affe5c5256d19e4fd95c0"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/SESSION_HANDOFF.md",
+      "bytes": 4806,
+      "sha256": "34e35e75b0c91cc309b370d40fa822a9622693d98cad48396f5cd79728f50c73"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/SOURCE_BOUND_PROOF_INTEGRATION_AUDIT.md",
+      "bytes": 9197,
+      "sha256": "db69c8e5726d34c0932a4f945b7be373ad8ae209fe5af74f5690ecb1092e500e"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/STAGE_04_ACCEPTANCE.md",
+      "bytes": 4554,
+      "sha256": "ea3af7c53eef629291a2f6588d451ffa8efec0d06b0c16676b16143cdbcdc9ed"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/STEP4_GAP_MATRIX.md",
+      "bytes": 2773,
+      "sha256": "086f5a3ea80b6b96966aef03183f092dc9b61662fd9be4e02073736dee9f1940"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/STEP4_IMPLEMENTATION_AND_INTERFACE.md",
+      "bytes": 7901,
+      "sha256": "f07eb5915e1bec93b380c298a46a9e6a7eed8c5360a4f45a596771153cd403d0"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/STEP4_TEST_RESULTS.md",
+      "bytes": 7460,
+      "sha256": "4481766d260bc539cf9e9d6ae7f42996d450563cc13861945a766385ad5c179d"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/STEP5_INTERFACE_AND_READINESS.md",
+      "bytes": 1726,
+      "sha256": "205728653c72e73e6a6260880a7a7f78509f673ed69f62bc72ae167acff55603"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/TRUST_IDENTITY_PLAN.md",
+      "bytes": 1436,
+      "sha256": "7120301ea107d3b1dcf3aa661d26ff98a1c93d8ef6b4ac5dfe59a6797e340c13"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/ADVERSARIAL_VALIDATION.md",
+      "bytes": 4869,
+      "sha256": "134ec0d4ce32a0f2aa6cc8dbdcd190a39d5f1ae7857c0a170d81f01722cb8b9c"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/FULL_REGRESSION_RESULTS.md",
+      "bytes": 4040,
+      "sha256": "96da5c054704f65b9ec0ed9a28ec4f4f6fc44ec8c831eb9a9deaf158f787a364"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/OFFLINE_ABLATION_RESULTS.md",
+      "bytes": 1764,
+      "sha256": "b5a83836fbeca0a65516429943c9d1d699893871fc5d23179bf852a07bf586f4"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/SEMANTIC_RELATION_VALIDATION.md",
+      "bytes": 3417,
+      "sha256": "90daee501aab965c1b4810f659c39a2529ae88386a28af5a71ed637a13a3e617"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/SESSION_HANDOFF.md",
+      "bytes": 5511,
+      "sha256": "1b28181d29bccc4a2d08d91f743bd4e978a22973ce7da306d1501b29d02293d7"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/STAGE_05_ACCEPTANCE.md",
+      "bytes": 3029,
+      "sha256": "a4da695691d910ee45fee9feba0a33b2a7582d3113e47b2f0e9f614feba63096"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/STEP6_INTERFACE_AND_READINESS.md",
+      "bytes": 1353,
+      "sha256": "0a04e7ff3cf954d931d1ecb17bcdf653ab806e313e6b43d575fb9e85cd59239a"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step2/test_receipts/q243_saved_native_evidence_chain.json",
+      "bytes": 7519,
+      "sha256": "512305fa329ea7158ad2810272af761fbf395aa1c1f185ca9e8a00c284d0c12f"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/deterministic_bridge_fixture.json",
+      "bytes": 2225,
+      "sha256": "99380624d61444eba9e0ff6eaf1e05feb02940c10268948e16ca8d76975a0784"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/hierarchy_accounting_correction.json",
+      "bytes": 1294,
+      "sha256": "71923e9b89bf38ac19e77f2aa0ee454b39dec165d3af5b109a8854a99b058d11"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/offline_test_results.json",
+      "bytes": 3142,
+      "sha256": "66ed285054378b6e4d1a47d89c156d43a0fe9608edabf1843e9e24db452b9188"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/offline_test_results_dependency_resolved.json",
+      "bytes": 1435,
+      "sha256": "232fd7f4c5fcf916ecc762cf6bea01575dacaf987fa0a87eb01b1bea468eb68f"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/pinned_index_blocker.json",
+      "bytes": 1252,
+      "sha256": "0b7faf38b0783bddccb8892dda6fe4cf4b2f1891c4d302310d64c7733fd1c5ce"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/q243_semantic_pending_gate.json",
+      "bytes": 715,
+      "sha256": "e973746862e3d79ae8710e930758a6c7af049286c37e541ecb72c5c1191047a8"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/real_kohaku_seed_retrieval.json",
+      "bytes": 981,
+      "sha256": "4ab0cf808f97c81664d07447d30df1a420501467a988b50b5f6e78ab7e1eb5b1"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_artifact_validation.json",
+      "bytes": 791,
+      "sha256": "6da52f9271f436e08096e49e4a891ab30d2738f3bfa891d6b0c0b7a7451bd97e"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_focused.txt",
+      "bytes": 180,
+      "sha256": "c8bef55d6076aa2da0cfebda4de447edc387a32e0366b3e5f6b19a39e9678d30"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_focused.xml",
+      "bytes": 22441,
+      "sha256": "0d52092272f0c27f9dc1b23b3bfb90bb128aaaa4b7dc41967aed48c8ca3d5cb0"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_full.txt",
+      "bytes": 5706,
+      "sha256": "08cb75e32660ff3c3d29aa358b23219a070c3f0220f8edfe9a976f86097ea2f9"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_full.xml",
+      "bytes": 107274,
+      "sha256": "2aa6dcae3842e865c38e1c8e41f6b03fcdc92af445fcfe60cdd23662cc21efce"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_four_mode.json",
+      "bytes": 53623,
+      "sha256": "1b3db4bb2fe87067f933747960f74b50eefdd748dd5765b97e2b32249c9ab29d"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_off_invariance.json",
+      "bytes": 33196,
+      "sha256": "dec7314c94b7a4ebf3aff800248f2a31a0e05917e48a1842beb4095b33315996"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_recovered_verifier.json",
+      "bytes": 102909,
+      "sha256": "cb6b561974eb9c9637b34fc260da85de6efb540c97f0bd4a33e3300a98fcd0d0"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_regression_summary.json",
+      "bytes": 600,
+      "sha256": "1767a68dc6f8e5eae1cf1f45b3e0161e907d86e7b9214a5d059a807d5e2e4c75"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_source_identity.json",
+      "bytes": 1981,
+      "sha256": "61bb049d327991b7549f5931b6e4719dd06582f72e45adfdbd3ee31c9c0ad80d"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_wrong_source_verifier.json",
+      "bytes": 24611,
+      "sha256": "0554341d1d6fa4ef3da306f34f49d78c207c8087c5cbdc04e06091e1176c5b3f"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_session_changes.diff",
+      "bytes": 27855,
+      "sha256": "504d1a98152b48224d14b7c6cabe6fca191903ad6feda04c15952fd170d0dd80"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/current_shell_gate.json",
+      "bytes": 5302,
+      "sha256": "66a5777d997cdc7b6d9e4be773cf4d7de8f7003c3daa62bc375d1834de3c353b"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/generate_current_receipts.py",
+      "bytes": 9765,
+      "sha256": "a19e7bf2aea0f2b2cf132e9508c41582429a97f2046a37b618b7960db1f247da"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/test_receipts/offline_pytest_runner.py",
+      "bytes": 1707,
+      "sha256": "ad9d57889097079595747c9440e324ecd442b418c5f62fa394f645134ccc96fe"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/adversarial.txt",
+      "bytes": 99,
+      "sha256": "79785f6bff88449e8a6e462289d7ce460fab7c733b717fc7abf74f3776e544cd"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/adversarial.xml",
+      "bytes": 5860,
+      "sha256": "2b1c6285f4b7f9a28ac224ca02d4760656e7c49c587d5b952c9edc6e2df3268f"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/discovery_tests.txt",
+      "bytes": 14440,
+      "sha256": "5dc740d4e34e42fda878b663afc6d200ed041193c21bdcdedd3bab821a68b5cc"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/execution_summary.json",
+      "bytes": 1695,
+      "sha256": "6452b7882e2050b7fe9032c4aa8262406901339e9e90b92ddd47471910b26161"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/import_probe.txt",
+      "bytes": 4483,
+      "sha256": "fc0689d5a56565f817fd07028ecb38713a36b1e5056a662ae7954a2d028e7f22"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/offline_runner.py",
+      "bytes": 2125,
+      "sha256": "357600fe303453c06d832f64514aa94b0ac1235179bf3c5fda2eecd7b1de147c"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step5/test_receipts/scope_discovery.txt",
+      "bytes": 1511,
+      "sha256": "55c5be34ec15849488d9ac4bb0c63e1c9ea64877e446f2c239019590637c83f8"
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step4/MACHINE_READABLE_FOUR_MODE_RECEIPT.json",
+      "bytes": 53623,
+      "sha256": "1b3db4bb2fe87067f933747960f74b50eefdd748dd5765b97e2b32249c9ab29d"
+    },
+    {
+      "path": "references/upstream/README.md",
+      "bytes": 1454,
+      "sha256": "52c21878501ad5463e3e6b3f0eacf69c7cf1e301b79b6ffd02920502a8df1ccd"
+    }
+  ],
+  "total_bytes": 2281431
+}

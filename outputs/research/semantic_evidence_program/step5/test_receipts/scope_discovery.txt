@@ -1,0 +1,18 @@
+..F.F                                                                    [100%]
+=================================== FAILURES ===================================
+_ test_scope_is_bound_to_the_requested_entity_clause[time-in 2021-Model A in 2020 was compared with Model B in 2021.-False] _
+tests/test_step5_adversarial.py:52: in test_scope_is_bound_to_the_requested_entity_clause
+    assert (coverage.requirements[0].assessment == EvidenceAssessment.SUPPORTED) is supported
+E   AssertionError: assert (<EvidenceAsse...: 'SUPPORTED'> == <EvidenceAsse...: 'SUPPORTED'>
+E     
+E       SUPPORTED) is False
+_ test_scope_is_bound_to_the_requested_entity_clause[population-adults-Model A for children was compared with Model B for adults.-False] _
+tests/test_step5_adversarial.py:52: in test_scope_is_bound_to_the_requested_entity_clause
+    assert (coverage.requirements[0].assessment == EvidenceAssessment.SUPPORTED) is supported
+E   AssertionError: assert (<EvidenceAsse...: 'SUPPORTED'> == <EvidenceAsse...: 'SUPPORTED'>
+E     
+E       SUPPORTED) is False
+=========================== short test summary info ============================
+FAILED tests/test_step5_adversarial.py::test_scope_is_bound_to_the_requested_entity_clause[time-in 2021-Model A in 2020 was compared with Model B in 2021.-False]
+FAILED tests/test_step5_adversarial.py::test_scope_is_bound_to_the_requested_entity_clause[population-adults-Model A for children was compared with Model B for adults.-False]
+2 failed, 3 passed, 36 deselected in 0.30s

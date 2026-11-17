@@ -1,167 +1,95 @@
-"""Document retrieval metrics; no answer generation or evidence-recall claims."""
+"""Post-inference grading boundary. Never imported by inference modules."""
 from __future__ import annotations
 
+import csv
+import importlib.util
 import json
-import platform
-import random
-import time
-from collections import Counter
-from importlib.metadata import version
 from pathlib import Path
-from statistics import mean
-import numpy as np
 
-from .common import atomic_json, digest, file_hash, read_csv, reference_ids, write_csv
-from .retrieval import Retriever
+import pandas as pd
 
-KS = (1, 5, 10, 20)
-FLAGS = ("Quote", "Table", "Figure", "Math", "is_NA", "CrossPaper", "Reconcile")
-
-
-def question_metrics(gold: list[str], predicted: list[str], ks: tuple[int, ...] = KS) -> dict:
-    gold_set = set(gold)
-    predicted = list(dict.fromkeys(predicted))
-    if not gold_set:
-        return {"eligible": False}
-    ranks = [i + 1 for i, doc in enumerate(predicted) if doc in gold_set]
-    result = {"eligible": True, "mrr": 1 / min(ranks) if ranks else 0.0}
-    for k in ks:
-        hits = len(gold_set.intersection(predicted[:k]))
-        result.update({f"recall@{k}": hits / len(gold_set), f"hit_rate@{k}": float(hits > 0),
-                       f"all_refs@{k}": float(hits == len(gold_set)), f"precision@{k}": hits / k})
-    return result
+from wattbot.common import file_hash, reference_ids
+from .storage import save
+from .benchmark import load_inputs
+from .contracts import ContractError
+from .runner import SCORER_SHA
 
 
-def aggregate(records: list[dict]) -> dict:
-    eligible = [r["metrics"] for r in records if r["metrics"]["eligible"]]
-    keys = [key for key in eligible[0] if key != "eligible"] if eligible else []
-    latencies = [r["latency_ms"] for r in records]
-    return {"questions": len(records), "citation_eligible_questions": len(eligible),
-            "no_reference_questions": len(records) - len(eligible),
-            **{key: mean(r[key] for r in eligible) for key in keys},
-            "latency_ms_mean": mean(latencies) if latencies else None,
-            "latency_ms_p50": float(np.percentile(latencies, 50)) if latencies else None,
-            "latency_ms_p95": float(np.percentile(latencies, 95)) if latencies else None}
+def metric_module(root):
+    if file_hash(root/'Score.py')!=SCORER_SHA:
+        raise ContractError('Official scorer identity mismatch')
+    spec=importlib.util.spec_from_file_location('official_wattbot_score',root/'Score.py')
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if module.REF_SCORE!='f1':
+        raise ContractError('Official citation scoring must be F1')
+    return module
 
 
-def make_split(rows: list[dict], path: Path, seed: int = 2026, validation_fraction: float = 0.2) -> dict:
-    if len({r["id"] for r in rows}) != len(rows):
-        raise ValueError("Duplicate question ids")
-    identity = digest(sorted([r["id"], r["question"], r.get("Cohort", "unknown")] for r in rows))
+def grade_rows(root,gold,predictions,records=None):
+    scorer=metric_module(root)
+    ids=[g['id'] for g in gold]
+    if len(set(ids))!=len(ids) or len(predictions)!=len(ids) or {p['id'] for p in predictions}!=set(ids):
+        raise ContractError('Exact unique prediction/solution IDs required')
+    by_id={p['id']:p for p in predictions}
+    official=scorer.score(pd.DataFrame(gold).copy(),pd.DataFrame(predictions).copy(),'id',verbose=False)
+    rows=[]
+    for g in gold:
+        p=by_id[g['id']]
+        bits=scorer.row_bits(g,p)
+        _,_,f1=scorer.ref_prf(g['ref_id'],p['ref_id'])
+        na=scorer.is_blank(g['answer_value'])
+        blank=scorer.is_blank(p['answer_value'])
+        record=(records or {}).get(g['id'],{})
+        docs={e['doc_id'] for e in record.get('evidence',[])}
+        refs=set(reference_ids(g['ref_id']))
+        rows.append({'id':g['id'],'value_correct':bool(bits['val']),'citation_f1':f1,
+                     'official_row_score':.75*bits['val']+.20*f1+.05*bits['na'],
+                     'false_answer':bool(not blank and not bits['val']),
+                     'false_answer_on_na':bool(na and not blank),'false_abstention':bool(not na and blank),
+                     'retrieved_gold_document_recall':len(refs&docs)/len(refs) if refs else None,
+                     'evidence_coverage_note':'Document overlap proxy; does not establish operand/claim support',
+                     'verified_slots':len({f['slot'] for f in record.get('proof',{}).get('facts',[])}),
+                     'required_slots':len(record.get('plan',{}).get('slots',[])) or None,
+                     'elapsed_seconds':record.get('elapsed_seconds'),
+                     'diagnosis':'false_abstention' if not na and blank else 'wrong_answer' if not bits['val'] else 'citation_error' if f1<1 else 'pass'})
+    return {'official_score':official,'questions':len(rows),
+            'answer_correctness':sum(r['value_correct'] for r in rows)/len(rows),
+            'citation_f1':sum(r['citation_f1'] for r in rows)/len(rows),
+            'false_answers':sum(r['false_answer'] for r in rows),
+            'false_answers_on_na':sum(r['false_answer_on_na'] for r in rows),
+            'false_abstentions':sum(r['false_abstention'] for r in rows),'per_question':rows}
+
+
+
+def evaluate_run(root:Path,benchmark:Path,run:Path):
+    questions=load_inputs(root,benchmark)
+    ids=[q.id for q in questions]
+    cfg=json.loads((run/'configuration.json').read_text(encoding='utf-8'))
+    if cfg.get('task')!='development' or cfg['question_ids']!=ids:
+        raise ContractError('Development run/benchmark mismatch')
+    # Validate all predictions/checkpoints before selecting any development labels.
+    from .runner import export
+    expected=export(run,ids,cfg['configuration_digest'])
+    records={qid:json.loads((run/'questions'/(qid+'.json')).read_text(encoding='utf-8')) for qid in ids}
+    path=run/'evaluation.json'
     if path.exists():
-        split = json.loads(path.read_text(encoding="utf-8"))
-        if split["question_fingerprint"] != identity or split["seed"] != seed:
-            raise ValueError("Existing split differs from dataset/seed; preserve it and use another path")
-        return split
-    # Label-free deterministic split: never stratify on gold references or evidence.
-    rng = random.Random(seed)
-    ids = sorted(r["id"] for r in rows)
-    rng.shuffle(ids)
-    n = max(1, round(len(ids) * validation_fraction))
-    split = {"seed": seed, "validation_fraction": validation_fraction, "question_fingerprint": identity,
-             "method": "label-free seeded question-id shuffle; document overlap is allowed",
-             "validation": sorted(ids[:n]), "development": sorted(ids[n:])}
-    atomic_json(path, split)
-    return split
-
-
-def evaluate(index: Path, train: Path, output: Path, split_path: Path,
-             partition: str = "development", seed: int = 2026) -> dict:
-    rows = read_csv(train)
-    split = make_split(rows, split_path, seed)
-    if partition != "all":
-        selected = set(split[partition])
-        rows = [r for r in rows if r["id"] in selected]
-    retriever = Retriever(index)
-    output.mkdir(parents=True, exist_ok=True)
-    # Freeze the model *before* consulting labels. Validation is a one-model holdout.
-    lock = split_path.with_name("validation_model_lock.json")
-    if partition in {"validation", "all"}:
-        model_id = retriever.manifest["index_id"]
-        frozen = {"index_id": model_id, "split_sha256": file_hash(split_path),
-                  "retrieval_source_sha256": file_hash(Path(__file__).with_name("retrieval.py")),
-                  "indexing_source_sha256": file_hash(Path(__file__).with_name("indexing.py"))}
-        if lock.exists() and json.loads(lock.read_text(encoding="utf-8")) != frozen:
-            raise ValueError("Validation is locked to a different model/split. Tune only on development.")
-        atomic_json(lock, frozen)
-    # Warm vocabulary/scoring caches outside the timed loop. No labels used.
-    retriever.search("energy consumption", top_k=1)
-    records = []
-    for q in rows:
-        start = time.perf_counter()
-        ranked = retriever.search(q["question"], top_k=max(20, len(retriever.doc_ids)))
-        latency = (time.perf_counter() - start) * 1000
-        gold = reference_ids(q["ref_id"])
-        full_ranking = [h["doc_id"] for h in ranked]
-        hits = ranked[:20]
-        predicted = [h["doc_id"] for h in hits]
-        records.append({"id": q["id"], "question": q["question"], "gold": gold,
-                        "predicted": predicted, "hits": hits, "latency_ms": latency,
-                        "partition": "validation" if q["id"] in split["validation"] else "development",
-                        "cohort": q.get("Cohort", "unknown"), "types": [k for k in FLAGS if q.get(k) == "1"],
-                        "metrics": question_metrics(gold, full_ranking),
-                        "gold_ranks": {doc: full_ranking.index(doc) + 1 if doc in full_ranking else None for doc in gold},
-                        "unindexed_gold": sorted(set(gold) - set(retriever.doc_ids))})
-    result = {"protocol": {"partition": partition, "split_seed": seed, "split_sha256": file_hash(split_path),
-                           "train_sha256": file_hash(train), "index": retriever.manifest,
-                           "untuned_baseline": True, "evidence_recall_evaluated": False,
-                           "recall_definition": "macro mean of |gold intersection top-k unique docs| / |gold|",
-                           "hit_rate_definition": "at least one gold document in top-k",
-                           "precision_definition": "|gold intersection top-k| / k (missing slots count as nonrelevant)",
-                           "mrr_definition": "reciprocal rank of first gold document across all positively scoring indexed documents",
-                           "no_reference_policy": "excluded from citation metrics; counted and timed; retrieval cannot test abstention",
-                           "latency": "warm single-query CPU including tokenization, scoring, exact doc dedup and result materialization; excludes index load",
-                           "validation_policy": "one frozen untuned model; full-set diagnostics must not guide tuning against this holdout",
-                           "python": platform.python_version(),
-                           "packages": {p: version(p) for p in ("bm25s", "numpy", "pymupdf", "pymupdf4llm")}},
-              "overall": aggregate(records),
-              "by_partition": {p: aggregate([r for r in records if r["partition"] == p])
-                               for p in ("development", "validation")},
-              "by_question_type": {t: aggregate([r for r in records if t in r["types"]]) for t in FLAGS},
-              "by_partition_and_type": {p: {t: aggregate([r for r in records if r["partition"] == p and t in r["types"]])
-                                             for t in FLAGS} for p in ("development", "validation")},
-              "by_cohort": {c: aggregate([r for r in records if r["cohort"] == c])
-                            for c in sorted({r["cohort"] for r in records})},
-              "gold_coverage": {"questions_with_unindexed_refs": sum(bool(r["unindexed_gold"]) for r in records),
-                                "unindexed_ref_ids": dict(Counter(d for r in records for d in r["unindexed_gold"]))}}
-    atomic_json(output / "bm25_metrics.json", result)
-    predictions, failures = [], []
-    for r in records:
-        flat = {"id": r["id"], "question": r["question"], "partition": r["partition"], "Cohort": r["cohort"],
-                "question_types": ";".join(r["types"]), "gold_ref_ids": json.dumps(r["gold"]),
-                "predicted_ref_ids": json.dumps(r["predicted"]), "latency_ms": r["latency_ms"],
-                "gold_ranks": json.dumps(r["gold_ranks"]),
-                "retrieved_chunks": json.dumps(r["hits"], ensure_ascii=False), **r["metrics"]}
-        predictions.append(flat)
-        if r["metrics"]["eligible"] and (r["metrics"]["hit_rate@1"] == 0 or r["metrics"]["recall@20"] < 1):
-            failures.append({k: v for k, v in flat.items() if k != "retrieved_chunks"} |
-                            {"failure_type": "candidate_miss_at20" if r["metrics"]["hit_rate@20"] == 0
-                             else "incomplete_refs_at20" if r["metrics"]["recall@20"] < 1 else "ranking_miss_at1",
-                             **{f"missing_at_{k}": json.dumps(sorted(set(r["gold"]) - set(r["predicted"][:k]))) for k in KS},
-                             "unindexed_gold": json.dumps(r["unindexed_gold"])})
-    fields = list(dict.fromkeys(k for p in predictions for k in p))
-    write_csv(output / "bm25_predictions.csv", predictions, fields)
-    failure_fields = [k for k in fields if k != "retrieved_chunks"] + ["failure_type"] + [f"missing_at_{k}" for k in KS] + ["unindexed_gold"]
-    write_csv(output / "retrieval_failures.csv", failures, failure_fields)
-    # Deterministic examples: one success, one miss, one multi-reference question.
-    examples = []
-    predicates = [lambda r: r["metrics"].get("recall@1") == 1,
-                  lambda r: r["metrics"].get("recall@20", 1) < 1,
-                  lambda r: len(r["gold"]) > 1]
-    for predicate in predicates:
-        candidate = next((r for r in records if predicate(r) and r["id"] not in {e["id"] for e in examples}), None)
-        if candidate is None:
-            candidate = next((r for r in records if r["id"] not in {e["id"] for e in examples}), None)
-        if candidate:
-            examples.append({k: candidate[k] for k in ("id", "question", "gold", "partition", "metrics")} |
-                            {"retrieved_chunks": candidate["hits"][:3]})
-    atomic_json(output / "retrieval_examples.json", examples)
-    lines = ["# BM25 retrieval examples", "", "Deterministically selected success, miss, and multi-reference cases. No answer generation.", ""]
-    for e in examples:
-        lines += [f'## {e["id"]} ({e["partition"]})', "", e["question"], "", f'Gold: {e["gold"]}', ""]
-        for h in e["retrieved_chunks"]:
-            lines += [f'### Rank {h["rank"]}: {h["doc_id"]}, page {h["page_number"]}, score {h["score"]:.4f}',
-                      f'Chunk: {h["chunk_id"]}; section: {h["section"]}', "", h["text"], ""]
-    (output / "retrieval_examples.md").write_text("\n".join(lines), encoding="utf-8")
-    return result
-
+        raise ContractError('Evaluation exists; preserve the first evaluation')
+    gold=[]
+    with (root/'data/raw/train_QA.csv').open(encoding='utf-8-sig',newline='') as f:
+        for r in csv.DictReader(f):
+            if r['id'] in ids:
+                gold.append({k:r[k] for k in ('id','answer_value','answer_unit','ref_id')})
+    results=grade_rows(root,gold,expected,records)
+    ledger=json.loads((run/'requests.json').read_text(encoding='utf-8'))
+    from decimal import Decimal
+    entries=ledger['entries']
+    if any(e.get('status')!='completed' or 'actual_cost' not in e for e in entries):
+        raise ContractError('Unreconciled request cost/status')
+    results.update(actual_api_calls=len(entries)+1,
+        actual_cost_dollars=str(sum((Decimal(e['actual_cost']) for e in entries),Decimal(0))),
+        actual_request_seconds=sum(e['seconds'] for e in entries),
+        configuration_digest=cfg['configuration_digest'],
+        note='Working development evaluation; no validation/generalization claim. Document recall is not evidence sufficiency.')
+    save(path,results)
+    return results

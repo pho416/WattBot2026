@@ -1,0 +1,74 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collected 771 items
+
+tests/test_acceptance.py .......                                         [  0%]
+tests/test_answer_serialization.py ....                                  [  1%]
+tests/test_api_budget.py ..............................................  [  7%]
+tests/test_campaign_amendments.py ..................                     [  9%]
+tests/test_campaign_budget.py ..........                                 [ 11%]
+tests/test_canonical_inference.py ..................                     [ 13%]
+tests/test_common.py .                                                   [ 13%]
+tests/test_core.py ..................................                    [ 17%]
+tests/test_diagnostic_trace.py ..                                        [ 18%]
+tests/test_evidence_chains.py ..............................             [ 22%]
+tests/test_evidence_gap_recovery.py ...................................  [ 26%]
+tests/test_evidence_ordering.py ..........                               [ 27%]
+tests/test_evidence_selection.py ...........                             [ 29%]
+tests/test_evidence_wiring.py ....                                       [ 29%]
+tests/test_indexing.py ..                                                [ 30%]
+tests/test_kohaku_production.py ..                                       [ 30%]
+tests/test_llm_io.py ........                                            [ 31%]
+tests/test_migration.py ...........................                      [ 34%]
+tests/test_modelapi.py ...................                               [ 37%]
+tests/test_modelapi_budget.py .........................                  [ 40%]
+tests/test_modelapi_prepaid.py ...........                               [ 42%]
+tests/test_openrouter_resume.py ......                                   [ 42%]
+tests/test_operand_followup.py ......................                    [ 45%]
+tests/test_operand_verification.py .......................               [ 48%]
+tests/test_paired_pilot_scope.py ..                                      [ 48%]
+tests/test_paperqa_agent.py ss                                           [ 49%]
+tests/test_paperqa_sources.py ...............ssss                        [ 51%]
+tests/test_parsing.py ....                                               [ 52%]
+tests/test_pdf_tables.py ...................................             [ 56%]
+tests/test_production_environment.py ..                                  [ 56%]
+tests/test_q145_recovery.py .......                                      [ 57%]
+tests/test_question_page_recovery.py ................................    [ 61%]
+tests/test_question_requirements.py .................................    [ 66%]
+tests/test_retrieval.py ......                                           [ 67%]
+tests/test_runner.py ........                                            [ 68%]
+tests/test_scientific.py ........                                        [ 69%]
+tests/test_scientific_policy.py ...                                      [ 69%]
+tests/test_scientific_run.py ..                                          [ 69%]
+tests/test_scope_selection.py ....................                       [ 72%]
+tests/test_semantic_proof_integration.py .............................   [ 76%]
+tests/test_semantic_proof_integration_hardening.py ..................... [ 78%]
+........................................................                 [ 86%]
+tests/test_source_selection.py ......                                    [ 86%]
+tests/test_status_report.py ..                                           [ 87%]
+tests/test_submission.py ..........................................      [ 92%]
+tests/test_table_geometry.py ........................................... [ 98%]
+                                                                         [ 98%]
+tests/test_table_structure_gate.py ..............                        [100%]
+
+=============================== warnings summary ===============================
+tests/test_core.py::test_official_scorer_contracts
+tests/test_core.py::test_official_scorer_contracts
+tests/test_core.py::test_official_scorer_contracts
+  /mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026/Score.py:501: Pandas4Warning: The 'lsuffix' and 'rsuffix' keywords in DataFrame.join are deprecated and will be removed in a future version. Use the 'suffixes' keyword instead.
+    merged = sol.join(sub[payload_cols], lsuffix="_sol", rsuffix="_sub", how="inner")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026/outputs/research/semantic_evidence_program/step4/test_receipts/current_full.xml -
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_paperqa_agent.py:11: could not import 'litellm': No module named 'litellm'
+SKIPPED [1] tests/test_paperqa_agent.py:44: could not import 'litellm': No module named 'litellm'
+SKIPPED [1] tests/test_paperqa_sources.py:75: could not import 'paperqa': No module named 'paperqa'
+SKIPPED [1] tests/test_paperqa_sources.py:85: could not import 'paperqa': No module named 'paperqa'
+SKIPPED [1] tests/test_paperqa_sources.py:98: could not import 'paperqa': No module named 'paperqa'
+SKIPPED [1] tests/test_paperqa_sources.py:111: could not import 'paperqa': No module named 'paperqa'
+================= 765 passed, 6 skipped, 3 warnings in 32.28s ==================

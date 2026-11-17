@@ -1,2 +1,1 @@
-"""Reproducible document retrieval without answer generation."""
-
+"""WattBot: evidence-centric retrieval, verified answers, and official evaluation."""

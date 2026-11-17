@@ -19,6 +19,18 @@ def library_versions() -> dict:
     return result
 
 
+def encoder_libraries_match(indexed: dict, backend: str, installed: dict | None = None) -> bool:
+    """Require exact versions for active encoders, not unused optional backends."""
+    required = {"sentence-transformers", "transformers", "torch", "tokenizers"}
+    if backend == "onnx":
+        required.update({"onnxruntime", "optimum-onnx"})
+    elif backend != "torch":
+        raise ValueError("Unknown encoder backend")
+    installed = library_versions() if installed is None else installed
+    return all(indexed.get(name) is not None and indexed[name] == installed.get(name)
+               for name in required)
+
+
 def load_neural_model(role: str, asset: dict, assets_root: Path, device: str,
                       backend: str = "torch", threads: int = 4):
     from sentence_transformers import CrossEncoder, SentenceTransformer

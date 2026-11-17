@@ -1,0 +1,23 @@
+{
+  "required_artifact_bytes": {
+    "STEP4_IMPLEMENTATION_AND_INTERFACE.md": 7901,
+    "SOURCE_BOUND_PROOF_INTEGRATION_AUDIT.md": 9197,
+    "STEP4_TEST_RESULTS.md": 7460,
+    "PROOF_INTEGRATION_TRACE.md": 5026,
+    "STAGE_04_ACCEPTANCE.md": 4554,
+    "STEP5_INTERFACE_AND_READINESS.md": 1726,
+    "SESSION_HANDOFF.md": 4806
+  },
+  "receipt_json_valid": true,
+  "broken_relative_links": [],
+  "changed_source_hashes_match_tested_snapshot": true,
+  "source_added_line_whitespace_errors": [],
+  "starting_git_status_entries_removed": [],
+  "new_git_status_entries": [
+    "?? tests/test_semantic_proof_integration_hardening.py"
+  ],
+  "global_git_diff_check_exit": 2,
+  "global_git_diff_check_scope": "preexisting tracked changes",
+  "protected_changes": [],
+  "upstream_tracked_status": ""
+}

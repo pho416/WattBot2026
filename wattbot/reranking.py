@@ -1,9 +1,9 @@
-"""Batched library cross-encoder inference, with multiple windows and a retained tail."""
+"""Pinned cross-encoder and provenance-preserving passage windows."""
 from __future__ import annotations
 
-import time
+
 from pathlib import Path
-import numpy as np
+
 
 from .common import digest
 from .neural_assets import load_asset
@@ -42,43 +42,4 @@ class PassageReranker:
             self.window_cache[key] = passage_windows(chunk, self.tokenizer, self.body_tokens)
         return self.window_cache[key]
 
-    def rerank(self, query: str, candidates: list[dict], tail_documents: list[dict],
-               keep: int = 3) -> tuple[list[dict], dict]:
-        start = time.perf_counter()
-        windows, parents = [], []
-        for chunk in candidates:
-            ws = self.windows(chunk)
-            windows.extend(ws)
-            parents.extend([chunk] * len(ws))
-        if not windows:
-            return tail_documents, {"pairs": 0, "reranked_documents": 0, "tail_documents": len(tail_documents)}
-        query_ids = self.tokenizer.encode(query, add_special_tokens=False)
-        effective_query = query if len(query_ids) <= 96 else self.tokenizer.decode(query_ids[:96], skip_special_tokens=True)
-        query_count = min(len(query_ids), 96)
-        overlong = sum(w["token_count"] + query_count + 3 > self.max_length for w in windows)
-        scores = np.asarray(self.model.predict([(effective_query, w["text"]) for w in windows],
-                                               batch_size=self.batch_size, show_progress_bar=False)).reshape(-1)
-        if len(scores) != len(windows) or not np.isfinite(scores).all():
-            raise ValueError("Invalid reranker output")
-        ranked = sorted(range(len(scores)), key=lambda i: (-float(scores[i]), windows[i]["window_id"]))
-        documents: dict[str, dict] = {}
-        for i in ranked:
-            parent, window = parents[i], windows[i]
-            doc_id = parent["doc_id"]
-            evidence = parent | {"score": float(scores[i]), "score_type": "cross_encoder_logit",
-                                 "window_id": window["window_id"], "selected_text": window["text"],
-                                 "char_start": window["char_start"], "char_end": window["char_end"],
-                                 "row_range": window["row_range"]}
-            doc = documents.setdefault(doc_id, evidence | {"reranked": True, "passages": []})
-            # Keep different chunks when possible, with multiple useful windows available
-            # through the selected-text provenance of each supporting passage.
-            if len(doc["passages"]) < keep and parent["chunk_id"] not in {p["chunk_id"] for p in doc["passages"]}:
-                doc["passages"].append(evidence)
-        result = sorted(documents.values(), key=lambda h: (-h["score"], h["doc_id"]))
-        result += [h | {"reranked": False, "score_type": "retrieval_tail"} for h in tail_documents if h["doc_id"] not in documents]
-        result = [h | {"rank": i + 1} for i, h in enumerate(result)]
-        return result, {"pairs": len(windows), "candidate_chunks": len(candidates),
-                        "reranked_documents": len(documents), "tail_documents": len(result) - len(documents),
-                        "query_was_truncated": len(query_ids) > 96, "overlength_pairs": overlong,
-                        "context_and_inference_ms": (time.perf_counter() - start) * 1000,
-                        "ranking_coverage": "reranked prefix followed by all non-reranked retrieval documents; score scales not mixed"}
+

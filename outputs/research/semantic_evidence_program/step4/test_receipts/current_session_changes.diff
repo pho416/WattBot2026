@@ -1,0 +1,461 @@
+--- before/wattbot/source_selection.py
++++ after/wattbot/source_selection.py
+@@ -72,6 +72,10 @@
+     from dataclasses import fields
+     names = {field.name for field in fields(EvidencePacket)}
+     for attempt in result['proof_attempts']:
++        if any(identifier not in packets for identifier in attempt['evidence_ids']):
++            # An earlier attempt can contain a recovered packet excluded after
++            # source revalidation. Its source snapshot is unavailable here.
++            continue
+         selected = []
+         for identifier in attempt['evidence_ids']:
+             packet = {key: value for key, value in packets[identifier].items() if key in names}
+--- before/wattbot/kohaku_production.py
++++ after/wattbot/kohaku_production.py
+@@ -281,17 +281,9 @@
+                 return proof
+             options['proof_evaluator'] = verified_proof
+             options['reject_native_fallback'] = True
+-        if self.diagnostics is not None:
+-            from .scientific import proof_prompt
+-            prompt_builder_to_trace = options.get('prompt_builder', proof_prompt)
+-            def traced_prompt(question, packets, issues=(), _builder=prompt_builder_to_trace):
+-                prompt = _builder(question, packets, issues)
+-                self.diagnostics.packed_prompt(question, packets, prompt)
+-                return prompt
+-            options['prompt_builder'] = traced_prompt
+         packets = native_packets(native, self.corpus)
+         if getattr(self, 'semantic_proof_integration_enabled', False):
+-            from .semantic_proof_integration import append_navigation, prepare_view
++            from .semantic_proof_integration import append_navigation, packet_binding, prepare_view
+             try:
+                 view, reason = prepare_view(question, self.last_question_requirements,
+                     self.last_semantic_evidence_coverage, tuple(self.last_kohaku_evidence),
+@@ -321,10 +313,33 @@
+                     base_builder = proof_prompt
+                 from .scientific import SYSTEM
+                 proof_system = options.get('system', SYSTEM)
++                recovered_ids = {item.packet.id for item in view.recovered}
++                prompt_bindings = ()
+                 def semantic_prompt(q, actual_packets, issues=(), _builder=base_builder):
++                    nonlocal prompt_bindings
+                     original_prompt = _builder(q, actual_packets, issues)
+-                    return append_navigation(q, actual_packets, original_prompt,
++                    prompt = append_navigation(q, actual_packets, original_prompt,
+                         view, self.limits, proof_system)
++                    import json
++                    navigation = json.loads(prompt).get('semantic_evidence_navigation', {})
++                    admitted = {anchor['proof_packet_id'] for anchor in
++                        navigation.get('source_anchors', []) if anchor['origin'] == 'recovered'}
++                    selected = [packet for packet in actual_packets
++                        if packet.id not in recovered_ids or packet.id in admitted]
++                    if len(selected) != len(actual_packets):
++                        actual_packets[:] = selected
++                        prompt = append_navigation(q, actual_packets, _builder(q, actual_packets, issues),
++                            view, self.limits, proof_system)
++                    prompt_bindings = tuple((packet.id, packet_binding(packet)) for packet in actual_packets)
++                    return prompt
++                semantic_base_evaluator = options.get('proof_evaluator')
++                if semantic_base_evaluator is None:
++                    from .scientific import evaluate_proof
++                    semantic_base_evaluator = evaluate_proof
++                def semantic_evaluator(raw, q, actual_packets, _evaluator=semantic_base_evaluator):
++                    if tuple((packet.id, packet_binding(packet)) for packet in actual_packets) != prompt_bindings:
++                        raise ContractError('Proof packets changed after model-visible source construction')
++                    return _evaluator(raw, q, actual_packets)
+                 candidate_prompt = semantic_prompt(question, packets)
+                 if 'semantic_evidence_navigation' in candidate_prompt:
+                     import json
+@@ -335,6 +350,7 @@
+                     original_ids = {p.id for p in native_packets(native, self.corpus)}
+                     packets = [p for p in packets if p.id in original_ids or p.id in used_recovered]
+                     options['prompt_builder'] = semantic_prompt
++                    options['proof_evaluator'] = semantic_evaluator
+                     self.last_semantic_proof_receipt['status'] = 'applied'
+                     self.last_semantic_proof_receipt['included_chain_ids'] = [group['chain_id'] for group in included]
+                     self.last_semantic_proof_receipt['omitted_chain_ids'] = [group[0] for group in view.groups
+@@ -344,6 +360,14 @@
+                     packets = native_packets(native, self.corpus)
+                     self.last_semantic_proof_receipt['status'] = 'skipped'
+                     self.last_semantic_proof_receipt['reason'] = 'NO_COMPLETE_CHAIN_FITS_PROOF_REQUEST'
++        if self.diagnostics is not None:
++            from .scientific import proof_prompt
++            prompt_builder_to_trace = options.get('prompt_builder', proof_prompt)
++            def traced_prompt(question, packets, issues=(), _builder=prompt_builder_to_trace):
++                prompt = _builder(question, packets, issues)
++                self.diagnostics.packed_prompt(question, packets, prompt)
++                return prompt
++            options['prompt_builder'] = traced_prompt
+         result = await asyncio.to_thread(refine, question, native,
+             packets, complete, max_attempts=2, **options)
+         if self.source_span_selection:
+--- before/wattbot/evidence_chains.py
++++ after/wattbot/evidence_chains.py
+@@ -486,6 +486,8 @@
+                 # Deterministic support is limited to a short, single-clause
+                 # frame. Broad co-occurrence inside a sentence is only a candidate.
+                 if len(_WORD.findall(between)) > 8 or any(mark in between for mark in (",", ";", ":")):
++                    continue
++                if re.search(r"\b(?:may|might|could|possibly|perhaps|hypothetically)\b", between, re.I):
+                     continue
+                 folded = _fold(between)
+                 de_negated = _fold(_NEGATION.sub(" ", between))
+--- before/wattbot/semantic_proof_integration.py
++++ after/wattbot/semantic_proof_integration.py
+@@ -5,13 +5,14 @@
+ """
+ from __future__ import annotations
+ 
+-from dataclasses import dataclass
++from dataclasses import asdict, dataclass
+ from hashlib import sha256
+ import json
+ 
+ from .contracts import ContractError, EvidencePacket
+ from .evidence_chains import (EvidenceAssessment, EvidenceCoverageDiagnostics,
+-    KohakuEvidence, ProcessingOutcome, SupportState, SourceAnchor)
++    EvidenceChain, RequirementEvidence, KohakuEvidence, ProcessingOutcome,
++    SupportState, SourceAnchor)
+ from .question_requirements import QuestionRequirementContract
+ 
+ NAVIGATION_BYTE_LIMIT = 8192
+@@ -28,6 +29,42 @@
+     original: tuple[KohakuEvidence, ...]
+     recovered: tuple[KohakuEvidence, ...]
+     warnings: tuple[str, ...]
++    packet_bindings: tuple[tuple[str, str], ...]
++    groups_sha256: str
++
++
++def packet_binding(packet: EvidencePacket) -> str:
++    """Snapshot only the bounded proof packet, including nested source metadata."""
++    return sha256(json.dumps(asdict(packet), ensure_ascii=False, sort_keys=True).encode()).hexdigest()
++
++
++def _groups_binding(groups) -> str:
++    values = [(identifier, requirements, edges, [asdict(a) for a in anchors])
++              for identifier, requirements, edges, anchors in groups]
++    return sha256(json.dumps(values, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
++
++
++def _typed_coverage(coverage) -> bool:
++    return (isinstance(coverage, EvidenceCoverageDiagnostics) and
++        isinstance(coverage.assessment, EvidenceAssessment) and
++        isinstance(coverage.processing_outcome, ProcessingOutcome) and
++        isinstance(coverage.requirements, tuple) and isinstance(coverage.chains, tuple) and
++        all(isinstance(row, RequirementEvidence) and
++            isinstance(row.assessment, EvidenceAssessment) and
++            isinstance(row.processing_outcome, ProcessingOutcome) and
++            isinstance(row.support_state, SupportState) and
++            all(isinstance(anchors, tuple) for anchors in
++                (row.support_anchors, row.candidate_anchors, row.contradictory_anchors)) and
++            all(isinstance(anchor, SourceAnchor) for anchor in
++                row.support_anchors + row.candidate_anchors + row.contradictory_anchors)
++            for row in coverage.requirements) and
++        all(isinstance(chain, EvidenceChain) and
++            isinstance(chain.assessment, EvidenceAssessment) and
++            isinstance(chain.processing_outcome, ProcessingOutcome) and
++            isinstance(chain.support_state, SupportState) and
++            isinstance(chain.anchors, tuple) and
++            all(isinstance(anchor, SourceAnchor) for anchor in chain.anchors)
++            for chain in coverage.chains))
+ 
+ 
+ def _identity(packet: EvidencePacket) -> tuple:
+@@ -52,11 +89,11 @@
+ 
+ def prepare_view(question, requirements, coverage, original, recovery=None) -> tuple[ProofNavigationView | None, str]:
+     """Accept only a typed, bound coverage graph; never parse trusted dict claims."""
+-    from .evidence_chains import _valid_contract
++    from .evidence_chains import _build_chains, _table_context, _valid_contract, _validate_evidence
+     valid, reason = _valid_contract(question, requirements)
+     if not valid:
+         return None, 'REQUIREMENTS_UNAVAILABLE: ' + reason
+-    if (not isinstance(coverage, EvidenceCoverageDiagnostics) or coverage.schema_version != 1 or
++    if (not _typed_coverage(coverage) or coverage.schema_version != 1 or
+             coverage.question_sha256 != requirements.question_sha256 or
+             coverage.processing_outcome != ProcessingOutcome.SUCCESS or
+             coverage.requirements_status != requirements.interpretation_status or
+@@ -72,7 +109,7 @@
+         if (recovery.schema_version != 1 or recovery.question_sha256 != requirements.question_sha256 or
+                 recovery.requirements_status != requirements.interpretation_status or
+                 not isinstance(recovery.initial_coverage, EvidenceCoverageDiagnostics) or
+-                not isinstance(recovery.final_coverage, EvidenceCoverageDiagnostics) or
++                not _typed_coverage(recovery.final_coverage) or
+                 not isinstance(recovery.recovered_evidence, tuple) or
+                 any(not isinstance(x, KohakuEvidence) for x in recovery.recovered_evidence) or
+                 recovery.initial_coverage != coverage or
+@@ -84,15 +121,43 @@
+                 len(set(recovery.recovered_evidence_ids)) != len(recovery.recovered_evidence_ids) or
+                 set(recovery.recovered_evidence_ids) & set(recovery.initial_evidence_ids) or
+                 len(recovery.recovered_evidence) > 24 or recovery.recovered_characters > 48000 or
++                recovery.recovered_characters != sum(len(x.packet.text) for x in recovery.recovered_evidence) or
++                recovery.initial_characters != sum(len(x.packet.text) for x in original) or
++                recovery.final_characters != recovery.initial_characters + recovery.recovered_characters or
+                 len(original) + len(recovery.recovered_evidence) > RECOVERED_PACKET_LIMIT or
+                 sum(len(x.packet.text) for x in original + recovery.recovered_evidence) > RECOVERED_CHARACTER_LIMIT or
+                 recovery.final_coverage.question_sha256 != requirements.question_sha256):
+             return None, 'INVALID_OR_INCOMPLETE_RECOVERY'
++        from .evidence_gap_recovery import RecoveryRoundTrace
++        if (not isinstance(recovery.rounds, tuple) or len(recovery.rounds) > 2 or
++                any(not isinstance(row, RecoveryRoundTrace) for row in recovery.rounds) or
++                not 0 <= recovery.recovery_query_count <= 4 or
++                not 0 <= recovery.retrieval_operations <= 4 or
++                recovery.physical_requests != 0 or
++                not 0 <= recovery.page_lookups <= 2 or
++                not 0 <= recovery.hierarchy_node_lookups <= 24 or
++                (recovery.recovered_evidence and recovery.stop_reason == 'NO_COVERAGE_PROGRESS')):
++            return None, 'INVALID_RECOVERY_PROGRESS_OR_BUDGET'
++        provenance_ids = {entry.get('evidence_id') for row in recovery.rounds
++            for entry in row.node_provenance if isinstance(entry, dict) and
++            entry.get('round') == row.round_index and entry.get('channel') in ('local', 'index')}
++        if not set(recovery.recovered_evidence_ids) <= provenance_ids:
++            return None, 'MISSING_RECOVERY_PROVENANCE'
+         recovered = recovery.recovered_evidence
+         coverage = recovery.final_coverage
+         if coverage.processing_outcome != ProcessingOutcome.SUCCESS:
+             return None, 'TECHNICAL_RECOVERY_COVERAGE_FAILURE'
+     all_items = original + recovered
++    validation, reason = _validate_evidence(all_items)
++    if validation != ProcessingOutcome.SUCCESS:
++        return None, 'INVALID_SOURCE_EVIDENCE:' + reason
++    if (coverage.schema_version != 1 or
++            coverage.requirements_status != requirements.interpretation_status or
++            coverage.requirement_count != len(coverage.requirements) or
++            coverage.evidence_packet_count != len(all_items) or
++            coverage.unique_evidence_packet_count != len(all_items) or
++            coverage.context_characters != sum(len(x.packet.text) for x in all_items)):
++        return None, 'INVALID_COVERAGE_COUNTS'
+     by_id = {x.packet.id: x for x in all_items}
+     if len(by_id) != len(all_items) or any(not x.source_identity_verified for x in all_items):
+         return None, 'DUPLICATE_OR_UNVERIFIED_EVIDENCE'
+@@ -100,7 +165,7 @@
+     allowed_ids = {x.id for group in (requirements.facts, requirements.relations,
+         requirements.numerical_requirements, requirements.operations, requirements.comparisons,
+         requirements.scopes, requirements.table_requirements, requirements.source_roles) for x in group}
+-    if len(rows) != len(coverage.requirements) or set(rows) - allowed_ids:
++    if len(rows) != len(coverage.requirements) or set(rows) != allowed_ids:
+         return None, 'INVALID_REQUIREMENT_BINDING'
+     warnings = []
+     if len({chain.chain_id for chain in coverage.chains}) != len(coverage.chains):
+@@ -109,12 +174,21 @@
+            for x in rows.values()):
+         return None, 'CONTRADICTORY_EVIDENCE_PRESENT'
+     groups = []
++    expected_chains = {chain.terminal_requirement_id: chain
++                       for chain in _build_chains(requirements, rows)}
++    entities = {entity.id: entity for entity in requirements.entities}
+     for chain in coverage.chains:
+         if (chain.assessment != EvidenceAssessment.SUPPORTED or
+                 chain.processing_outcome != ProcessingOutcome.SUCCESS or
+                 chain.support_state not in (SupportState.EXPLICIT_TEXTUAL_SUPPORT,
+                                             SupportState.VERIFIED_GROUNDED_DERIVATION) or
+                 not chain.requirement_ids or not set(chain.requirement_ids) <= allowed_ids):
++            continue
++        expected = expected_chains.get(chain.terminal_requirement_id)
++        if (expected is None or chain.requirement_ids != expected.requirement_ids or
++                chain.directed_edges != expected.directed_edges or
++                chain.bridge_entity_ids != expected.bridge_entity_ids):
++            warnings.append('INVALID_CHAIN_DEPENDENCIES_OR_EDGES:' + chain.chain_id)
+             continue
+         members = [rows.get(identifier) for identifier in chain.requirement_ids]
+         if any(x is None or x.assessment != EvidenceAssessment.SUPPORTED or
+@@ -142,6 +216,19 @@
+                for row in members for a in row.support_anchors):
+             warnings.append('INVALID_REQUIREMENT_ANCHOR:' + chain.chain_id)
+             continue
++        table_requirements = {item.id: item for item in requirements.table_requirements}
++        table_invalid = False
++        for row in members:
++            for anchor in row.support_anchors:
++                if anchor.table_context is None:
++                    continue
++                candidates = [table_requirements[row.requirement_id]] if row.requirement_id in table_requirements else list(table_requirements.values())
++                if not any(_table_context(by_id[anchor.evidence_id].packet, req, entities)[0] ==
++                           anchor.table_context for req in candidates):
++                    table_invalid = True
++        if table_invalid:
++            warnings.append('INVALID_TABLE_BINDING:' + chain.chain_id)
++            continue
+         if any(entity.identity_status != 'exact_mention' for entity in requirements.entities
+                if entity.id in chain.bridge_entity_ids):
+             warnings.append('AMBIGUOUS_BRIDGE:' + chain.chain_id)
+@@ -150,6 +237,8 @@
+             set(role.requirement_ids) & set(chain.requirement_ids)]
+         role_rows = [rows.get(role.id) for role in linked_roles]
+         if any(row is None or row.assessment != EvidenceAssessment.SUPPORTED or
++               row.support_state not in (SupportState.EXPLICIT_TEXTUAL_SUPPORT,
++                                         SupportState.VERIFIED_GROUNDED_DERIVATION) or
+                row.processing_outcome != ProcessingOutcome.SUCCESS or not row.support_anchors or
+                row.missing_links or row.contradictory_anchors for row in role_rows):
+             warnings.append('MISSING_SOURCE_ROLE:' + chain.chain_id)
+@@ -179,32 +268,50 @@
+     if not groups:
+         return None, 'NO_VERIFIED_CHAIN' + (':' + ','.join(warnings[:4]) if warnings else '')
+     return ProofNavigationView(1, requirements.question_sha256, requirements.answer_unit,
+-        tuple(groups), original, recovered, tuple(warnings)), ''
++        tuple(groups), original, recovered, tuple(warnings),
++        tuple((item.packet.id, packet_binding(item.packet)) for item in all_items),
++        _groups_binding(groups)), ''
+ 
+ 
+ def _reconcile(anchor: SourceAnchor, view: ProofNavigationView, packets: list[EvidencePacket]):
+     item = next((x for x in view.original + view.recovered if x.packet.id == anchor.evidence_id), None)
+-    if item is None or not _valid_anchor(anchor, item):
++    if (item is None or not _valid_anchor(anchor, item) or
++            packet_binding(item.packet) != dict(view.packet_bindings).get(anchor.evidence_id)):
+         return None
+-    packet = next((x for x in packets if x.id == anchor.evidence_id), None)
++    matches = [x for x in packets if x.id == anchor.evidence_id]
++    packet = matches[0] if len(matches) == 1 else None
+     if packet is None or _identity(packet) != _identity(item.packet):
+         return None
+-    if anchor.table_context is not None and packet.table != item.packet.table:
++    if (packet.table != item.packet.table or packet.caption != item.packet.caption or
++            packet.spans != item.packet.spans or
++            (packet.section_path and tuple(packet.section_path) != anchor.section_path) or
++            (packet.bboxes and tuple(packet.bboxes) != anchor.bboxes)):
+         return None
+     if packet.text[anchor.start:anchor.end] != anchor.quote:
+         return None
+-    return {'anchor_id': sha256(f'{anchor.evidence_id}\0{anchor.start}\0{anchor.end}\0{anchor.quote}'.encode()).hexdigest(),
++    from .scientific import source_lines
++    offset = 0
++    line_numbers = []
++    for number, line in enumerate(source_lines(packet), 1):
++        if offset < anchor.end and offset + len(line) > anchor.start:
++            line_numbers.append(number)
++        offset += len(line)
++    result = {'anchor_id': sha256(f'{anchor.evidence_id}\0{anchor.start}\0{anchor.end}\0{anchor.quote}'.encode()).hexdigest(),
+         'source_evidence_id': anchor.evidence_id, 'proof_packet_id': packet.id,
+         'doc_id': packet.doc_id, 'page': packet.page, 'source_sha256': packet.source_sha256,
+         'source_kind': packet.source_kind, 'start': anchor.start, 'end': anchor.end,
+-        'lines': [packet.text[:anchor.start].count('\n') + 1,
+-                  packet.text[:anchor.end - 1].count('\n') + 1],
++        'lines': [line_numbers[0], line_numbers[-1]],
+         'origin': 'recovered' if item in view.recovered else 'original'}
++    if anchor.table_context is not None:
++        result['table_context'] = dict(anchor.table_context)
++    return result
+ 
+ 
+ def append_navigation(question, packets, prompt, view: ProofNavigationView, limits, system):
+     """Add only complete chain groups that fit both navigation and API body caps."""
+     if sha256((question.question + '\0' + question.answer_unit).encode()).hexdigest() != view.question_sha256:
++        return prompt
++    if _groups_binding(view.groups) != view.groups_sha256 or len({p.id for p in packets}) != len(packets):
+         return prompt
+     try:
+         payload = json.loads(prompt)
+--- before/tests/test_semantic_proof_integration.py
++++ after/tests/test_semantic_proof_integration.py
+@@ -1,7 +1,7 @@
+ """Offline Step 04 canonical-route tests: all native/proof effects are injected."""
+ import asyncio
+ import copy
+-from dataclasses import replace
++from dataclasses import asdict, replace
+ import hashlib
+ import json
+ from pathlib import Path
+@@ -61,15 +61,19 @@
+ 
+ 
+ async def invoke(monkeypatch, *, semantic=False, ordering=False, contract=None, response=None,
+-                 recovery=False, operand_guard=False):
++                 recovery=False, operand_guard=False, native_override=None, verifier_capture=None,
++                 recovered_native=None, recovered_items=None, question=QUESTION, corpus_override=None,
++                 proof_recoverer=None, completion_factory=Completion, diagnostics=None):
+     from wattbot import kohaku_live
+     from wattbot import kohaku_recovery
+     from wattbot.evidence_gap_recovery import EvidenceGapRecoveryController, RecoveryBatch
+-    native = fixture_native()
+-    if recovery:
++    native = copy.deepcopy(native_override) if native_override is not None else fixture_native()
++    if recovery and native_override is None:
+         native['evidence'] = [native['evidence'][1]]
+     corpus = SimpleNamespace(documents={doc: {'source_sha256': hashlib.sha256(doc.encode()).hexdigest()}
+                                       for doc in DOCS})
++    if corpus_override is not None:
++        corpus = corpus_override
+     bot = KohakuWattBot.__new__(KohakuWattBot)
+     bot._answer_lock = asyncio.Lock()
+     bot.root = ROOT; bot.reference = ROOT; bot.index = ROOT
+@@ -83,8 +87,12 @@
+     bot.evidence_gap_recovery_enabled = recovery
+     bot.evidence_gap_recovery_controller = EvidenceGapRecoveryController() if recovery else None
+     async def recovered_bridge(_question, queries):
+-        study = canonical_kohaku_evidence({'evidence': [fixture_native()['evidence'][0]]}, corpus)[0]
+-        return RecoveryBatch(evidence=(study,), retrieval_operations=len(queries))
++        items = recovered_items
++        if items is None:
++            row = recovered_native if recovered_native is not None else fixture_native()['evidence'][0]
++            items = canonical_kohaku_evidence({'evidence': [row]}, corpus)
++        return RecoveryBatch(evidence=items, retrieval_operations=len(queries),
++            receipt={'query_to_nodes': {query.query_id: [item.packet.chunk_id for item in items] for query in queries}})
+     async def no_local(*_args): return RecoveryBatch()
+     bot.evidence_gap_retriever = recovered_bridge if recovery else None
+     bot.evidence_gap_local_recoverer = no_local if recovery else None
+@@ -92,7 +100,7 @@
+     bot.evidence_ordering = ordering; bot.question_page_recovery = False
+     bot.scope_operand_selection = False; bot.operand_query_fallback = False
+     bot.source_operand_verification = operand_guard; bot.table_geometry_adapter = False
+-    bot.diagnostics = None; bot._table_cache = {}
++    bot.diagnostics = diagnostics; bot._table_cache = {}
+     bot.last_question_requirements = None; bot.last_semantic_evidence_coverage = None
+     bot.last_kohaku_evidence = (); bot.last_evidence_gap_recovery_report = None
+     bot.last_semantic_proof_receipt = None
+@@ -100,12 +108,27 @@
+     async def fake_answer(*_args): return copy.deepcopy(native)
+     monkeypatch.setattr(kohaku_live, 'answer', fake_answer)
+     async def no_recovery(*_args, **_kwargs): return [], {'offline_injected': True}
+-    monkeypatch.setattr(kohaku_recovery, 'recover_incomplete', no_recovery)
+-    completion = Completion(response)
++    monkeypatch.setattr(kohaku_recovery, 'recover_incomplete', proof_recoverer or no_recovery)
++    if verifier_capture is not None:
++        from wattbot import source_selection
++        evaluator = source_selection.evaluate_source_bound
++        def captured_evaluator(root, raw, q, packets):
++            record = {'packets': [asdict(packet) for packet in packets], 'raw': copy.deepcopy(raw)}
++            verifier_capture.append(record)
++            try:
++                result = evaluator(root, raw, q, packets)
++                record['decision'] = 'insufficient' if result is None else 'accepted'
++                return result
++            except (ContractError, EvidenceError, KeyError, ValueError, TypeError) as exc:
++                record['decision'] = 'rejected'
++                record['error'] = str(exc)
++                raise
++        monkeypatch.setattr(source_selection, 'evaluate_source_bound', captured_evaluator)
++    completion = completion_factory(response)
+     async def injected_refine(q, record):
+         return await KohakuWattBot.refine_native(bot, q, record, complete=completion)
+     bot.refine_native = injected_refine
+-    result = await bot.answer(QUESTION, question_requirements=contract)
++    result = await bot.answer(question, question_requirements=contract)
+     return result, completion, bot
+ 
+ 
+@@ -500,8 +523,10 @@
+         'original_proof_packet_ids': [p.id for p in original_packets], 'modes': {}}
+     for label, ordering, semantic in (('baseline', False, False), ('ordering_only', True, False),
+                                       ('semantic_only', False, True), ('combined', True, True)):
++        verifier_capture = []
+         result, completion, _ = run(invoke(monkeypatch, ordering=ordering,
+-                                           semantic=semantic, contract=contract))
++                                           semantic=semantic, contract=contract,
++                                           verifier_capture=verifier_capture))
+         assert len(completion.requests) == 1
+         system, user = completion.requests[0]
+         body, _ = limits.request({'model': limits.model, 'messages': [
+@@ -534,6 +559,9 @@
+             'proof_attempts': len(result['proof_attempts']),
+             'proof_recovery_calls': 0,
+             'semantic_receipt': result.get('semantic_proof_integration')}
++        record['verifier_capture'] = copy.deepcopy(verifier_capture)
++        record['admitted_recovered_packet_ids'] = [anchor['proof_packet_id'] for anchor in
++            nav.get('source_anchors', []) if anchor['origin'] == 'recovered']
+         receipt['modes'][label] = record
+     assert receipt['modes']['baseline']['user'] == source_prompt(ROOT, QUESTION, original_packets)
+     assert receipt['modes']['baseline']['final_proof_packet_ids'] == receipt['original_proof_packet_ids']

@@ -1,0 +1,18 @@
+[
+  {
+    "name": "TAT-QA",
+    "file": "tag_op/tagop/modeling_tagop.py",
+    "sha256": "5d336836f3dd60b4753f205bed67d18b5900e7431748315787dcdda2e26a0c9a",
+    "bundled_path": "repro/third_party/TAT-QA/tag_op/tagop/modeling_tagop.py",
+    "restoration_location": "../research_upstream/TAT-QA/tag_op/tagop/modeling_tagop.py",
+    "license": "MIT"
+  },
+  {
+    "name": "FinQA",
+    "file": "code/utils/general_utils.py",
+    "sha256": "98bac4efec9f4b56e11fc50564ebdf1a067cdce565232a10430f3e5343c5f4cc",
+    "bundled_path": "repro/third_party/FinQA/code/utils/general_utils.py",
+    "restoration_location": "../research_upstream/FinQA/code/utils/general_utils.py",
+    "license": "MIT"
+  }
+]

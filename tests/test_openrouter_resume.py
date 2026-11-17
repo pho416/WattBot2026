@@ -1,0 +1,115 @@
+"""Offline same-model routing and circuit tests; never send real inference."""
+from decimal import Decimal
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from wattbot.api_budget import ModelLimit
+from wattbot.common import file_hash
+from wattbot.contracts import ContractError
+from wattbot.llm_io import TransportError
+from wattbot.openrouter_resume import CircuitBudget, WaferLimit, load_openrouter
+from wattbot.submission_budget import SubmissionBudget
+
+
+def limits():
+    return dict(model='deepseek/deepseek-v4.1-flash-1017', input_per_million='.038',
+        output_per_million='.5', context_tokens=1048576, max_output_tokens=8192,
+        max_request_bytes=512000, deadline_seconds=120)
+
+
+def test_route_preserves_model_native_payload_prices_and_no_fallback():
+    kwargs = {'model': limits()['model'], 'messages': [{'role': 'user', 'content': 'evidence'}],
+        'response_format': {'type': 'json_object'}, 'provider': {'max_price': {'request': '0'}}}
+    original, reserve = ModelLimit(**limits()).request(kwargs)
+    routed, routed_reserve = WaferLimit(**limits()).request(kwargs)
+    assert routed['provider']['only'] == ['wafer']
+    assert routed['provider']['allow_fallbacks'] is False
+    assert routed['provider']['max_price'] == original['provider']['max_price']
+    assert routed['messages'] == original['messages'] and routed['model'] == original['model']
+    assert routed['reasoning'] == original['reasoning'] == {'enabled': False}
+    assert routed_reserve > reserve
+
+
+@pytest.fixture
+def circuit(tmp_path, monkeypatch):
+    output = tmp_path / 'openrouter_return'
+    output.mkdir()
+    route_path = output / 'route.json'
+    route_path.write_text('{}')
+    (tmp_path / 'active_provider.json').write_text('{"provider":"openrouter.ai"}')
+    budget = object.__new__(CircuitBudget)
+    budget.route_path, budget.route_hash = route_path, file_hash(route_path)
+    budget.route = {'baseline_guarded_exposure': '0', 'available_new_account_exposure': '3'}
+    budget.circuit_path = output / 'circuit.json'
+    budget.directory = output
+    budget._require_fidelity = lambda: None
+    budget._require_single_writer = lambda: None
+    from contextlib import nullcontext
+    budget._locked = nullcontext
+    data = {'entries': [], 'legacy': []}
+    budget._read = lambda: data
+    return budget, data
+
+
+def test_open_circuit_does_not_dispatch(circuit, monkeypatch):
+    budget, data = circuit
+    budget.circuit_path.write_text('{"terminal":false,"not_before":9999999999}')
+    def forbidden(*args, **kwargs):
+        raise AssertionError('No paid retry while circuit is open')
+    monkeypatch.setattr(SubmissionBudget, 'call', forbidden)
+    with pytest.raises(ContractError, match='circuit open'):
+        budget.call('native', 'q147', WaferLimit(**limits()), {})
+
+
+def test_single_failure_opens_circuit_without_retry(circuit, monkeypatch):
+    budget, data = circuit
+    calls = []
+    def reject(*args, **kwargs):
+        calls.append(1)
+        raise TransportError('HTTP429', http_status=429, raw_response='{"error":{"code":429}}')
+    monkeypatch.setattr(SubmissionBudget, 'call', reject)
+    kwargs = {'model': limits()['model'], 'messages': [{'role': 'user', 'content': 'evidence'}]}
+    with pytest.raises(TransportError):
+        budget.call('native', 'q147', WaferLimit(**limits()), kwargs)
+    assert len(calls) == 1
+    with pytest.raises(ContractError, match='circuit open'):
+        budget.call('native', 'q152', WaferLimit(**limits()), kwargs)
+    assert len(calls) == 1
+
+
+def test_current_credit_bounds_account_for_old_holds(circuit, monkeypatch):
+    budget, data = circuit
+    budget.route['available_new_account_exposure'] = '0.000001'
+    def forbidden(*args, **kwargs):
+        raise AssertionError('No dispatch when current credit cannot reserve request')
+    monkeypatch.setattr(SubmissionBudget, 'call', forbidden)
+    with pytest.raises(ContractError, match='account credit exhausted'):
+        budget.call('native', 'q147', WaferLimit(**limits()),
+            {'model': limits()['model'], 'messages': [{'role': 'user', 'content': 'evidence'}]})
+
+
+def test_credentials_owner_only_loaded_without_printing(tmp_path, monkeypatch):
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'previous-synthetic-key')
+    path = tmp_path / '.env.openrouter'
+    path.write_text('OPENROUTER_API_KEY=synthetic-only-key\n')
+    path.chmod(0o600)
+    load_openrouter(tmp_path)
+    import os
+    assert os.environ['OPENROUTER_API_KEY'] == 'synthetic-only-key'
+    path.chmod(0o644)
+    with pytest.raises(ContractError, match='owner-only'):
+        load_openrouter(tmp_path)
+
+
+def test_modelapi_revocation_preserves_all_old_accounting(tmp_path):
+    from wattbot.modelapi_prepaid import PrepaidBudget
+    scope = tmp_path / 'modelapi/prepaid'
+    scope.mkdir(parents=True)
+    (tmp_path / 'active_provider.json').write_text('{"provider":"openrouter.ai"}')
+    budget = object.__new__(PrepaidBudget)
+    budget.directory = scope
+    with pytest.raises(ContractError, match='revoked'):
+        budget._history()

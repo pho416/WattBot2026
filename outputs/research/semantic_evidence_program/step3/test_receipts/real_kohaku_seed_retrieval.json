@@ -1,0 +1,23 @@
+{
+  "classification": "REAL PINNED KOHAKURAG RETRIEVAL-ONLY SEED PROBE; not yet an EvidenceGapRecoveryController before/after case",
+  "elapsed_seconds": 7.596174800011795,
+  "error_class": "RecoveryContextLimit",
+  "error_reason": "Canonical retrieval returned 24 nodes and 52432 characters; no evidence was truncated or assessed.",
+  "execution_status": "CONTEXT_BUDGET_EXHAUSTED",
+  "index_sha256_after": "3ce039bb8c166f3aa5c306135197d10b2b5dd277b651976801b20ff3e54edc14",
+  "index_sha256_before": "3ce039bb8c166f3aa5c306135197d10b2b5dd277b651976801b20ff3e54edc14",
+  "index_unchanged": true,
+  "model_weights_downloaded": false,
+  "nodes": [],
+  "operation_count_complete": true,
+  "physical_requests": 0,
+  "processing_outcome": "CONTEXT_TRUNCATED",
+  "provider_calls": 0,
+  "queries": [
+    "LIDC medical image dataset",
+    "U-net model architecture"
+  ],
+  "question": "Is the U-net model trained on the LIDC dataset?",
+  "retrieval_operations": 2,
+  "returned_count": 0
+}

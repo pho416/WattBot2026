@@ -1,0 +1,83 @@
+{
+  "answer_accuracy_claimed": false,
+  "classification": "DETERMINISTIC INJECTED-RETRIEVER INTEGRATION; NOT REAL PINNED-INDEX RETRIEVAL",
+  "final_bridge": {
+    "anchors": [
+      {
+        "direction": [
+          "e_study",
+          "evaluates",
+          "e_model"
+        ],
+        "doc_id": "fixture-benchmark-source",
+        "evidence_id": "kohaku:fixture-benchmark-source:section1:paragraph1:sentence1",
+        "page": 3,
+        "quote": "Benchmark X evaluates Model A.",
+        "source_sha256": "262bb6c9b0b5c898b03eacd53bb77b48090b9ebc3b4fe73fc2049d1e80be4f52"
+      }
+    ],
+    "assessment": "SUPPORTED",
+    "support_state": "explicit_textual_support"
+  },
+  "final_chain": {
+    "edges": [
+      [
+        "e_study",
+        "evaluates",
+        "e_model"
+      ],
+      [
+        "e_model",
+        "has_measurement",
+        "e_measure"
+      ]
+    ],
+    "support_state": "verified_grounded_derivation"
+  },
+  "initial_evidence_ids": [
+    "kohaku:fixture-model-source:section1:paragraph1:sentence1"
+  ],
+  "operation_count_complete": true,
+  "physical_requests": 0,
+  "query_count": 1,
+  "query_texts": [
+    "Benchmark X evaluates Model A"
+  ],
+  "question_id": "step3-bridge-fixture",
+  "recovered_evidence_ids": [
+    "kohaku:fixture-benchmark-source:section1:paragraph1:sentence1"
+  ],
+  "recovery_target": {
+    "entity_identity_statuses": [
+      "exact_mention",
+      "exact_mention"
+    ],
+    "entity_roles": [
+      "benchmark",
+      "model"
+    ],
+    "exact_mentions": [
+      "Benchmark X",
+      "Model A"
+    ],
+    "question_sha256": "c94fc8e1a113ecde952e055c2cbb4037f5d55246fc585b978ee74830a94bb2ab",
+    "relation_direction": "subject_to_object",
+    "requested_answer_value_included": false,
+    "requirement_id": "r_benchmark_model",
+    "requirement_type": "relation"
+  },
+  "requirement_origin": "synthetic question-only typed contract; no gold answer or citation supplied",
+  "retrieval_operations": 1,
+  "semantic_resolution_improved": [
+    "r_benchmark_model"
+  ],
+  "semantic_runtime": "PENDING",
+  "source_coverage_improved": [
+    "r_benchmark_model",
+    "r_model_measure",
+    "f_count",
+    "n_count",
+    "sr_benchmark"
+  ],
+  "stop_reason": "NO_RECOVERY_NEEDED"
+}

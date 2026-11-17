@@ -1,0 +1,113 @@
+..........FFFFFFFF.F...F........FFFF.                                    [100%]
+=================================== FAILURES ===================================
+___________ test_relation_counterfactual_admission[negated_subject] ____________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...faad82de449bdbfe8cf3684a6aa97ad5'),), groups_sha256='e26882481f25001a687ac5625c694fc928dfa5c50b1c80d52a5a2ff2fdd0caf2') is not None) is False
+E    +  where False = RelationCase(name='negated_subject', texts=('Not Benchmark X evaluates Model A.',), source_truth=False, deterministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+_______ test_relation_counterfactual_admission[false_embedded_assertion] _______
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...319d64d2bb490d10f0ed93c68a4f9b0a'),), groups_sha256='d08db962e49703626df8ae31598bdadf5f49c0f934d4adab4eb845f6fa6fde31') is not None) is False
+E    +  where False = RelationCase(name='false_embedded_assertion', texts=('It is false that Benchmark X evaluates Model A.',), source_truth...terministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+_____________ test_relation_counterfactual_admission[conditional] ______________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...d25c572a996cfeca35c06ab55c43004c'),), groups_sha256='d2d0a0f025bb2ca92bdd047689c84134eabac1e408d42cc4864ea9b46304df3a') is not None) is False
+E    +  where False = RelationCase(name='conditional', texts=('If Benchmark X evaluates Model A, the result will be published.',), source_tr...terministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+__________ test_relation_counterfactual_admission[question_in_source] __________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...d55f1225c67f0731343f0094d698169b'),), groups_sha256='e658466669ed4e583c13c27a8fca3d0934dd35511ac9dc393bed50b853bcb9d6') is not None) is False
+E    +  where False = RelationCase(name='question_in_source', texts=('Does Benchmark X evaluate Model A?',), source_truth=False, deterministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+_______ test_relation_counterfactual_admission[third_party_attribution] ________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...d3d91c3e389c22aedbe831a9466e2c7d'),), groups_sha256='a89e6be065ca426c6d4aa7d067af7d29b779cccf40040eb2b71c2f2b0859c353') is not None) is False
+E    +  where False = RelationCase(name='third_party_attribution', texts=('Benchmark X reports Model B evaluates Model A.',), source_truth=F...terministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+_______________ test_relation_counterfactual_admission[proposed] _______________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...aa2286a04879fdd7d161f7cdb7e10fef'),), groups_sha256='2ede3ba0f235a4aa6fa3102baee6a0507a445ffad642e73987a6a133489434a0') is not None) is False
+E    +  where False = RelationCase(name='proposed', texts=('Benchmark X proposed to evaluate Model A.',), source_truth=False, deterministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+_______________ test_relation_counterfactual_admission[expected] _______________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...e418fc6d75f7365f4c07417a7b489bd0'),), groups_sha256='69c364e456ea32dbf5e5221e0a6f58995e32d02a0c70e0fea5df57b8aaf0fe8a') is not None) is False
+E    +  where False = RelationCase(name='expected', texts=('Benchmark X was expected to evaluate Model A.',), source_truth=False, deterministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+_________________ test_relation_counterfactual_admission[aim] __________________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...5488bfb6798a3280da7b9f9c41b94ac9'),), groups_sha256='598571d39c8f6250e3d27802ec8dee6148382763135bf392c736c10dc5a2d40b') is not None) is False
+E    +  where False = RelationCase(name='aim', texts=('Benchmark X aims to evaluate Model A.',), source_truth=False, deterministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+__________ test_relation_counterfactual_admission[unasserted_context] __________
+tests/test_step5_adversarial.py:25: in test_relation_counterfactual_admission
+    assert (view is not None) is case.deterministic_support, (row, reason)
+E   AssertionError: (RequirementEvidence(requirement_id='relation', requirement_type='relation', assessment=<EvidenceAssessment.SUPPORTED:... contradictory_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:study-paper:s1:p1:s1',), reason=''), '')
+E   assert (ProofNavigationView(schema_version=1, question_sha256='c7bf1acc9affe95bf888e48a6afb9ae45c3b4df8a43944d5fb47a3db8c32fc6...177a828f2733dbe43b1f23300d910a4b'),), groups_sha256='402c40f74c3f202418f54c88f001c42701537ad769a3e2843465496abdb9d64f') is not None) is False
+E    +  where False = RelationCase(name='unasserted_context', texts=('Without evidence that Benchmark X evaluates Model A.',), source_truth=...terministic_support=False, subject='Benchmark X', object='Model A', predicate='evaluates', scope=None, ambiguous=False).deterministic_support
+___________ test_relation_counterfactual_admission[ambiguous_alias] ____________
+tests/test_step5_adversarial.py:24: in test_relation_counterfactual_admission
+    row, view, reason, _ = relation_observation(case)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_step5_adversarial.py:14: in relation_observation
+    question, contract, native, corpus = case.inputs()
+                                         ^^^^^^^^^^^^^
+tests/step5_cases.py:47: in inputs
+    contract = parse_requirement_response(raw, question)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+wattbot/question_requirements.py:300: in parse_requirement_response
+    raise ContractError(f"Ambiguous entity requires candidate mentions at entities[{i}]")
+E   wattbot.contracts.ContractError: Ambiguous entity requires candidate mentions at entities[0]
+_ test_numeric_requirement_cannot_borrow_other_assertions[other_entity_same_sentence] _
+tests/test_step5_adversarial.py:37: in test_numeric_requirement_cannot_borrow_other_assertions
+    assert (row.assessment == EvidenceAssessment.SUPPORTED) is supported, row
+E   AssertionError: RequirementEvidence(requirement_id='n_count', requirement_type='numeric', assessment=<EvidenceAssessment.SUPPORTED: 'S...ry_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:numeric:section1:paragraph1:sentence1',), reason='')
+E   assert (<EvidenceAsse...: 'SUPPORTED'> == <EvidenceAsse...: 'SUPPORTED'>
+E     
+E       SUPPORTED) is False
+_______ test_numeric_requirement_cannot_borrow_other_assertions[negated] _______
+tests/test_step5_adversarial.py:37: in test_numeric_requirement_cannot_borrow_other_assertions
+    assert (row.assessment == EvidenceAssessment.SUPPORTED) is supported, row
+E   AssertionError: RequirementEvidence(requirement_id='n_count', requirement_type='numeric', assessment=<EvidenceAssessment.SUPPORTED: 'S...ry_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:numeric:section1:paragraph1:sentence1',), reason='')
+E   assert (<EvidenceAsse...: 'SUPPORTED'> == <EvidenceAsse...: 'SUPPORTED'>
+E     
+E       SUPPORTED) is False
+_____ test_numeric_requirement_cannot_borrow_other_assertions[conditional] _____
+tests/test_step5_adversarial.py:37: in test_numeric_requirement_cannot_borrow_other_assertions
+    assert (row.assessment == EvidenceAssessment.SUPPORTED) is supported, row
+E   AssertionError: RequirementEvidence(requirement_id='n_count', requirement_type='numeric', assessment=<EvidenceAssessment.SUPPORTED: 'S...ry_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:numeric:section1:paragraph1:sentence1',), reason='')
+E   assert (<EvidenceAsse...: 'SUPPORTED'> == <EvidenceAsse...: 'SUPPORTED'>
+E     
+E       SUPPORTED) is False
+________ test_numeric_requirement_cannot_borrow_other_assertions[modal] ________
+tests/test_step5_adversarial.py:37: in test_numeric_requirement_cannot_borrow_other_assertions
+    assert (row.assessment == EvidenceAssessment.SUPPORTED) is supported, row
+E   AssertionError: RequirementEvidence(requirement_id='n_count', requirement_type='numeric', assessment=<EvidenceAssessment.SUPPORTED: 'S...ry_anchors=(), missing_links=(), alternative_evidence_ids=('kohaku:numeric:section1:paragraph1:sentence1',), reason='')
+E   assert (<EvidenceAsse...: 'SUPPORTED'> == <EvidenceAsse...: 'SUPPORTED'>
+E     
+E       SUPPORTED) is False
+=========================== short test summary info ============================
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[negated_subject]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[false_embedded_assertion]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[conditional]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[question_in_source]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[third_party_attribution]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[proposed]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[expected]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[aim]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[unasserted_context]
+FAILED tests/test_step5_adversarial.py::test_relation_counterfactual_admission[ambiguous_alias]
+FAILED tests/test_step5_adversarial.py::test_numeric_requirement_cannot_borrow_other_assertions[other_entity_same_sentence]
+FAILED tests/test_step5_adversarial.py::test_numeric_requirement_cannot_borrow_other_assertions[negated]
+FAILED tests/test_step5_adversarial.py::test_numeric_requirement_cannot_borrow_other_assertions[conditional]
+FAILED tests/test_step5_adversarial.py::test_numeric_requirement_cannot_borrow_other_assertions[modal]
+14 failed, 23 passed in 0.45s

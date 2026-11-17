@@ -1,0 +1,251 @@
+{
+  "history_commits": 1,
+  "history_blobs": [
+    {
+      "path": ".gitignore",
+      "object": "812a1fe27b223bb1249f3aecf0fbf6cbb5f71e34",
+      "bytes": 440
+    },
+    {
+      "path": "PHASE1.md",
+      "object": "9a640b4def910356a6b5b7a0d01778b900c1bfd5",
+      "bytes": 6733
+    },
+    {
+      "path": "PHASE2_PLAN.md",
+      "object": "8aa8d9ef0b39ff4afa4e742e4aaf8385b344e3d9",
+      "bytes": 17598
+    },
+    {
+      "path": "README.md",
+      "object": "785306b1bfcc2c8670f59dd8aadf4e4b38b2e928",
+      "bytes": 757
+    },
+    {
+      "path": "Score.py",
+      "object": "d8f304006bafcf025702de022f43cdae3d240a41",
+      "bytes": 34545
+    },
+    {
+      "path": "download_corpus.py",
+      "object": "de96b63cfd80003e956fde4085812a2478cbcf98",
+      "bytes": 7909
+    },
+    {
+      "path": "pyproject.toml",
+      "object": "030ab0bc753549017f45c73797a8f66cecd3fcbc",
+      "bytes": 463
+    },
+    {
+      "path": "requirements-baseline.txt",
+      "object": "960b2705f443d7bd94dd0109dcdc32b139989835",
+      "bytes": 328
+    },
+    {
+      "path": "requirements-phase2.txt",
+      "object": "16e76ac3fec95afd16e188cac663bda084ac52a8",
+      "bytes": 220
+    },
+    {
+      "path": "tests/test_indexing.py",
+      "object": "58b038d717c5a635f20578ccc8547878489185b9",
+      "bytes": 1523
+    },
+    {
+      "path": "tests/test_metrics.py",
+      "object": "af7a082a6e601b2f2e9607a91072919b15fa9a66",
+      "bytes": 2874
+    },
+    {
+      "path": "tests/test_parsing.py",
+      "object": "1928e4bc27316017d6b0475238cb6869862bc735",
+      "bytes": 4084
+    },
+    {
+      "path": "tests/test_phase2.py",
+      "object": "77eb1147d37f50c405e9ca62e6690f397ab2044c",
+      "bytes": 3299
+    },
+    {
+      "path": "wattbot/__init__.py",
+      "object": "46d66665a6df48f26a5d2cdec59516890f05bc69",
+      "bytes": 66
+    },
+    {
+      "path": "wattbot/__main__.py",
+      "object": "2efe692355a2fab5977172d38f236f8106ba9b3f",
+      "bytes": 62
+    },
+    {
+      "path": "wattbot/audit.py",
+      "object": "613f9af2dde54ad48ac2a55c14f2b3ac9c0c2d62",
+      "bytes": 2591
+    },
+    {
+      "path": "wattbot/chunking.py",
+      "object": "e2f28e7e82de28b551bd5c9c367d95db425c0107",
+      "bytes": 3538
+    },
+    {
+      "path": "wattbot/cli.py",
+      "object": "395f9df49625bd4ef6c2869f3a1cd6acb90c93f9",
+      "bytes": 3339
+    },
+    {
+      "path": "wattbot/common.py",
+      "object": "d00e68b82581130d9f9fc7d7fb7092f6af55bfdc",
+      "bytes": 3192
+    },
+    {
+      "path": "wattbot/dense.py",
+      "object": "92d63c1c3d823d1dfc25e265a214d82b0f4a907f",
+      "bytes": 9641
+    },
+    {
+      "path": "wattbot/diagnostics.py",
+      "object": "c54828c5cd14415ae0a6b03cc3b21234e0ecef66",
+      "bytes": 9738
+    },
+    {
+      "path": "wattbot/evaluation.py",
+      "object": "9dbe81fd8ad04e4cb1fae42441a08a3e8ee4d460",
+      "bytes": 10712
+    },
+    {
+      "path": "wattbot/fusion.py",
+      "object": "48ba6f057b055f7e80b8f4176acf84543002c585",
+      "bytes": 2214
+    },
+    {
+      "path": "wattbot/indexing.py",
+      "object": "898bd405e2acd15a3ce34461dce560dea500c77c",
+      "bytes": 2191
+    },
+    {
+      "path": "wattbot/neural_assets.py",
+      "object": "7d7031ccb06d0116072062141a4b84912512c4f3",
+      "bytes": 2864
+    },
+    {
+      "path": "wattbot/neural_backend.py",
+      "object": "0012f16c407885d2ab88c5cd03ad8a764d3194da",
+      "bytes": 2964
+    },
+    {
+      "path": "wattbot/neural_context.py",
+      "object": "2fd3e9db20310c6401fa891af89c4f43ab6bca18",
+      "bytes": 4174
+    },
+    {
+      "path": "wattbot/neural_retrieval.py",
+      "object": "60f5398c5bed6f1d56fa8573be52f1dcdfc5b1a6",
+      "bytes": 6137
+    },
+    {
+      "path": "wattbot/parsing.py",
+      "object": "d67a041a2e385770438f895de40f36621ccef93f",
+      "bytes": 10361
+    },
+    {
+      "path": "wattbot/phase2.py",
+      "object": "d240def9c6f724819f3b111473f7f27352594f8f",
+      "bytes": 11987
+    },
+    {
+      "path": "wattbot/phase2_resources.py",
+      "object": "f92ec79a1bc7abf24472571659dcf06f0cd36f50",
+      "bytes": 1935
+    },
+    {
+      "path": "wattbot/reranking.py",
+      "object": "e9dea1673dc809cd92e6021a70c30459e72909d2",
+      "bytes": 5232
+    },
+    {
+      "path": "wattbot/retrieval.py",
+      "object": "759bb8926e3bb16976cfd2295b45b7d693928f0b",
+      "bytes": 2117
+    }
+  ],
+  "candidate_files_scanned_before_license_filter": 213,
+  "findings": [],
+  "receipt_source_content_review": [
+    {
+      "path": "outputs/research/semantic_evidence_program/step2/test_receipts/q243_saved_native_evidence_chain.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step2/test_receipts/saved_kohaku_explicit_relation.json",
+      "text_fields": 0,
+      "quote_fields": 52
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/canonical_page_context_q222_fixture.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/canonical_page_context_q222_geometry.json",
+      "text_fields": 60,
+      "quote_fields": 15
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/deterministic_bridge_fixture.json",
+      "text_fields": 0,
+      "quote_fields": 1
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/hierarchy_accounting_correction.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/offline_test_results.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/offline_test_results_dependency_resolved.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/pinned_index_blocker.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/q243_semantic_pending_gate.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/real_kohaku_index_validation.json",
+      "text_fields": 2,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/real_kohaku_relation_queries.json",
+      "text_fields": 25,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/real_kohaku_saved_node_assembly.json",
+      "text_fields": 2,
+      "quote_fields": 1
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/real_kohaku_seed_retrieval.json",
+      "text_fields": 0,
+      "quote_fields": 0
+    },
+    {
+      "path": "outputs/research/semantic_evidence_program/step3/test_receipts/real_kohaku_single_query_probe.json",
+      "text_fields": 12,
+      "quote_fields": 0
+    }
+  ],
+  "policy": "Original corpus/index/labels/credential files are outside the candidate set. Corpus-bearing receipts require external restoration.",
+  "scanner_scope": "Recognizable GitHub/provider token formats, actual private-key blocks, credential-bearing URLs, oversized reachable blobs. Manual path/type review also required."
+}

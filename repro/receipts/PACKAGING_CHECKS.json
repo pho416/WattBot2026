@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-18",
+  "scope": "Preservation checks only, scientific acceptance unchanged",
+  "dedicated_python": "3.11.18",
+  "pip_freeze_exit_code": 0,
+  "environment_safe_imports": {
+    "exit_code": 0,
+    "modules": [
+      "wattbot.contracts",
+      "wattbot.question_requirements",
+      "wattbot.evidence_chains"
+    ]
+  },
+  "MIT_helper_verification": {
+    "exit_code": 0,
+    "TAT-QA": "EXISTING_MATCH",
+    "FinQA": "EXISTING_MATCH"
+  },
+  "packaging_smoke": {
+    "exit_code": 0,
+    "passed": 3,
+    "seconds": 0.1
+  },
+  "full_scientific_regression": "NOT_RUN_PRESERVATION_SCOPE",
+  "clean_machine_installation": "NOT_YET_VERIFIED",
+  "WSL2_execution": "NOT_YET_VERIFIED",
+  "paid_inference_calls": 0
+}

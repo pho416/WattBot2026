@@ -1,0 +1,25 @@
+{
+  "fixture_kind": "safe_offline",
+  "date": "2026-11-18",
+  "interpreter": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python",
+  "focused": {
+    "tests": 142,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 4.525
+  },
+  "full": {
+    "tests": 771,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6,
+    "seconds": 32.286
+  },
+  "full_warnings": 3,
+  "network_guard_events": 0,
+  "physical_model_provider_calls": 0,
+  "step3_status": "PARTIAL",
+  "live_accuracy": "UNMEASURED",
+  "git_head": "fc986c19a2c3853b58e331f41a86af065518977c"
+}

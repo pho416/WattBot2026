@@ -1,0 +1,63 @@
+{
+  "artifact_integrity": {
+    "gao2025_pdf_sha256": "b9f2d340332db8ad0dcfb12ba3b3605a8801800c06df9dde51123e261bdbd2d8",
+    "kohaku_native_db_sha256": "3ce039bb8c166f3aa5c306135197d10b2b5dd277b651976801b20ff3e54edc14",
+    "page_receipt_hashes_unchanged": true
+  },
+  "broader_targeted_regression": {
+    "collected": 380,
+    "command": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python -m pytest -p no:cacheprovider -q tests/test_evidence_gap_recovery.py tests/test_evidence_chains.py tests/test_question_requirements.py tests/test_retrieval.py tests/test_kohaku_production.py tests/test_evidence_selection.py tests/test_scientific.py tests/test_scientific_policy.py tests/test_source_selection.py tests/test_operand_verification.py tests/test_operand_followup.py tests/test_pdf_tables.py tests/test_table_geometry.py tests/test_table_structure_gate.py tests/test_canonical_inference.py tests/test_submission.py tests/test_api_budget.py tests/test_campaign_budget.py",
+    "failed": 0,
+    "passed": 380,
+    "run_before_final_query_target_role_fields": true,
+    "skipped": 0
+  },
+  "complete_safe_offline_suite": {
+    "collected": 658,
+    "command": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python -m pytest -p no:cacheprovider -rs",
+    "duration_seconds": 25.81,
+    "failed": 0,
+    "passed": 652,
+    "skipped": 6,
+    "warnings": 3
+  },
+  "focused_source_and_regression_run": {
+    "collected": 150,
+    "command": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python -m pytest -p no:cacheprovider -q tests/test_evidence_gap_recovery.py tests/test_evidence_chains.py tests/test_question_requirements.py tests/test_kohaku_production.py tests/test_table_geometry.py tests/test_table_structure_gate.py",
+    "duration_seconds": 19.79,
+    "failed": 0,
+    "final_after_geometry_and_target_contract_changes": true,
+    "final_after_query_target_role_fields": true,
+    "passed": 150,
+    "skipped": 0
+  },
+  "interpreter": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python",
+  "network_and_cost": "No live provider calls, paid inference, model downloads or dataset downloads; tests use stubs/mocks for external transports.",
+  "new_step3_test_module": {
+    "collected": 28,
+    "command": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python -m pytest -p no:cacheprovider -q tests/test_evidence_gap_recovery.py",
+    "failed": 0,
+    "passed": 28,
+    "skipped": 0
+  },
+  "pytest": "9.2.0",
+  "reported_step2_starting_baseline": {
+    "collected": 628,
+    "failed": 0,
+    "passed": 622,
+    "skipped": 6
+  },
+  "skips": [
+    {
+      "count": 2,
+      "file": "tests/test_paperqa_agent.py",
+      "reason": "optional litellm dependency absent: No module named 'litellm'"
+    },
+    {
+      "count": 4,
+      "file": "tests/test_paperqa_sources.py",
+      "reason": "optional paperqa dependency absent: No module named 'paperqa'"
+    }
+  ],
+  "warning": "Three pre-existing Pandas4Warning notices from Score.py:501 DataFrame.join lsuffix/rsuffix."
+}

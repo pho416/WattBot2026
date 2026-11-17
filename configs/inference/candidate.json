@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "primary_backbone": "kohaku_source_native",
+  "answer_head": "source_bound_scientific",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "provider": "Wafer",
+  "temperature": 0,
+  "reasoning_enabled": false,
+  "limits": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "input_per_million": "0.038000000",
+    "output_per_million": "0.5000000",
+    "context_tokens": 1048576,
+    "max_output_tokens": 8192,
+    "max_request_bytes": 512000,
+    "deadline_seconds": 120
+  },
+  "native_max_output_tokens": 4096,
+  "native_attempts": 2,
+  "proof_attempts": 2,
+  "evidence_ordering": false,
+  "question_requirement_planning": false,
+  "semantic_evidence_chains_enabled": false,
+  "evidence_gap_recovery_enabled": false,
+  "smoke_ids": [
+    "q222",
+    "q243",
+    "q133"
+  ],
+  "features": {
+    "controlled_experiment": true,
+    "source_span_selection": true,
+    "evidence_complete_selection": false,
+    "question_page_recovery": true,
+    "operand_query_fallback": true,
+    "scope_operand_selection": false,
+    "source_operand_verification": true,
+    "table_geometry_adapter": true
+  },
+  "profile": "candidate",
+  "scope": "Explicit opt-in experiment; no production promotion."
+}

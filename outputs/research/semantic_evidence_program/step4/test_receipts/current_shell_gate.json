@@ -1,0 +1,68 @@
+[
+  {
+    "command": [
+      "pwd",
+      "-P"
+    ],
+    "stdout": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "hostname"
+    ],
+    "stdout": "gpu154-4029GPTRT2\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "whoami"
+    ],
+    "stdout": "utrg-tribc\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    "stdout": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "branch",
+      "--show-current"
+    ],
+    "stdout": "main\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "rev-parse",
+      "--short",
+      "HEAD"
+    ],
+    "stdout": "fc986c1\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "status",
+      "--short"
+    ],
+    "stdout": " D PHASE1.md\n D PHASE2_PLAN.md\n M README.md\n D download_corpus.py\n M pyproject.toml\n D requirements-baseline.txt\n D requirements-phase2.txt\n M tests/test_indexing.py\n D tests/test_metrics.py\n M tests/test_parsing.py\n D tests/test_phase2.py\n M wattbot/__init__.py\n M wattbot/__main__.py\n D wattbot/audit.py\n M wattbot/chunking.py\n M wattbot/cli.py\n M wattbot/common.py\n M wattbot/dense.py\n D wattbot/diagnostics.py\n M wattbot/evaluation.py\n M wattbot/fusion.py\n M wattbot/indexing.py\n M wattbot/neural_assets.py\n M wattbot/neural_backend.py\n M wattbot/neural_context.py\n D wattbot/neural_retrieval.py\n M wattbot/parsing.py\n D wattbot/phase2.py\n D wattbot/phase2_resources.py\n M wattbot/reranking.py\n M wattbot/retrieval.py\n?? EVALUATION_SUMMARY.md\n?? IMPLEMENTATION_GAP_MATRIX.md\n?? PIPELINE_ROOT_CAUSE.md\n?? REPAIR_CHANGELOG.md\n?? THIRD_PARTY_NOTICES.md\n?? WATTBOT_CODEX_MISSION.md\n?? configs/\n?? references/\n?? requirements.txt\n?? submission.csv\n?? tests/fixtures/\n?? tests/test_acceptance.py\n?? tests/test_answer_serialization.py\n?? tests/test_api_budget.py\n?? tests/test_campaign_amendments.py\n?? tests/test_campaign_budget.py\n?? tests/test_canonical_inference.py\n?? tests/test_common.py\n?? tests/test_core.py\n?? tests/test_diagnostic_trace.py\n?? tests/test_evidence_chains.py\n?? tests/test_evidence_gap_recovery.py\n?? tests/test_evidence_ordering.py\n?? tests/test_evidence_selection.py\n?? tests/test_evidence_wiring.py\n?? tests/test_kohaku_production.py\n?? tests/test_llm_io.py\n?? tests/test_migration.py\n?? tests/test_modelapi.py\n?? tests/test_modelapi_budget.py\n?? tests/test_modelapi_prepaid.py\n?? tests/test_openrouter_resume.py\n?? tests/test_operand_followup.py\n?? tests/test_operand_verification.py\n?? tests/test_paired_pilot_scope.py\n?? tests/test_paperqa_agent.py\n?? tests/test_paperqa_sources.py\n?? tests/test_pdf_tables.py\n?? tests/test_production_environment.py\n?? tests/test_q145_recovery.py\n?? tests/test_question_page_recovery.py\n?? tests/test_question_requirements.py\n?? tests/test_retrieval.py\n?? tests/test_runner.py\n?? tests/test_scientific.py\n?? tests/test_scientific_policy.py\n?? tests/test_scientific_run.py\n?? tests/test_scope_selection.py\n?? tests/test_semantic_proof_integration.py\n?? tests/test_semantic_proof_integration_hardening.py\n?? tests/test_source_selection.py\n?? tests/test_status_report.py\n?? tests/test_submission.py\n?? tests/test_table_geometry.py\n?? tests/test_table_structure_gate.py\n?? wattbot/answer_serialization.py\n?? wattbot/api_budget.py\n?? wattbot/backbone_live.py\n?? wattbot/backbone_protocol.py\n?? wattbot/benchmark.py\n?? wattbot/campaign_authorization.py\n?? wattbot/contracts.py\n?? wattbot/corpus.py\n?? wattbot/diagnostic_trace.py\n?? wattbot/download.py\n?? wattbot/evidence_chains.py\n?? wattbot/evidence_gap_recovery.py\n?? wattbot/evidence_ordering.py\n?? wattbot/evidence_selection.py\n?? wattbot/extractive.py\n?? wattbot/generation.py\n?? wattbot/kohaku_live.py\n?? wattbot/kohaku_production.py\n?? wattbot/kohaku_recovery.py\n?? wattbot/kohaku_runtime.py\n?? wattbot/llm_io.py\n?? wattbot/modelapi.py\n?? wattbot/modelapi_budget.py\n?? wattbot/modelapi_prepaid.py\n?? wattbot/modelapi_submission.py\n?? wattbot/numeric.py\n?? wattbot/openrouter_resume.py\n?? wattbot/operand_verification.py\n?? wattbot/paperqa_agent.py\n?? wattbot/paperqa_fidelity.py\n?? wattbot/paperqa_runtime.py\n?? wattbot/paperqa_sources.py\n?? wattbot/pdf_tables.py\n?? wattbot/pipeline.py\n?? wattbot/planning.py\n?? wattbot/production_run.py\n?? wattbot/prompts.py\n?? wattbot/q145_recovery.py\n?? wattbot/question_requirements.py\n?? wattbot/resources.py\n?? wattbot/run_budget.py\n?? wattbot/runner.py\n?? wattbot/scientific.py\n?? wattbot/scientific_policy.py\n?? wattbot/scientific_run.py\n?? wattbot/scope_selection.py\n?? wattbot/semantic_proof_integration.py\n?? wattbot/smoke.py\n?? wattbot/source_selection.py\n?? wattbot/sparse.py\n?? wattbot/status_report.py\n?? wattbot/storage.py\n?? wattbot/submission_budget.py\n?? wattbot/submission_csv.py\n?? wattbot/submission_run.py\n?? wattbot/table_geometry.py\n?? wattbot/transport.py\n?? wattbot/upstream_mechanisms.py\n?? wattbot/verification.py\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

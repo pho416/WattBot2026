@@ -1,0 +1,4 @@
+{
+  "missing_internal_module_files": [],
+  "policy": "All current wattbot and test Python modules are included byte-exactly. Optional external imports require environment/assets."
+}

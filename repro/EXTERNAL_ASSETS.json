@@ -1,0 +1,874 @@
+{
+  "assets": [
+    {
+      "logical_name": "data/processed/parse_manifest.json",
+      "restore_to": "data/processed/parse_manifest.json",
+      "bytes": 44936,
+      "sha256": "34ef612128be4334b1249eaefc77eefb4318af61c007de24c81b58e295514c32",
+      "hash_status": "VERIFIED_ON_GPU154",
+      "level": "B",
+      "included": false,
+      "license": "Restore only from authorized original/backup sources."
+    },
+    {
+      "logical_name": "data/processed/chunks.jsonl",
+      "restore_to": "data/processed/chunks.jsonl",
+      "bytes": 15772455,
+      "sha256": "UNVERIFIED",
+      "hash_status": "NOT_REHASHED_NFS_IO_BOUND",
+      "level": "B",
+      "included": false,
+      "license": "Restore only from authorized original/backup sources."
+    },
+    {
+      "logical_name": "indexes/bm25/manifest.json",
+      "restore_to": "indexes/bm25/manifest.json",
+      "bytes": 556,
+      "sha256": "bacfc7c808bd5654dcc0c2253faa047d6a9f62d39c58d570b7ea36265b4514de",
+      "hash_status": "VERIFIED_ON_GPU154",
+      "level": "B",
+      "included": false,
+      "license": "Restore only from authorized original/backup sources."
+    },
+    {
+      "logical_name": "outputs/research/backbone_duel_20261114/kohaku_index/native.db",
+      "restore_to": "outputs/research/backbone_duel_20261114/kohaku_index/native.db",
+      "bytes": 458162176,
+      "sha256": "UNVERIFIED",
+      "hash_status": "NOT_REHASHED_NFS_IO_BOUND",
+      "level": "B",
+      "included": false,
+      "license": "Restore only from authorized original/backup sources.",
+      "historically_recorded_sha256": "3ce039bb8c166f3aa5c306135197d10b2b5dd277b651976801b20ff3e54edc14"
+    },
+    {
+      "logical_name": "outputs/research/backbone_duel_20261114/kohaku_index/manifest.json",
+      "restore_to": "outputs/research/backbone_duel_20261114/kohaku_index/manifest.json",
+      "bytes": 14342,
+      "sha256": "33b17c7e0e8c75550b83f855e3d6ca671eae12729f1d012be0dfa67044aa180f",
+      "hash_status": "VERIFIED_ON_GPU154",
+      "level": "B",
+      "included": false,
+      "license": "Restore only from authorized original/backup sources."
+    },
+    {
+      "logical_name": "Original PDFs",
+      "restore_to": "data/papers/",
+      "included": false,
+      "level": "B",
+      "file_count": 122,
+      "bytes": 318931345,
+      "files": [
+        {
+          "restore_to": "data/papers/abera2026.pdf",
+          "bytes": 1158769,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/agl2025.pdf",
+          "bytes": 3013523,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/amazon2023.pdf",
+          "bytes": 15753155,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/anthony2020.pdf",
+          "bytes": 2240916,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/arafa2020.pdf",
+          "bytes": 2495255,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/arefin2021.pdf",
+          "bytes": 423218,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/argerich2026.pdf",
+          "bytes": 678348,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/arputharaj2025.pdf",
+          "bytes": 1589109,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/bakhtiarifard2022.pdf",
+          "bytes": 6823954,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/biookaghazadeh2018.pdf",
+          "bytes": 234729,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/bisht2022.pdf",
+          "bytes": 1730046,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/bolaoszuiga2026.pdf",
+          "bytes": 339023,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/calafiore2025.pdf",
+          "bytes": 554861,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/caravaca2025.pdf",
+          "bytes": 507619,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/chen2024.pdf",
+          "bytes": 1213408,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/chen2025grid.pdf",
+          "bytes": 2947309,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/chung2025.pdf",
+          "bytes": 851706,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/claen2023.pdf",
+          "bytes": 912245,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/cottier2024.pdf",
+          "bytes": 2756728,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/deshwal2021.pdf",
+          "bytes": 717429,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/dodge2022.pdf",
+          "bytes": 1584386,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/dutt2025.pdf",
+          "bytes": 10245218,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/ebert2024.pdf",
+          "bytes": 673884,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/eiadc2025.pdf",
+          "bytes": 1737030,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/erben2023.pdf",
+          "bytes": 1653679,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/eshratifar2019.pdf",
+          "bytes": 971889,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/fernandez2025.pdf",
+          "bytes": 978089,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/ferreira2026.pdf",
+          "bytes": 634527,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/fritze2021.pdf",
+          "bytes": 25661914,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/fu2024.pdf",
+          "bytes": 987797,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/gao2025.pdf",
+          "bytes": 4961944,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/glc2025.pdf",
+          "bytes": 17273818,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/greenserv2026.pdf",
+          "bytes": 3807573,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/griggs2024.pdf",
+          "bytes": 3287205,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/guidi2026.pdf",
+          "bytes": 35326793,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/guidiburden2024.pdf",
+          "bytes": 3709362,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/gultekin2023.pdf",
+          "bytes": 776950,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/haase2025.pdf",
+          "bytes": 533361,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/haghshenas2024.pdf",
+          "bytes": 696568,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/han2024.pdf",
+          "bytes": 14451043,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/han2026.pdf",
+          "bytes": 1100423,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/hanafy2025.pdf",
+          "bytes": 1548916,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/hankendi2026.pdf",
+          "bytes": 2115900,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/hassid2024.pdf",
+          "bytes": 1120021,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/hoskins2019.pdf",
+          "bytes": 630562,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/hossen2025.pdf",
+          "bytes": 368084,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/husom2024.pdf",
+          "bytes": 1911761,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/hybridcluster2024.pdf",
+          "bytes": 845606,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/iea2025.pdf",
+          "bytes": 8213160,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/inoue2019.pdf",
+          "bytes": 1260177,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/jegham2025.pdf",
+          "bytes": 1742055,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/jiang2019.pdf",
+          "bytes": 2119822,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/johnson2026.pdf",
+          "bytes": 316669,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/johnston2018.pdf",
+          "bytes": 741018,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/khalatbarisoltani2026.pdf",
+          "bytes": 546579,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/khan2025.pdf",
+          "bytes": 450102,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/kim2025.pdf",
+          "bytes": 752350,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/lazzaro2023.pdf",
+          "bytes": 673297,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/lechowicz2025.pdf",
+          "bytes": 4772278,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/lei2025server.pdf",
+          "bytes": 2131918,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/lei2026.pdf",
+          "bytes": 804527,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/li2025a.pdf",
+          "bytes": 398924,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/li2025b.pdf",
+          "bytes": 692291,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/liang2026.pdf",
+          "bytes": 8461333,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/lin2023.pdf",
+          "bytes": 18434796,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/liu2019.pdf",
+          "bytes": 6187458,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/liu2021.pdf",
+          "bytes": 681246,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/luccioni2023.pdf",
+          "bytes": 1157402,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/luccioni2024.pdf",
+          "bytes": 936671,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/luccioni2025a.pdf",
+          "bytes": 591727,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/luccioni2025b.pdf",
+          "bytes": 377316,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/luccioni2025c.pdf",
+          "bytes": 260510,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/mehlin2023.pdf",
+          "bytes": 527252,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/meulemeester2022.pdf",
+          "bytes": 896222,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/mlperfpower2024.pdf",
+          "bytes": 3763398,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/morrison2025.pdf",
+          "bytes": 543579,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/naidu2021.pdf",
+          "bytes": 573042,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/ngoho2026.pdf",
+          "bytes": 1191900,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/patel2025.pdf",
+          "bytes": 593097,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/patterson2021.pdf",
+          "bytes": 1351663,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/pronk2025.pdf",
+          "bytes": 276154,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/qiu2021.pdf",
+          "bytes": 741090,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/quach2025.pdf",
+          "bytes": 744954,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/rhee2025.pdf",
+          "bytes": 4689734,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/rubei2025.pdf",
+          "bytes": 2480095,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/samsi2024.pdf",
+          "bytes": 1229976,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/santos2022.pdf",
+          "bytes": 295258,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/schwartz2019.pdf",
+          "bytes": 1309965,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/selvam2021.pdf",
+          "bytes": 1486589,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/shaikh2021.pdf",
+          "bytes": 2242864,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/shehabi2024.pdf",
+          "bytes": 4031183,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/shen2024.pdf",
+          "bytes": 1052849,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/shin2018.pdf",
+          "bytes": 544301,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/shumba2024.pdf",
+          "bytes": 801659,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/sobhani2025.pdf",
+          "bytes": 985663,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/stone2022.pdf",
+          "bytes": 864405,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/strubell2019.pdf",
+          "bytes": 113887,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/sukprasert2023.pdf",
+          "bytes": 2844060,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/sunny2021.pdf",
+          "bytes": 1819691,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/sunny2021a.pdf",
+          "bytes": 1293635,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/syed2026.pdf",
+          "bytes": 447668,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/talukder2026.pdf",
+          "bytes": 2706440,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/tilbury2020.pdf",
+          "bytes": 73273,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/tokenpowerbench2025.pdf",
+          "bytes": 461490,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/tokens2watthours2026.pdf",
+          "bytes": 875061,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/unsal2023.pdf",
+          "bytes": 401001,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/vanderbauwhede2024.pdf",
+          "bytes": 68433,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wang2019.pdf",
+          "bytes": 1579640,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wang2019a.pdf",
+          "bytes": 581110,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wang2026.pdf",
+          "bytes": 2941496,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wattgpu2026.pdf",
+          "bytes": 974207,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wpf2026.pdf",
+          "bytes": 280874,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wu2021a.pdf",
+          "bytes": 1366344,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/wu2021b.pdf",
+          "bytes": 1094892,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/xia2024.pdf",
+          "bytes": 5905954,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/yang2023.pdf",
+          "bytes": 248676,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/yarally2023.pdf",
+          "bytes": 2553086,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/yeo2024.pdf",
+          "bytes": 3059910,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/yousefpour2023.pdf",
+          "bytes": 1640443,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/zhang2025cpu.pdf",
+          "bytes": 1331438,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/zhang2026.pdf",
+          "bytes": 1075967,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        },
+        {
+          "restore_to": "data/papers/zschache2025.pdf",
+          "bytes": 736498,
+          "sha256": "UNVERIFIED",
+          "hash_source": "Document hashes remain in the external parse manifest."
+        }
+      ],
+      "license": "Per-document redistribution authorization required."
+    },
+    {
+      "logical_name": "data/phase2/models/hf_native",
+      "restore_to": "data/phase2/models/hf_native",
+      "exists": true,
+      "included": false,
+      "level": "B/C",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    },
+    {
+      "logical_name": "data/processed",
+      "restore_to": "data/processed",
+      "exists": true,
+      "included": false,
+      "level": "B",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    },
+    {
+      "logical_name": "indexes/bm25",
+      "restore_to": "indexes/bm25",
+      "exists": true,
+      "included": false,
+      "level": "B",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    },
+    {
+      "logical_name": "outputs/research/round2b_paired_pilot",
+      "restore_to": "outputs/research/round2b_paired_pilot",
+      "exists": true,
+      "included": false,
+      "level": "B",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    },
+    {
+      "logical_name": "outputs/research/e2e_evidence_wiring_fix",
+      "restore_to": "outputs/research/e2e_evidence_wiring_fix",
+      "exists": true,
+      "included": false,
+      "level": "B",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    },
+    {
+      "logical_name": "outputs/research/round2e2_paid_pilot",
+      "restore_to": "outputs/research/round2e2_paid_pilot",
+      "exists": true,
+      "included": false,
+      "level": "B",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    },
+    {
+      "logical_name": "outputs/research/semantic_evidence_program/step3/test_receipts/final_missing_source_experiment",
+      "restore_to": "outputs/research/semantic_evidence_program/step3/test_receipts/final_missing_source_experiment",
+      "exists": true,
+      "included": false,
+      "level": "B",
+      "bytes": "UNVERIFIED",
+      "sha256": "UNVERIFIED",
+      "license": "Review provenance and authorization before restoration or redistribution."
+    }
+  ],
+  "windows_backup": {
+    "location": "E:\\GPU154_Export",
+    "access_from_gpu154": "UNVERIFIED_AND_NOT_ATTEMPTED",
+    "current_step5_source_coverage": "UNVERIFIED",
+    "policy": "Read/restore separately on Windows after checking presence and identity. Preserve backup."
+  }
+}

@@ -8,7 +8,7 @@ WINDOW_SCHEMA = 1
 
 def contextual_prefix(chunk: dict, tokenizer) -> str:
     def bounded(text: str, count: int) -> str:
-        ids = tokenizer.encode(text, add_special_tokens=False)
+        ids = tokenizer.encode(text, add_special_tokens=False, truncation=False, verbose=False)
         return tokenizer.decode(ids[:count], skip_special_tokens=True) if len(ids) > count else text
     path = [s for s in chunk["section_path"] if s.strip().lower() != chunk["title"].strip().lower()]
     return f"Title: {bounded(chunk['title'], 40)}\nSection: {bounded(' > '.join(path), 24)}\n"
@@ -28,7 +28,7 @@ def passage_windows(chunk: dict, tokenizer, body_tokens: int = 320, overlap: int
         result.append({"window_id": wid, "chunk_id": chunk["chunk_id"], "doc_id": chunk["doc_id"],
                        "char_start": start, "char_end": end, "row_range": row_range,
                        "text": prefix + body, "body": body,
-                       "token_count": len(tokenizer.encode(prefix + body, add_special_tokens=False))})
+                       "token_count": len(tokenizer.encode(prefix + body, add_special_tokens=False, truncation=False, verbose=False))})
 
     # Keep table rows together and repeat their header/caption. A single overlong row
     # falls back to token windows and is explicitly marked, rather than silently cut.
@@ -37,19 +37,19 @@ def passage_windows(chunk: dict, tokenizer, body_tokens: int = 320, overlap: int
     if chunk.get("content_type") == "table" and table_start is not None and table_start + 1 < len(lines):
         header = "".join(lines[:table_start + 2])
         data = lines[table_start + 2:]
-        if data and len(tokenizer.encode(header, add_special_tokens=False)) < body_tokens // 2:
+        if data and len(tokenizer.encode(header, add_special_tokens=False, truncation=False, verbose=False)) < body_tokens // 2:
             group, first = [], 0
             offsets = [0]
             for line in lines:
                 offsets.append(offsets[-1] + len(line))
             for i, row in enumerate(data):
                 body = header + "".join(group) + row
-                if len(tokenizer.encode(body, add_special_tokens=False)) > body_tokens:
+                if len(tokenizer.encode(body, add_special_tokens=False, truncation=False, verbose=False)) > body_tokens:
                     if group:
                         append(header + "".join(group), offsets[table_start + 2 + first],
                                offsets[table_start + 2 + i], [first, i])
                     group, first = [], i
-                    if len(tokenizer.encode(header + row, add_special_tokens=False)) > body_tokens:
+                    if len(tokenizer.encode(header + row, add_special_tokens=False, truncation=False, verbose=False)) > body_tokens:
                         break
                 group.append(row)
             else:
@@ -58,7 +58,10 @@ def passage_windows(chunk: dict, tokenizer, body_tokens: int = 320, overlap: int
                 return result
             result.clear()
 
-    tokens = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    # Full offsets are required before windowing. This text is not model input;
+    # each returned passage is length checked separately before inference.
+    tokens = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True,
+                       truncation=False, verbose=False)
     offsets = tokens["offset_mapping"]
     if not offsets:
         return []

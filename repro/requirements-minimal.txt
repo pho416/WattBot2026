@@ -1,0 +1,9 @@
+# Candidate minimal offline subset. Clean-machine installation is NOT YET VERIFIED.
+pytest==9.2.0
+pymupdf==2.1
+numpy==2.4.6
+pandas==3.1.1
+pymupdf4llm==2.1
+bm25s==0.3.16
+packaging==26.3
+python-dotenv==1.1.0

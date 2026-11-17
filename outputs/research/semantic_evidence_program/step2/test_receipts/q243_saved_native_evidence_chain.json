@@ -1,0 +1,217 @@
+{
+  "diagnostics": {
+    "assessment": "UNRESOLVED",
+    "chains": [
+      {
+        "anchors": [],
+        "assessment": "UNRESOLVED",
+        "bridge_entity_ids": [
+          "e_benchmark",
+          "e_model",
+          "e_measure"
+        ],
+        "chain_id": "chain:f_count",
+        "directed_edges": [
+          [
+            "e_benchmark",
+            "analyzes",
+            "e_model"
+          ],
+          [
+            "e_model",
+            "has_measurement",
+            "e_measure"
+          ]
+        ],
+        "processing_outcome": "SUCCESS",
+        "reason": "A chain is grounded only when each required source assertion/operand is independently supported and bridge identities are exact.",
+        "requirement_ids": [
+          "r_benchmark_model",
+          "r_model_measure",
+          "f_count"
+        ],
+        "support_state": "unresolved",
+        "terminal_requirement_id": "f_count"
+      },
+      {
+        "anchors": [],
+        "assessment": "UNRESOLVED",
+        "bridge_entity_ids": [
+          "e_benchmark",
+          "e_model",
+          "e_measure"
+        ],
+        "chain_id": "chain:n_total",
+        "directed_edges": [
+          [
+            "e_benchmark",
+            "analyzes",
+            "e_model"
+          ],
+          [
+            "e_model",
+            "has_measurement",
+            "e_measure"
+          ]
+        ],
+        "processing_outcome": "SUCCESS",
+        "reason": "A chain is grounded only when each required source assertion/operand is independently supported and bridge identities are exact.",
+        "requirement_ids": [
+          "r_benchmark_model",
+          "r_model_measure",
+          "f_count",
+          "n_total"
+        ],
+        "support_state": "unresolved",
+        "terminal_requirement_id": "n_total"
+      }
+    ],
+    "context_characters": 98809,
+    "deduplicated_packet_ids": [],
+    "diagnostic_reasons": [
+      "Question requirement identity or direction is unresolved; semantic interpretation must precede evidence recovery.",
+      "Fact coverage is linked to its separately assessed numeric requirement.",
+      "Numeric subject identity is ambiguous."
+    ],
+    "evidence_packet_count": 48,
+    "hierarchy_unavailable_packet_ids": [
+      "kohaku:strubell2019:sec4:p14:s112",
+      "kohaku:strubell2019:sec4:p14",
+      "kohaku:dodge2022:sec3:p3",
+      "kohaku:dodge2022:sec3",
+      "kohaku:caravaca2025:sec2:p2:s66",
+      "kohaku:caravaca2025:sec2:p2",
+      "kohaku:arputharaj2025:sec1:p1:s4",
+      "kohaku:arputharaj2025:sec1:p1",
+      "kohaku:yousefpour2023:sec1:p1:s2",
+      "kohaku:yousefpour2023:sec1:p1",
+      "kohaku:dodge2022:sec2:p2:s29",
+      "kohaku:dodge2022:sec2:p2",
+      "kohaku:luccioni2023:sec11:p15",
+      "kohaku:luccioni2023:sec11",
+      "kohaku:luccioni2023:sec4:p4",
+      "kohaku:luccioni2023:sec4",
+      "kohaku:dodge2022:sec3:p3:s52",
+      "kohaku:shehabi2024:sec72:p312:s1420",
+      "kohaku:shehabi2024:sec72:p312",
+      "kohaku:fu2024:sec9:p9:s269",
+      "kohaku:fu2024:sec9:p9",
+      "kohaku:luccioni2024:sec14:p20",
+      "kohaku:luccioni2024:sec14",
+      "kohaku:khan2025:sec2:p2:s31",
+      "kohaku:khan2025:sec2:p2",
+      "kohaku:anthony2020:sec4:p8:s138",
+      "kohaku:anthony2020:sec4:p8",
+      "kohaku:luccioni2025c:sec4:p5:s84",
+      "kohaku:luccioni2025c:sec4:p5",
+      "kohaku:luccioni2023:sec11:p15:s215",
+      "kohaku:patterson2021:sec5:p11",
+      "kohaku:patterson2021:sec5",
+      "kohaku:khan2025:sec1:p1:s18",
+      "kohaku:khan2025:sec1:p1",
+      "kohaku:strubell2019:sec4",
+      "kohaku:fu2024:sec1:p1",
+      "kohaku:fu2024:sec1",
+      "kohaku:caravaca2025:sec2:p2:s51",
+      "kohaku:wu2021a:sec4:p24",
+      "kohaku:wu2021a:sec4",
+      "kohaku:luccioni2023:sec5:p5:s93",
+      "kohaku:luccioni2023:sec5:p5",
+      "kohaku:luccioni2025c:sec4",
+      "kohaku:fu2024:sec7:p7",
+      "kohaku:fu2024:sec7",
+      "kohaku:luccioni2023:sec4:p4:s82",
+      "kohaku:morrison2025:sec3:p3",
+      "kohaku:morrison2025:sec3"
+    ],
+    "processing_outcome": "SUCCESS",
+    "question_sha256": "2d53c694188a7adb8177267ba79655eb0dafad773f65ebba90e42af16919b955",
+    "requirement_count": 4,
+    "requirements": [
+      {
+        "alternative_evidence_ids": [],
+        "assessment": "UNASSESSED",
+        "candidate_anchors": [],
+        "contradictory_anchors": [],
+        "missing_links": [
+          "r_benchmark_model"
+        ],
+        "processing_outcome": "SUCCESS",
+        "reason": "Question requirement identity or direction is unresolved; semantic interpretation must precede evidence recovery.",
+        "requirement_id": "r_benchmark_model",
+        "requirement_type": "relation",
+        "source_context_state": "NOT_IN_SUPPLIED_PACKETS",
+        "support_anchors": [],
+        "support_state": "unresolved"
+      },
+      {
+        "alternative_evidence_ids": [],
+        "assessment": "UNASSESSED",
+        "candidate_anchors": [],
+        "contradictory_anchors": [],
+        "missing_links": [
+          "r_model_measure"
+        ],
+        "processing_outcome": "SUCCESS",
+        "reason": "Question requirement identity or direction is unresolved; semantic interpretation must precede evidence recovery.",
+        "requirement_id": "r_model_measure",
+        "requirement_type": "relation",
+        "source_context_state": "NOT_IN_SUPPLIED_PACKETS",
+        "support_anchors": [],
+        "support_state": "unresolved"
+      },
+      {
+        "alternative_evidence_ids": [],
+        "assessment": "UNRESOLVED",
+        "candidate_anchors": [],
+        "contradictory_anchors": [],
+        "missing_links": [
+          "f_count"
+        ],
+        "processing_outcome": "SUCCESS",
+        "reason": "Fact coverage is linked to its separately assessed numeric requirement.",
+        "requirement_id": "f_count",
+        "requirement_type": "fact",
+        "source_context_state": "NOT_IN_SUPPLIED_PACKETS",
+        "support_anchors": [],
+        "support_state": "unresolved"
+      },
+      {
+        "alternative_evidence_ids": [],
+        "assessment": "UNRESOLVED",
+        "candidate_anchors": [],
+        "contradictory_anchors": [],
+        "missing_links": [
+          "n_total"
+        ],
+        "processing_outcome": "SUCCESS",
+        "reason": "Numeric subject identity is ambiguous.",
+        "requirement_id": "n_total",
+        "requirement_type": "numeric",
+        "source_context_state": "NOT_IN_SUPPLIED_PACKETS",
+        "support_anchors": [],
+        "support_state": "unresolved"
+      }
+    ],
+    "requirements_status": "resolved",
+    "retained_hierarchy_fields": [
+      "document_id",
+      "section_id",
+      "paragraph_id",
+      "sentence_index"
+    ],
+    "route_for_step3": "SEMANTIC_INTERPRETATION_PENDING",
+    "schema_version": 1,
+    "semantic_runtime": "PENDING",
+    "unique_evidence_packet_count": 48
+  },
+  "native_kohaku_packet_count": 54,
+  "question_id": "q243",
+  "question_snapshot": "outputs/research/e2e_evidence_wiring_fix/q243_replayed_prompt.json",
+  "question_snapshot_sha256": "c2e786c1dfc88ce6e3aa4e796f8107013b3c8435e997d53be3f4aa0200261734",
+  "requirements_origin": "offline schema fixture derived from exposed question text only; no answer, label, or citation was used; not semantic model inference",
+  "schema_version": 1,
+  "semantic_assessor": null,
+  "source_record": "outputs/research/linux_migration_20261115/production_serialized_development/questions/q243.json",
+  "source_record_sha256": "9d35addea10f934b9e13864e01d3081627ce2e3792f080bbd9a70d9c1b19a7b1"
+}

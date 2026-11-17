@@ -1,0 +1,12 @@
+{
+  "answer_accuracy_claimed": false,
+  "classification": "SAVED q243 DIAGNOSTIC + AMBIGUOUS-IDENTITY GATE FIXTURE; NOT A FRESH q243 RETRIEVAL OR INFERENCE",
+  "controller_route": "SEMANTIC_INTERPRETATION_PENDING",
+  "index_operations": 0,
+  "page_lookups": 0,
+  "reason": "Per-requirement routing; semantic pending may coexist with independently proven source gaps.",
+  "retrieval_queries_issued": 0,
+  "saved_q243_route": "SEMANTIC_INTERPRETATION_PENDING",
+  "saved_requirement_identity_status": "model remains alias candidate in the receipt; the typed fixture preserves ambiguity",
+  "saved_step2_receipt": "outputs/research/semantic_evidence_program/step2/test_receipts/q243_saved_native_evidence_chain.json"
+}

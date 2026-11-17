@@ -1,0 +1,15 @@
+{
+  "correction": "Accumulate typed index batch hierarchy_node_lookups before status handling; enforce shared cumulative hierarchy budget before merge",
+  "interpreter": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python",
+  "focused_command": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python -m pytest -p no:cacheprovider -q tests/test_evidence_gap_recovery.py tests/test_evidence_chains.py tests/test_question_requirements.py tests/test_kohaku_production.py tests/test_table_geometry.py tests/test_table_structure_gate.py",
+  "focused": {"passed": 157, "failed": 0, "skipped": 0, "seconds": 22.33},
+  "full_command": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/conda_envs/wattbot2026/bin/python -m pytest -p no:cacheprovider -rs",
+  "full": {"collected": 665, "passed": 659, "failed": 0, "skipped": 6, "warnings": 3, "seconds": 25.94},
+  "new_collected_cases": 6,
+  "historical_receipts_preserved": true,
+  "new_real_retrieval_calls": 0,
+  "provider_calls": 0,
+  "semantic_changes": false,
+  "enforcement_boundary": "Reject over-budget returned batch before evidence merge and stop; completed in-flight reads remain counted, not undone",
+  "overall_status": "PARTIAL — REQUIRED RECOVERY BEHAVIOR MISSING"
+}

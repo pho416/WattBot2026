@@ -8,9 +8,9 @@ import numpy as np
 
 from .common import atomic_json, digest, file_hash, read_jsonl, write_jsonl
 from .neural_assets import load_asset
-from .neural_backend import library_versions, load_neural_model
+from .neural_backend import encoder_libraries_match, library_versions, load_neural_model
 from .neural_context import WINDOW_SCHEMA, passage_windows
-from .phase2_resources import MemoryMonitor, directory_bytes, hardware
+from .resources import MemoryMonitor, directory_bytes, hardware
 
 QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 
@@ -136,7 +136,7 @@ class DenseRetriever:
             raise ValueError("FAISS row mapping or dimensionality mismatch")
         asset = load_asset(assets, "embedding")
         fp = self.manifest["fingerprint"]
-        if asset["revision"] != fp["revision"] or library_versions() != fp["libraries"]:
+        if asset["revision"] != fp["revision"] or not encoder_libraries_match(fp["libraries"], fp["backend"]):
             raise ValueError("Query encoder model/library versions differ from the indexed corpus")
         self.model = load_neural_model("embedding", asset, assets, device, fp["backend"], threads)
         self.model.max_seq_length = fp["max_length"]

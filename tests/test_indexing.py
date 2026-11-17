@@ -1,7 +1,7 @@
 import pytest
 from wattbot.common import write_jsonl
 from wattbot.indexing import build_index
-from wattbot.retrieval import Retriever
+from wattbot.sparse import Retriever
 
 
 def chunk(cid, doc, text, title="Paper"):

@@ -1,0 +1,3 @@
+# Canonical runtime and offline tests. CPU Torch wheel may be installed from
+# https://download.pytorch.org/whl/cpu on CPU-only machines.
+-e .[test,onnx]

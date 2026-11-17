@@ -6,7 +6,7 @@ import csv
 import hashlib
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Iterable
 
 
@@ -20,6 +20,33 @@ def file_hash(path: Path) -> str:
         for part in iter(lambda: f.read(1024 * 1024), b""):
             h.update(part)
     return h.hexdigest()
+
+
+def workspace_path(root: Path, value: str | Path) -> Path:
+    """Resolve preserved WattBot paths without rewriting authenticated metadata."""
+    root = Path(root).resolve()
+    windows = PureWindowsPath(str(value))
+    if windows.drive and not Path(value).is_absolute():
+        original = PureWindowsPath('E:/WattBot2026')
+        prefix = windows.parts[:len(original.parts)]
+        if tuple(part.casefold() for part in prefix) != tuple(part.casefold() for part in original.parts):
+            raise ValueError('Windows artifact is outside the preserved WattBot workspace')
+        relative = windows.parts[len(original.parts):]
+        if '..' in relative:
+            raise ValueError('Artifact path escapes the preserved WattBot workspace')
+        path = root.joinpath(*relative).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError('Artifact path resolves outside the migrated WattBot workspace')
+        return path
+    if '\\' in str(value) and not Path(value).is_absolute():
+        if windows.root or '..' in windows.parts:
+            raise ValueError('Relative Windows artifact escapes the preserved WattBot workspace')
+        path = root.joinpath(*windows.parts).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError('Artifact path resolves outside the migrated WattBot workspace')
+        return path
+    path = Path(value)
+    return path if path.is_absolute() else root / path
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
