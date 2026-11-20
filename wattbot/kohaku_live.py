@@ -18,6 +18,15 @@ from .paperqa_agent import NativeTrace
 from .storage import save
 
 
+NATIVE_QUESTION_ALIGNMENT_CONTRACT = (
+    'Answer the requested slot only. Match entity and measurement scope; preserve inequality, '
+    'approximation, range qualifiers, and requested pair order. For comparisons, state the relation '
+    'only when the provided context supports it. Keep answer_value minimal and put reasoning in '
+    'explanation. Cite only context document IDs used as evidence. If essential evidence is missing '
+    'or ambiguous, abstain.'
+)
+
+
 def upstream(reference):
     reference_pin(reference, KOHAKU_COMMIT)
     sys.path.insert(0, str(reference / 'src'))
@@ -174,58 +183,242 @@ async def prepare(root: Path, reference: Path, output: Path):
         sys.setprofile(previous)
 
 
-def pipeline(root, reference, index, budget, limits, question_id):
+def budgeted_chat_model(budget, limits, question_id, candidate, *,
+                        max_retries=3, before_dispatch=None, system_prompt=None):
+    """Build the pinned upstream chat adapter with caller-scoped accounting.
+
+    Defaults preserve the existing Kohaku execution contract. Experiments may
+    opt into a distinct ledger tag, zero retries, and a pre-dispatch guard.
+    """
+    from kohakurag.llm import OpenAIChatModel
+    from openai.types.chat import ChatCompletion
+
+    client = OpenAIChatModel(model=limits.model,
+        api_key=os.environ['OPENROUTER_API_KEY'], base_url='https://openrouter.ai/api/v1',
+        system_prompt=system_prompt, max_retries=max_retries, max_concurrent=1)
+
+    async def create(**kwargs):
+        if before_dispatch is not None:
+            before_dispatch(kwargs)
+        current_question = question_id() if callable(question_id) else question_id
+        current_candidate = candidate() if callable(candidate) else candidate
+        raw = await asyncio.to_thread(budget.call, current_candidate, current_question,
+            limits, kwargs, pricing_verified=True)
+        return ChatCompletion.model_validate(raw)
+
+    client._client.chat.completions.create = create
+    return client
+
+
+def pipeline(root, reference, index, budget, limits, question_id, *,
+             answer_candidate='kohaku_source_native', planner_candidate=None,
+             planner_limits=None, max_retries=3):
     module = upstream(reference)
     from kohakurag.datastore import KVaultNodeStore
-    from kohakurag.llm import OpenAIChatModel
     from kohakurag.pipeline import RAGPipeline
-    from openai.types.chat import ChatCompletion
+    planner_candidate = planner_candidate or answer_candidate
     # OpenAI-compatible endpoint is an upstream-supported backend. The real key
     # remains in the process environment; never serialize either client.
-    def chat(system):
-        client = OpenAIChatModel(model=limits.model,
-            api_key=os.environ['OPENROUTER_API_KEY'], base_url='https://openrouter.ai/api/v1',
-            system_prompt=system, max_retries=3, max_concurrent=1)
-        async def create(**kwargs):
-            raw = await asyncio.to_thread(budget.call, 'kohaku_source_native', question_id,
-                limits, kwargs, pricing_verified=True)
-            return ChatCompletion.model_validate(raw)
-        client._client.chat.completions.create = create
-        return client
+    answer_chat = budgeted_chat_model(budget, limits, question_id, answer_candidate,
+        max_retries=max_retries, system_prompt=module.ANSWER_SYSTEM_PROMPT)
+    planner_chat = budgeted_chat_model(budget, planner_limits or limits, question_id, planner_candidate,
+        max_retries=max_retries, system_prompt=module.PLANNER_SYSTEM_PROMPT)
     embedder = native_embedder(root, reference)
     store = KVaultNodeStore(index / 'native.db', dimensions=embedder.dimension)
     return module, RAGPipeline(store=store, embedder=embedder,
-        chat_model=chat(module.ANSWER_SYSTEM_PROMPT),
-        planner=module.LLMQueryPlanner(chat(module.PLANNER_SYSTEM_PROMPT), max_queries=3),
+        chat_model=answer_chat,
+        planner=module.LLMQueryPlanner(planner_chat, max_queries=3),
         top_k=16, deduplicate_retrieval=True, rerank_strategy='frequency',
         parent_depth=1, child_depth=0, snippet_dedup='none', bm25_top_k=0)
 
 
-async def answer(module, pipeline, question, *, task_contract=''):
-    result = await pipeline.run_qa(question.question, system_prompt=module.ANSWER_SYSTEM_PROMPT +
-        ('\n\nTask serialization contract: ' + task_contract if task_contract else ''),
-        user_template=module.USER_PROMPT_TEMPLATE, additional_info={'answer_unit': question.answer_unit})
-    # Preserve native parsing, but operational malformed JSON may not silently
-    # become scientific NA at the task adapter boundary.
+def _canonicalize_retrieved_citations(refs, snippets, authenticated_node_documents=None):
+    """Validate citations against retrieved evidence, optionally mapping exact authenticated nodes.
+
+    Document IDs remain unchanged. Node IDs are accepted only when the exact ID
+    is in the retrieved packet and an independent authentication receipt maps it
+    uniquely to the same document ID.
+    """
+    valid_documents = set()
+    retrieved_node_documents = {}
+    node_conflicts = set()
+    for snippet in snippets:
+        metadata = getattr(snippet, 'metadata', None) or {}
+        doc_id = metadata.get('document_id')
+        node_id = getattr(snippet, 'node_id', None)
+        if not isinstance(doc_id, str) or not doc_id.strip():
+            continue
+        valid_documents.add(doc_id)
+        if isinstance(node_id, str) and node_id:
+            prior = retrieved_node_documents.get(node_id)
+            if prior is not None and prior != doc_id:
+                node_conflicts.add(node_id)
+            else:
+                retrieved_node_documents[node_id] = doc_id
+
+    authenticated_node_documents = authenticated_node_documents or {}
+    canonical = []
+    mappings = []
+    for raw_id in refs:
+        if not isinstance(raw_id, str) or not raw_id:
+            raise ContractError('Kohaku citation is not a nonempty string')
+        if raw_id in valid_documents:
+            doc_id, kind = raw_id, 'document_id'
+        else:
+            retrieved_doc = retrieved_node_documents.get(raw_id)
+            authenticated_doc = authenticated_node_documents.get(raw_id)
+            if (raw_id in node_conflicts or retrieved_doc is None or
+                    authenticated_doc is None or retrieved_doc != authenticated_doc or
+                    authenticated_doc not in valid_documents):
+                raise ContractError('Kohaku citation is not a retrieved document ID or uniquely authenticated node ID')
+            doc_id, kind = authenticated_doc, 'authenticated_node_id'
+        if doc_id not in canonical:
+            canonical.append(doc_id)
+        mappings.append({'raw_id': raw_id, 'canonical_document_id': doc_id, 'kind': kind})
+    return canonical, {'raw_citation_ids': list(refs),
+        'canonical_document_ids': canonical, 'mappings': mappings}
+
+
+def _serialize_native_result(question, result, *, allow_authenticated_node_citations=False,
+                              authenticated_node_documents=None):
     from .llm_io import json_object
-    raw = json_object(result.raw_response[result.raw_response.index('{'):result.raw_response.rindex('}') + 1])
+    raw_text = result.raw_response
+    raw = json_object(raw_text[raw_text.index('{'):raw_text.rindex('}') + 1])
     if not {'answer_value', 'ref_id', 'explanation'} <= set(raw):
         raise ContractError('Malformed native Kohaku answer; not an abstention')
     parsed = result.answer
     value = parsed.answer_value
-    refs = parsed.ref_id
+    raw_ref_value = raw.get('ref_id', [])
+    if isinstance(raw_ref_value, str):
+        raw_refs = [raw_ref_value]
+    elif isinstance(raw_ref_value, list) and all(isinstance(x, str) for x in raw_ref_value):
+        raw_refs = list(raw_ref_value)
+    else:
+        raise ContractError('Kohaku citations must be a string or list of strings')
     evidence = [{'doc_id': s.metadata['document_id'], 'node_id': s.node_id, 'text': s.text,
                  'page': s.metadata.get('page'), 'metadata': s.metadata}
                 for s in result.retrieval.snippets]
-    valid = {s.metadata['document_id'] for s in result.retrieval.snippets}
+    valid_documents = {s.metadata['document_id'] for s in result.retrieval.snippets
+                       if isinstance((s.metadata or {}).get('document_id'), str)}
     if value.strip().lower() in {'', 'is_blank', 'na', 'n/a'}:
         value, refs = 'is_blank', []
-    elif not refs or not set(refs) <= valid:
-        raise ContractError('Kohaku citations are not retrieved original document IDs')
-    return {'id': question.id, 'status': 'abstain' if value == 'is_blank' else 'answer',
+        citation_audit = {'raw_citation_ids': raw_refs, 'canonical_document_ids': [], 'mappings': []}
+    elif allow_authenticated_node_citations:
+        refs, citation_audit = _canonicalize_retrieved_citations(raw_refs,
+            result.retrieval.snippets, authenticated_node_documents)
+        if not refs:
+            raise ContractError('Nonblank native answer has no valid retrieved citation')
+    else:
+        refs = raw_refs
+        if not refs or not set(refs) <= valid_documents:
+            raise ContractError('Kohaku citations are not retrieved original document IDs')
+        citation_audit = {'raw_citation_ids': raw_refs, 'canonical_document_ids': refs,
+            'mappings': [{'raw_id': ref, 'canonical_document_id': ref, 'kind': 'document_id'}
+                         for ref in raw_refs]}
+    output = {'id': question.id, 'status': 'abstain' if value == 'is_blank' else 'answer',
         'submission': {'id': question.id, 'answer_value': value, 'answer_unit': question.answer_unit,
             'ref_id': 'is_blank' if value == 'is_blank' else json.dumps(refs),
             'explanation': parsed.explanation or 'Native Kohaku scientific abstention'},
         'evidence': evidence, 'native_answer': asdict(parsed),
+        'citation_audit': citation_audit,
         'retrieval_queries': result.retrieval.question, 'prompt': result.prompt,
-        'raw_response': result.raw_response}
+        'raw_response': raw_text}
+    trace = getattr(result, 'native_evidence_trace', None)
+    if trace is not None:
+        output['native_evidence_trace'] = trace
+    return output
+
+
+async def answer(module, pipeline, question, *, task_contract='', retrieval_override=None,
+                 allow_authenticated_node_citations=False, authenticated_node_documents=None,
+                 raw_response_override=None):
+    if raw_response_override is not None and retrieval_override is None:
+        raise ContractError('Archived native response replay requires its frozen retrieval packet')
+    context_mode = getattr(pipeline, '_wattbot_native_context_mode', 'baseline')
+    if context_mode == 'baseline' and retrieval_override is None:
+        # Keep the submitted Kohaku generation route byte-for-byte unchanged
+        # unless an isolated evidence-first profile explicitly opts in.
+        result = await pipeline.run_qa(question.question, system_prompt=module.ANSWER_SYSTEM_PROMPT +
+            ('\n\nTask serialization contract: ' + task_contract if task_contract else ''),
+            user_template=module.USER_PROMPT_TEMPLATE, additional_info={'answer_unit': question.answer_unit})
+        evidence_trace = None
+    elif context_mode in {'baseline', 'source_locators_v1'}:
+        from types import SimpleNamespace
+        from hashlib import sha256
+        retrieval = retrieval_override or await pipeline.retrieve(question.question)
+        system, prompt, context = render_native_prompt(module, question, retrieval,
+            context_mode=context_mode, task_contract=task_contract)
+        raw = (raw_response_override if raw_response_override is not None else
+               await pipeline._chat.complete(prompt, system_prompt=system))
+        parsed = pipeline._parse_structured_response(raw)
+        result = SimpleNamespace(answer=parsed, retrieval=retrieval, raw_response=raw, prompt=prompt)
+        reranked_matches = getattr(retrieval, 'matches', ()) or ()
+        evidence_trace = {'mode': context_mode, 'snippet_count': len(retrieval.snippets),
+            'reranked_match_count': len(reranked_matches),
+            'reranked_match_ids': [str(match.node.node_id) for match in reranked_matches],
+            'context_snippet_ids': [str(s.node_id) for s in retrieval.snippets],
+            'context_utf8_bytes': len(context.encode('utf-8')),
+            'snippets': [{'node_id': str(s.node_id),
+                'doc_id': str((s.metadata or {}).get('document_id', 'unknown')),
+                'page': (s.metadata or {}).get('page'),
+                'attachment_type': (s.metadata or {}).get('attachment_type'),
+                'source_sha256': (s.metadata or {}).get('source_sha256'),
+                'text_sha256': sha256(s.text.encode('utf-8')).hexdigest(),
+                'original_text_in_prompt': s.text.strip() in prompt, 'truncated': False}
+                for s in retrieval.snippets]}
+        evidence_trace['excluded_context_snippet_ids'] = [
+            item['node_id'] for item in evidence_trace['snippets'] if not item['original_text_in_prompt']]
+    else:
+        raise ContractError('Unknown native evidence context mode')
+    if evidence_trace is not None:
+        result.native_evidence_trace = evidence_trace
+    return _serialize_native_result(question, result,
+        allow_authenticated_node_citations=allow_authenticated_node_citations,
+        authenticated_node_documents=authenticated_node_documents)
+
+
+def render_native_prompt(module, question, retrieval, *, context_mode='baseline', task_contract=''):
+    """Build the existing native user/system prompt from a fixed retrieval result.
+
+    Shared-retrieval experiments call this before dispatch to compare and bound
+    every arm, then pass the same retrieval object to ``answer``. The default
+    production route (``answer`` without an override) remains on run_qa.
+    """
+    if context_mode not in {'baseline', 'source_locators_v1'}:
+        raise ContractError('Unknown native evidence context mode')
+    additional = {'answer_unit': question.answer_unit}
+    system = module.ANSWER_SYSTEM_PROMPT + ('\n\nTask serialization contract: ' + task_contract
+        if task_contract else '')
+    if context_mode == 'baseline':
+        from kohakurag.pipeline import PromptTemplate, format_snippets
+        context = format_snippets(retrieval.snippets)
+        prompt = PromptTemplate(system_prompt=system, user_template=module.USER_PROMPT_TEMPLATE,
+            additional_info=additional).render(question=question.question, snippets=retrieval.snippets)
+    else:
+        context = render_source_locator_context(retrieval.snippets)
+        prompt = module.USER_PROMPT_TEMPLATE.format(question=question.question,
+            context=context, additional_info_json=json.dumps(additional, ensure_ascii=False),
+            additional_info=additional)
+    return system, prompt, context
+
+
+def render_source_locator_context(snippets):
+    """Render native snippet text unchanged with its existing source locators."""
+    blocks = []
+    for snippet in snippets:
+        metadata = snippet.metadata or {}
+        doc_id = str(metadata.get('document_id', 'unknown'))
+        fields = [f'ref_id={doc_id}']
+        page = metadata.get('page')
+        if isinstance(page, int) and page > 0:
+            fields.append(f'page={page}')
+        if snippet.node_id:
+            fields.append(f'node={snippet.node_id}')
+        section = metadata.get('section_id')
+        if isinstance(section, str) and section:
+            fields.append(f'section={section}')
+        kind = metadata.get('attachment_type') or metadata.get('content_type')
+        if isinstance(kind, str) and kind:
+            fields.append(f'content_type={kind}')
+        blocks.append('[' + ' '.join(fields) + '] ' + snippet.text.strip())
+    return '\n---\n'.join(blocks)

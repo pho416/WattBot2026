@@ -106,28 +106,43 @@ def prepare_view(question, requirements, coverage, original, recovery=None) -> t
         from .evidence_gap_recovery import EvidenceGapRecoveryReport, RecoveryExecutionStatus
         if not isinstance(recovery, EvidenceGapRecoveryReport):
             return None, 'INVALID_TYPED_RECOVERY_BOUNDARY'
-        if (recovery.schema_version != 1 or recovery.question_sha256 != requirements.question_sha256 or
-                recovery.requirements_status != requirements.interpretation_status or
-                not isinstance(recovery.initial_coverage, EvidenceCoverageDiagnostics) or
-                not _typed_coverage(recovery.final_coverage) or
-                not isinstance(recovery.recovered_evidence, tuple) or
-                any(not isinstance(x, KohakuEvidence) for x in recovery.recovered_evidence) or
-                recovery.initial_coverage != coverage or
-                recovery.execution_status != RecoveryExecutionStatus.SUCCESS or
-                recovery.operation_count_complete is not True or
-                recovery.physical_request_count_complete is not True or
-                tuple(x.packet.id for x in original) != recovery.initial_evidence_ids or
-                tuple(x.packet.id for x in recovery.recovered_evidence) != recovery.recovered_evidence_ids or
-                len(set(recovery.recovered_evidence_ids)) != len(recovery.recovered_evidence_ids) or
-                set(recovery.recovered_evidence_ids) & set(recovery.initial_evidence_ids) or
-                len(recovery.recovered_evidence) > 24 or recovery.recovered_characters > 48000 or
-                recovery.recovered_characters != sum(len(x.packet.text) for x in recovery.recovered_evidence) or
-                recovery.initial_characters != sum(len(x.packet.text) for x in original) or
-                recovery.final_characters != recovery.initial_characters + recovery.recovered_characters or
-                len(original) + len(recovery.recovered_evidence) > RECOVERED_PACKET_LIMIT or
-                sum(len(x.packet.text) for x in original + recovery.recovered_evidence) > RECOVERED_CHARACTER_LIMIT or
-                recovery.final_coverage.question_sha256 != requirements.question_sha256):
-            return None, 'INVALID_OR_INCOMPLETE_RECOVERY'
+        recovery_invalid = []
+        if recovery.schema_version != 1 or recovery.question_sha256 != requirements.question_sha256 or recovery.requirements_status != requirements.interpretation_status:
+            recovery_invalid.append('IDENTITY_OR_STATUS')
+        if not isinstance(recovery.initial_coverage, EvidenceCoverageDiagnostics) or not _typed_coverage(recovery.final_coverage):
+            recovery_invalid.append('COVERAGE_TYPE')
+        if not isinstance(recovery.recovered_evidence, tuple) or any(not isinstance(x, KohakuEvidence) for x in recovery.recovered_evidence):
+            recovery_invalid.append('RECOVERED_PACKET_TYPE')
+        if recovery.initial_coverage != coverage:
+            recovery_invalid.append('STEP2_COVERAGE_IDENTITY')
+        if recovery.execution_status != RecoveryExecutionStatus.SUCCESS:
+            recovery_invalid.append('EXECUTION_STATUS')
+        if recovery.operation_count_complete is not True or recovery.physical_request_count_complete is not True:
+            recovery_invalid.append('ACCOUNTING_COMPLETENESS')
+        if tuple(x.packet.id for x in original) != recovery.initial_evidence_ids:
+            recovery_invalid.append('INITIAL_EVIDENCE_IDENTITY')
+        if tuple(x.packet.id for x in recovery.recovered_evidence) != recovery.recovered_evidence_ids:
+            recovery_invalid.append('RECOVERED_EVIDENCE_IDENTITY')
+        if len(set(recovery.recovered_evidence_ids)) != len(recovery.recovered_evidence_ids):
+            recovery_invalid.append('DUPLICATE_RECOVERED_IDS')
+        if set(recovery.recovered_evidence_ids) & set(recovery.initial_evidence_ids):
+            recovery_invalid.append('RECOVERED_ID_COLLISION')
+        if len(recovery.recovered_evidence) > 24 or recovery.recovered_characters > 48000:
+            recovery_invalid.append('RECOVERED_LIMIT')
+        if recovery.recovered_characters != sum(len(x.packet.text) for x in recovery.recovered_evidence):
+            recovery_invalid.append('RECOVERED_CHARACTER_COUNT')
+        if recovery.initial_characters != sum(len(x.packet.text) for x in original):
+            recovery_invalid.append('INITIAL_CHARACTER_COUNT')
+        if recovery.final_characters != recovery.initial_characters + recovery.recovered_characters:
+            recovery_invalid.append('FINAL_CHARACTER_COUNT')
+        if len(original) + len(recovery.recovered_evidence) > RECOVERED_PACKET_LIMIT:
+            recovery_invalid.append('TOTAL_PACKET_LIMIT')
+        if sum(len(x.packet.text) for x in original + recovery.recovered_evidence) > RECOVERED_CHARACTER_LIMIT:
+            recovery_invalid.append('TOTAL_CHARACTER_LIMIT')
+        if recovery.final_coverage.question_sha256 != requirements.question_sha256:
+            recovery_invalid.append('FINAL_COVERAGE_QUESTION_IDENTITY')
+        if recovery_invalid:
+            return None, 'INVALID_OR_INCOMPLETE_RECOVERY:' + ','.join(recovery_invalid)
         from .evidence_gap_recovery import RecoveryRoundTrace
         if (not isinstance(recovery.rounds, tuple) or len(recovery.rounds) > 2 or
                 any(not isinstance(row, RecoveryRoundTrace) for row in recovery.rounds) or
@@ -136,7 +151,9 @@ def prepare_view(question, requirements, coverage, original, recovery=None) -> t
                 recovery.physical_requests != 0 or
                 not 0 <= recovery.page_lookups <= 2 or
                 not 0 <= recovery.hierarchy_node_lookups <= 24 or
-                (recovery.recovered_evidence and recovery.stop_reason == 'NO_COVERAGE_PROGRESS')):
+                (recovery.stop_reason == 'NO_COVERAGE_PROGRESS' and any(
+                    row.progress.source_coverage_count or row.progress.semantic_resolution_count
+                    for row in recovery.rounds))):
             return None, 'INVALID_RECOVERY_PROGRESS_OR_BUDGET'
         provenance_ids = {entry.get('evidence_id') for row in recovery.rounds
             for entry in row.node_provenance if isinstance(entry, dict) and
@@ -271,6 +288,60 @@ def prepare_view(question, requirements, coverage, original, recovery=None) -> t
         tuple(groups), original, recovered, tuple(warnings),
         tuple((item.packet.id, packet_binding(item.packet)) for item in all_items),
         _groups_binding(groups)), ''
+
+
+def claim_chain_readiness(requirements: QuestionRequirementContract,
+                          view: ProofNavigationView | None) -> tuple[bool, str, str | None]:
+    """Require the verified source chain for the typed answer target before proof generation."""
+    if not isinstance(requirements, QuestionRequirementContract):
+        return False, 'REQUIREMENTS_UNAVAILABLE', None
+    if requirements.runtime_status != 'model_response':
+        return False, 'REQUIREMENTS_UNAVAILABLE', None
+    target = requirements.target
+    terminal_id = (target.quantity_id if target.kind == 'quantity' else
+                   target.relation_id if target.kind == 'relationship' else None)
+    if not terminal_id:
+        return False, 'UNSUPPORTED_OR_UNBOUND_ANSWER_TARGET', None
+    expected_chain = 'chain:' + terminal_id
+    if view is None:
+        return False, 'NO_AUTHENTICATED_SUPPORTED_CHAIN', expected_chain
+    if not any(group[0] == expected_chain for group in view.groups):
+        return False, 'REQUESTED_CLAIM_CHAIN_NOT_SUPPORTED', expected_chain
+    return True, 'REQUESTED_CLAIM_CHAIN_SUPPORTED', expected_chain
+
+
+def validate_proof_target_anchors(proof: dict, requirements: QuestionRequirementContract,
+                                  view: ProofNavigationView) -> None:
+    """Require every accepted proof fact to cite an anchor in its requested chain.
+
+    Source membership proves that a quote exists. It does not prove that the
+    quote supports the question's target. This semantic-layer guard binds the
+    already source-verified proof facts to STEP 2's authenticated target chain;
+    it does not replace or change the authoritative source verifier.
+    """
+    ready, reason, chain_id = claim_chain_readiness(requirements, view)
+    if not ready or chain_id is None:
+        raise ContractError('Proof has no authenticated requested claim chain: ' + reason)
+    target_group = next((group for group in view.groups if group[0] == chain_id), None)
+    if target_group is None:
+        raise ContractError('Proof target chain is absent from semantic navigation.')
+    allowed = {(anchor.evidence_id, anchor.doc_id, anchor.source_sha256,
+                anchor.start, anchor.end) for anchor in target_group[3]}
+    facts = proof.get('facts') if isinstance(proof, dict) else None
+    if not isinstance(facts, list) or not facts:
+        raise ContractError('Accepted proof has no source-bound facts to bind to its target chain.')
+    for fact in facts:
+        if not isinstance(fact, dict):
+            raise ContractError('Accepted proof fact is not a source-bound record.')
+        evidence_id = fact.get('evidence_id')
+        doc_id = fact.get('doc_id')
+        source_hash = fact.get('source_sha256')
+        start, end = fact.get('source_start'), fact.get('source_end')
+        if (type(start) is not int or type(end) is not int or start < 0 or end <= start or
+                not any(evidence_id == anchor_id and doc_id == anchor_doc and
+                        source_hash == anchor_hash and anchor_start <= start and end <= anchor_end
+                        for anchor_id, anchor_doc, anchor_hash, anchor_start, anchor_end in allowed)):
+            raise ContractError('Proof fact is source-valid but not anchored in the requested claim chain.')
 
 
 def _reconcile(anchor: SourceAnchor, view: ProofNavigationView, packets: list[EvidencePacket]):

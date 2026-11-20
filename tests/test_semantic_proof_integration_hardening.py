@@ -9,7 +9,9 @@ import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question, SourceSpan
 from wattbot.evidence_chains import EvidenceChainAssembler, canonical_kohaku_evidence
-from wattbot.semantic_proof_integration import append_navigation, prepare_view
+from wattbot.semantic_proof_integration import (
+    append_navigation, claim_chain_readiness, prepare_view,
+)
 from wattbot.scientific import native_packets
 from test_semantic_proof_integration import (
     Completion, DOCS, QUESTION, ROOT, fixture_native, invoke, proof_contract, run,
@@ -45,6 +47,29 @@ def test_mutation_after_view_preparation_invalidates_source_snapshot(field, valu
     assert view is not None, reason
     setattr(evidence[0].packet, field, value)
     assert render(view, packets) == '{}'
+
+
+def test_partial_status_can_be_proof_ready_when_the_requested_claim_chain_is_complete():
+    contract, coverage, evidence, _ = context()
+    contract = replace(contract, interpretation_status="partially_resolved")
+    coverage = replace(coverage, requirements_status="partially_resolved")
+    view, reason = prepare_view(QUESTION, contract, coverage, evidence)
+    assert view is not None, reason
+    assert claim_chain_readiness(contract, view) == (True, "REQUESTED_CLAIM_CHAIN_SUPPORTED", "chain:n_count")
+
+
+def test_partial_status_with_unresolved_target_operand_is_not_claim_ready():
+    contract, coverage, evidence, _ = context()
+    entity = replace(contract.entities[1], identity_status="alias_candidate",
+                     candidate_mentions=("Model A alias",))
+    entities = (contract.entities[0], entity, *contract.entities[2:])
+    contract = replace(contract, entities=entities, interpretation_status="partially_resolved")
+    coverage = EvidenceChainAssembler().assemble(QUESTION, contract, evidence)
+    view, _ = prepare_view(QUESTION, contract, coverage, evidence)
+    ready, reason, chain_id = claim_chain_readiness(contract, view)
+    assert not ready
+    assert reason in {"NO_AUTHENTICATED_SUPPORTED_CHAIN", "REQUESTED_CLAIM_CHAIN_NOT_SUPPORTED"}
+    assert chain_id == "chain:n_count"
 
 
 def test_text_mutation_outside_exact_anchor_cannot_reuse_binding():
@@ -208,11 +233,12 @@ def test_wrong_recovered_bridge_never_enters_proof_or_evaluator(monkeypatch, tex
     result, completion, _ = run(invoke(monkeypatch, semantic=True, recovery=True,
         contract=proof_contract(QUESTION), recovered_native=row, verifier_capture=capture))
     assert result['semantic_proof_integration']['status'] == 'skipped'
-    assert all(p['doc_id'] != 'study-paper' for p in capture[0]['packets'])
-    assert 'semantic_evidence_navigation' not in json.loads(completion.requests[0][1])
+    assert completion.requests == []
+    assert capture == []
+    assert result['submission']['answer_value'] == 'is_blank'
 
 
-@pytest.mark.parametrize('change', ['characters', 'duplicate', 'provenance', 'failure', 'no_progress', 'operations'])
+@pytest.mark.parametrize('change', ['characters', 'duplicate', 'provenance', 'failure', 'no_progress', 'operations', 'serialized_dict'])
 def test_invalid_typed_recovery_report_is_rejected(monkeypatch, change):
     _, _, bot = run(invoke(monkeypatch, semantic=True, recovery=True, contract=proof_contract(QUESTION)))
     report = bot.last_evidence_gap_recovery_report
@@ -228,11 +254,27 @@ def test_invalid_typed_recovery_report_is_rejected(monkeypatch, change):
         report = replace(report, execution_status=RecoveryExecutionStatus.RETRIEVAL_FAILED)
     elif change == 'no_progress':
         report = replace(report, stop_reason='NO_COVERAGE_PROGRESS')
-    else:
+    elif change == 'operations':
         report = replace(report, retrieval_operations=5)
+    else:
+        report = report.as_dict()
     view, _ = prepare_view(QUESTION, bot.last_question_requirements,
         bot.last_semantic_evidence_coverage, tuple(bot.last_kohaku_evidence), report)
     assert view is None
+
+
+def test_step3_return_value_is_typed_until_step4_consumes_it(monkeypatch):
+    result, completion, bot = run(invoke(monkeypatch, semantic=True, recovery=True,
+        contract=proof_contract(QUESTION)))
+    from wattbot.evidence_gap_recovery import EvidenceGapRecoveryReport
+    typed = bot.last_evidence_gap_recovery_report
+    assert isinstance(typed, EvidenceGapRecoveryReport)
+    assert typed.recovered_evidence_ids
+    assert result['semantic_proof_integration']['status'] == 'applied'
+    payload = json.loads(completion.requests[0][1])
+    assert 'semantic_evidence_navigation' in payload
+    assert set(typed.recovered_evidence_ids) <= {packet['id'] for packet in result['evidence']}
+    assert result['evidence_gap_recovery']['recovered_evidence_ids'] == list(typed.recovered_evidence_ids)
 
 
 def test_repeated_question_and_failure_reset_locked_state(monkeypatch):
@@ -257,11 +299,11 @@ def test_repeated_question_and_failure_reset_locked_state(monkeypatch):
         monkeypatch.setattr(kohaku_live, 'answer', full_native)
         result = await bot.answer(QUESTION)
         assert result['semantic_proof_integration']['status'] == 'skipped'
-        assert 'semantic_evidence_navigation' not in json.loads(completion.requests[-1][1])
+        assert result['submission']['answer_value'] == 'is_blank'
         assert bot.last_evidence_gap_recovery_report is None
         result = await bot.answer(QUESTION, question_requirements=proof_contract(QUESTION))
         assert result['semantic_proof_integration']['status'] == 'applied'
-        assert len(completion.requests) == 3
+        assert len(completion.requests) == 2
     run(exercise())
 
 
@@ -277,7 +319,12 @@ def test_second_attempt_revalidates_replaced_packet_and_removes_orphan_recovery(
     first, second = [json.loads(prompt) for _, prompt in completion.requests]
     assert 'semantic_evidence_navigation' in first
     assert 'semantic_evidence_navigation' not in second
-    assert second['previous_issues'] == []  # Legitimate insufficiency is not a parser error.
+    # Model-reported gaps and new source IDs must reach the retry, while remaining
+    # explicitly non-authoritative and separate from parser/provenance errors.
+    feedback = ' '.join(second['previous_issues'])
+    assert 'An exact requested source is still missing.' in feedback
+    assert 'not a verified absence' in feedback and 'not proof of support' in feedback
+    assert 'Recovery supplied source packet IDs:' in feedback
     assert [p['id'] for p in second['original_sources']] == [p['id'] for p in capture[1]['packets']]
     assert all(p['doc_id'] != 'study-paper' for p in capture[1]['packets'])
     assert [row['decision'] for row in capture] == ['insufficient', 'insufficient']
@@ -293,7 +340,8 @@ def test_source_valid_numeric_distractors_do_not_complete_navigation(monkeypatch
     native['evidence'][1]['text'] = text
     result, completion, _ = run(invoke(monkeypatch, semantic=True,
         native_override=native, contract=proof_contract(QUESTION)))
-    assert 'semantic_evidence_navigation' not in json.loads(completion.requests[0][1])
+    assert completion.requests == []
+    assert result['submission']['answer_value'] == 'is_blank'
     assert result['semantic_proof_integration']['status'] == 'skipped'
 
 
@@ -429,7 +477,8 @@ def test_wrong_explicit_model_version_cannot_reuse_same_numeric_value(monkeypatc
     native['evidence'][1]['text'] = 'Model A version 2 has 6 parameters.'
     result, completion, _ = run(invoke(monkeypatch, semantic=True, contract=contract,
         question=question, native_override=native))
-    assert 'semantic_evidence_navigation' not in json.loads(completion.requests[0][1])
+    assert completion.requests == []
+    assert result['submission']['answer_value'] == 'is_blank'
     assert result['semantic_proof_integration']['status'] == 'skipped'
 
 

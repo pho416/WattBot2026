@@ -18,6 +18,20 @@ from .storage import run_lock, save
 from .campaign_authorization import campaign_state, runtime_protocol
 
 
+def bounded_caps_valid(approval, forecast):
+    """Validate the opt-in lower-dollar mode without altering request bounds."""
+    try:
+        working = money(approval['working_cap'])
+        hard = money(approval['hard_cap'])
+        reserve = money(approval['reserve'])
+        maximum = money(approval['maximum_actual_spend_usd'])
+        return (reserve == money('0.05') and hard == maximum and working + reserve == hard and
+                0 < working <= money(forecast['required_working_cap']) and
+                hard <= money(forecast['required_total_allocation']) and hard <= money('0.60'))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 class RunBudget(SharedBudget):
     def __init__(self, root, output, authorization):
         self.workspace_root = Path(root).resolve()
@@ -48,7 +62,7 @@ class RunBudget(SharedBudget):
                     c.get('maximum_physical_requests') != 1280 or
                     c.get('runs', {}).get(p['run_id']) != {'output': str(self.output),
                         'protocol_sha256': file_hash(self.protocol_path), 'question_ids': p['question_ids'],
-                        'permitted_candidates': [p['native_tag'], p['scientific_tag']],
+                        'permitted_candidates': p.get('permitted_candidates', [p['native_tag'], p['scientific_tag']]),
                         'maximum_physical_requests': p['forecast']['maximum_physical_requests'], 'cohort': p['cohort']} or
                     p.get('profile') != 'candidate' or a.get('campaign_id') != c.get('campaign_id')):
                 raise ContractError('Explicit shared $3 campaign authorization/protocol required')
@@ -58,16 +72,28 @@ class RunBudget(SharedBudget):
                 raise ContractError('Campaign must contain exactly one 3-question smoke and one full317 run')
         caps_valid = (a.get('working_cap') == p['forecast'].get('required_working_cap') and
                       a.get('hard_cap') == p['forecast'].get('required_total_allocation') and a.get('reserve') == '0.05')
+        if a.get('budget_mode') == 'bounded_incremental':
+            # A bounded allocation may stop a prepared run early. Physical request
+            # limits and per-request reservations remain frozen in the protocol;
+            # only the cumulative dollars available to SharedBudget are reduced.
+            caps_valid = bounded_caps_valid(a, p['forecast'])
         if self.campaign:
             caps_valid = (a.get('working_cap') == '2.50' and a.get('hard_cap') == '3.00' and a.get('reserve') == '0.50')
-        if (a.get('authorized') is not True or a.get('confirmation_source') != 'explicit_user_confirmation' or
+        if (a.get('budget_mode') not in (None, 'bounded_incremental') or
+                a.get('authorized') is not True or a.get('confirmation_source') != 'explicit_user_confirmation' or
                 not a.get('confirmation') or a.get('workspace') != str(self.workspace_root) or
                 a.get('output') != str(self.output) or a.get('protocol_sha256') != file_hash(self.protocol_path) or
                 a.get('question_ids') != p['question_ids'] or a.get('limits') != p['limits'] or
-                a.get('provider') != 'Wafer' or a.get('permitted_candidates') != [p['native_tag'], p['scientific_tag']] or
+            a.get('provider') != 'Wafer' or a.get('permitted_candidates') != p.get('permitted_candidates', [p['native_tag'], p['scientific_tag']]) or
+            a.get('candidate_call_limits', {p['native_tag']: 2, p['scientific_tag']: 2}) != p.get('candidate_call_limits', {p['native_tag']: 2, p['scientific_tag']: 2}) or
                 a.get('maximum_physical_requests') != p['forecast']['maximum_physical_requests'] or
                 not caps_valid):
             raise ContractError('Explicit run-specific authorization required; drafts cannot dispatch')
+        if a.get('budget_mode') == 'bounded_incremental' and (
+                p.get('profile') != 'semantic_candidate' or
+                not str(p.get('cohort', '')).startswith('development-manifest:') or
+                len(p.get('question_ids', [])) > 20 or self.campaign):
+            raise ContractError('Bounded incremental authorization is limited to semantic development manifests of at most 20 questions')
         self.cap = money(a['working_cap'])
         self.hard_cap = money(a['hard_cap'])
         self.max_calls = self.campaign['maximum_physical_requests'] if self.campaign else a['maximum_physical_requests']
@@ -91,7 +117,13 @@ class RunBudget(SharedBudget):
             data = self._read()
             if any(e['status'] != 'completed' for e in data['entries']):
                 raise ContractError('Unknown/failed charge retained; reconcile before resume')
-        self.authorize_single_writer(self.workspace_root / 'outputs/research/linux_migration_20261115/windows_single_writer_confirmation.json')
+        ownership = self.workspace_root / 'outputs/research/linux_migration_20261115/windows_single_writer_confirmation.json'
+        if 'ownership_receipt' in a:
+            ownership = Path(a['ownership_receipt']).resolve()
+            if (not ownership.is_relative_to(self.output) or
+                    file_hash(ownership) != a.get('ownership_receipt_sha256')):
+                raise ContractError('Run-local single-writer receipt changed')
+        self.authorize_single_writer(ownership)
 
     @contextmanager
     def _locked(self):
@@ -195,8 +227,9 @@ class RunBudget(SharedBudget):
             state = campaign_state(self.workspace_root, self.campaign_path, self.campaign_hash)
             if len(entries) + state['liability_requests'] >= self.max_calls:
                 raise ContractError('INSUFFICIENT_BUDGET: cumulative physical request ceiling')
-        if sum(e['candidate'] == candidate and e['question_id'] == question_id for e in entries) >= 2:
-            raise ContractError('Two physical native or proof attempts per question maximum')
+        stage_limit = self.protocol.get('candidate_call_limits', {}).get(candidate, 2)
+        if sum(e['candidate'] == candidate and e['question_id'] == question_id for e in entries) >= stage_limit:
+            raise ContractError('Per-stage physical request bound exceeded')
         if sum(e['candidate'] in self.approval['permitted_candidates'] for e in entries) >= self.approval['maximum_physical_requests']:
             raise ContractError('Run physical request ceiling reached within shared campaign')
 
@@ -222,6 +255,10 @@ class RunBudget(SharedBudget):
         expected = dict(self.protocol['limits'])
         if candidate == self.protocol['native_tag']:
             expected['max_output_tokens'] = self.protocol['native_max_output_tokens']
+        elif candidate == self.protocol.get('semantic_planner_tag'):
+            expected = self.protocol['semantic_runtime']['planner']['limits']
+        elif candidate == self.protocol.get('semantic_assessor_tag'):
+            expected = self.protocol['semantic_runtime']['assessor']['limits']
         if asdict(limits) != expected:
             raise ContractError('Fixed model/request limits changed')
         from .openrouter_resume import WaferLimit
@@ -232,8 +269,9 @@ class RunBudget(SharedBudget):
         with self._locked():
             entries = self._read()['entries']
             per_stage = [e for e in entries if e['candidate'] == candidate and e['question_id'] == question_id]
-            if len(per_stage) >= 2:
-                raise ContractError('Two physical native or proof attempts per question maximum')
+            stage_limit = self.protocol.get('candidate_call_limits', {}).get(candidate, 2)
+            if len(per_stage) >= stage_limit:
+                raise ContractError('Per-stage physical request bound exceeded')
             phase_entries = [e for e in entries if e['candidate'] in self.approval['permitted_candidates']]
             if len(phase_entries) >= self.approval['maximum_physical_requests']:
                 raise ContractError('Run physical request ceiling reached within shared campaign')

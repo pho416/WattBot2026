@@ -11,7 +11,10 @@
     "tests/test_semantic_proof_integration.py",
     "tests/test_semantic_proof_integration_hardening.py",
     "tests/test_step5_adversarial.py",
-    "tests/test_step5_operations.py"
+    "tests/test_step5_operations.py",
+    "tests/test_step5_scientific_acceptance.py",
+    "tests/test_step5_percentages.py",
+    "tests/test_step5_harness.py"
   ],
   "full": [
     "tests/test_acceptance.py",
@@ -59,6 +62,9 @@
     "tests/test_status_report.py",
     "tests/test_step5_adversarial.py",
     "tests/test_step5_operations.py",
+    "tests/test_step5_scientific_acceptance.py",
+    "tests/test_step5_percentages.py",
+    "tests/test_step5_harness.py",
     "tests/test_submission.py",
     "tests/test_table_geometry.py",
     "tests/test_table_structure_gate.py"

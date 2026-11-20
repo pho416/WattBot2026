@@ -175,12 +175,37 @@ def test_four_mode_canonical_proof_request(monkeypatch):
     assert modes[(True, False)][1][0] != modes[(True, True)][1][0]
 
 
+def test_partial_contract_with_ambiguous_target_never_dispatches_proof(monkeypatch):
+    contract = proof_contract(QUESTION)
+    model = replace(contract.entities[1], identity_status="alias_candidate",
+                    candidate_mentions=("Model A alternate",))
+    contract = replace(contract, entities=(contract.entities[0], model, *contract.entities[2:]),
+                       interpretation_status="partially_resolved")
+    result, completion, bot = run(invoke(monkeypatch, semantic=True, contract=contract))
+    assert completion.requests == []
+    assert result['submission']['answer_value'] == 'is_blank'
+    assert result['submission']['ref_id'] == 'is_blank'
+    assert result['semantic_proof_readiness']['reason'] in {
+        'NO_AUTHENTICATED_SUPPORTED_CHAIN', 'REQUESTED_CLAIM_CHAIN_NOT_SUPPORTED'}
+    assert bot.last_semantic_proof_receipt['status'] == 'skipped'
+
+
+def test_partial_global_status_does_not_block_a_complete_requested_claim(monkeypatch):
+    contract = replace(proof_contract(QUESTION), interpretation_status="partially_resolved")
+    result, completion, _ = run(invoke(monkeypatch, semantic=True, contract=contract))
+    assert len(completion.requests) == 1
+    assert result['submission']['answer_value'] == '6'
+    assert result['semantic_proof_integration']['status'] == 'applied'
+
+
 def test_missing_contract_skips_navigation_and_preserves_legacy_request(monkeypatch):
     off, off_completion, _ = run(invoke(monkeypatch))
     on, on_completion, _ = run(invoke(monkeypatch, semantic=True))
-    assert off_completion.requests == on_completion.requests
-    assert off['proof_attempts'] == on['proof_attempts']
+    assert len(off_completion.requests) == 1
+    assert on_completion.requests == []
+    assert on['submission']['answer_value'] == 'is_blank'
     assert on['semantic_proof_integration']['status'] == 'skipped'
+    assert on['semantic_proof_readiness']['reason'] == 'REQUIREMENTS_UNAVAILABLE'
 
 
 def test_injected_recovered_bridge_enters_same_prompt_and_verifier_packets(monkeypatch):
@@ -231,6 +256,53 @@ def test_wrong_source_proof_citation_rejected_even_with_navigation(monkeypatch):
     assert json.loads(completion.requests[0][1])['semantic_evidence_navigation']['chains']
 
 
+def test_semantic_proof_rejects_source_valid_fact_outside_requested_claim_chain(monkeypatch):
+    contract = proof_contract(QUESTION)
+    native = fixture_native()
+    distractor_hash = hashlib.sha256(b"step4-distractor-paper").hexdigest()
+    native['evidence'].append({'doc_id': 'distractor-paper',
+        'node_id': 'distractor-paper:s1:p1:s1', 'text': 'Model B has 9 parameters.', 'page': 1,
+        'metadata': {'document_id': 'distractor-paper', 'source_sha256': distractor_hash,
+                     'page': 1, 'section_id': 's1', 'paragraph_id': 'distractor-paper:s1:p1',
+                     'sentence_index': 0}})
+    documents = {doc: {'source_sha256': hashlib.sha256(doc.encode()).hexdigest()} for doc in DOCS}
+    documents['distractor-paper'] = {'source_sha256': distractor_hash}
+    wrong_target = {'status': 'answer', 'answer_type': 'scalar',
+        'facts': [{'id': 'wrong', 'evidence_id': 'kohaku:distractor-paper:s1:p1:s1',
+                   'lines': [1, 1], 'value': '9', 'unit': 'parameters',
+                   'scope_rationale': 'A source-valid numeric fact, but about another model.'}],
+        'expression': {'fact': 'wrong'}, 'explanation': 'Model B has 9 parameters.'}
+
+    # The feature-OFF authoritative source verifier correctly establishes only
+    # source membership and accepts this quote. STEP 04 must enforce claim scope.
+    off, _, _ = run(invoke(monkeypatch, contract=contract, response=wrong_target,
+        native_override=native, corpus_override=SimpleNamespace(documents=documents)))
+    assert off['proof_attempts'][0]['issues'] == []
+    assert off['submission']['answer_value'] == '9'
+
+    from wattbot import semantic_proof_integration
+    # B isolates the old behavior: it adds semantic navigation but omits the
+    # newly proposed fact-to-target-chain check. The same source-valid wrong
+    # target is therefore still accepted.
+    with monkeypatch.context() as ablation:
+        ablation.setattr(semantic_proof_integration, 'validate_proof_target_anchors',
+                         lambda *_args: None)
+        b, b_completion, _ = run(invoke(ablation, semantic=True, contract=contract,
+            response=wrong_target, native_override=native,
+            corpus_override=SimpleNamespace(documents=documents)))
+    assert b['submission']['answer_value'] == '9'
+    assert 'semantic_evidence_navigation' in json.loads(b_completion.requests[0][1])
+
+    semantic, _, _ = run(invoke(monkeypatch, semantic=True, contract=contract,
+        response=wrong_target, native_override=native,
+        corpus_override=SimpleNamespace(documents=documents)))
+    assert semantic['submission']['answer_value'] == '6'
+    assert len(semantic['proof_attempts']) == 2
+    assert all('not anchored in the requested claim chain' in issue
+               for attempt in semantic['proof_attempts'] for issue in attempt['issues'])
+    assert semantic['semantic_proof_integration']['status'] == 'applied'
+
+
 def test_candidate_operand_guard_keeps_reject_native_fallback(monkeypatch):
     wrong = {'status': 'answer', 'answer_type': 'scalar',
         'facts': [{'id': 'f1', 'evidence_id': 'kohaku:forged', 'lines': [1, 1],
@@ -274,7 +346,9 @@ def test_canonical_profile_rejects_wrong_type_or_unmet_semantic_dependencies(mon
     check({'semantic_proof_integration_enabled': True}, False)
     check({'semantic_proof_integration_enabled': True,
            'question_requirement_planning': True,
-           'semantic_evidence_chains_enabled': True}, profile != 'baseline')
+               'semantic_evidence_chains_enabled': True,
+               'semantic_runtime': json.loads((ROOT / 'configs/inference/semantic_step4.json').read_text())['semantic_runtime']},
+              profile != 'baseline')
 
 
 def test_raw_recovery_dict_and_stale_question_hash_are_excluded():

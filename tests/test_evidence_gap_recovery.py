@@ -25,7 +25,8 @@ from wattbot.evidence_gap_recovery import (
     RecoveryLimits,
 )
 from wattbot.question_requirements import ScopeRequirement, TableRequirement
-from test_evidence_chains import count_contract, get_chain, get_requirement, source_evidence
+from test_evidence_chains import (count_contract, get_chain, get_requirement,
+    source_evidence, _training_emissions_table, _training_emissions_table_contract)
 
 
 def _question():
@@ -73,6 +74,105 @@ def test_missing_directed_bridge_is_retrieved_and_reassembled_with_source_anchor
     assert report.retrieval_operations == 1 and report.physical_requests == 0
     assert "r_benchmark_model" in report.rounds[0].progress.source_coverage_improved
     assert "r_benchmark_model" in report.rounds[0].progress.semantic_resolution_improved
+    receipt = report.as_dict()
+    assert receipt["receipt_encoding"] == "deduplicated_source_anchor_catalog_v1"
+    final_rows = receipt["final_coverage"]["requirements"]
+    supported_row = next(row for row in final_rows if row["requirement_id"] == "r_benchmark_model")
+    anchor_ref = supported_row["support_anchor_refs"][0]
+    anchor = receipt["source_anchor_catalog"][anchor_ref]
+    assert anchor["doc_id"] == "benchmark-paper" and anchor["page"] == 3
+    assert anchor["source_sha256"]
+    assert anchor["quote"] == "Benchmark X evaluates Model A."
+    assert receipt["rounds"][0]["coverage_after"] == {"$ref": "#/final_coverage"}
+    assert receipt["rounds"][0]["decision_before"]["$summary"] is True
+    assert report.rounds[0].decision_before.requirements
+    assert report.rounds[0].coverage_after == report.final_coverage
+
+    intermediate = replace(report.final_coverage,
+        context_characters=report.final_coverage.context_characters + 1)
+    distinct_round = replace(report.rounds[0], coverage_after=intermediate)
+    compact = replace(report, rounds=(distinct_round,)).as_dict()["rounds"][0]["coverage_after"]
+    assert compact["requirements"]
+    assert compact["requirements"][0]["support_anchor_refs"]
+
+
+def test_large_recovery_receipt_deduplicates_exact_anchors_and_keeps_provenance_bounded():
+    question = _question()
+    requirements = count_contract(question)
+    initial = (source_evidence("model-paper", "Model A has 6.1 billion parameters.", page=7),)
+    before = EvidenceChainAssembler().assemble(question, requirements, initial)
+    _calls, retrieve = _fake_retriever(lambda _q, _queries: [
+        source_evidence("benchmark-paper", "Benchmark X evaluates Model A.", page=3)])
+    report = asyncio.run(EvidenceGapRecoveryController().run(
+        question, requirements, initial, retriever=retrieve, initial_coverage=before))
+
+    source = next(anchor for row in report.final_coverage.requirements
+                  for anchor in row.support_anchors)
+    repeated = replace(source, quote="grounded source statement " * 800,
+                       start=0, end=len("grounded source statement " * 800))
+    repeated_row = replace(next(row for row in report.final_coverage.requirements
+                                if row.support_anchors), support_anchors=(repeated,))
+    large_coverage = replace(report.final_coverage,
+        requirement_count=40, requirements=tuple(repeated_row for _ in range(40)), chains=())
+    large_report = replace(report, initial_coverage=large_coverage,
+        final_coverage=large_coverage, rounds=())
+
+    receipt = large_report.as_dict()
+    encoded = json.dumps(receipt, ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":")).encode("utf-8")
+    assert len(encoded) <= 512_000
+    refs = {row["support_anchor_refs"][0]
+            for row in receipt["final_coverage"]["requirements"]}
+    assert len(refs) == 1
+    catalog = receipt["source_anchor_catalog"][next(iter(refs))]
+    assert catalog["quote"] == repeated.quote
+    assert catalog["doc_id"] == "benchmark-paper" and catalog["page"] == 3
+    assert catalog["source_sha256"] and catalog["node_id"]
+
+
+def test_oversized_recovery_receipt_fails_closed_with_explicit_bounded_status():
+    question = _question()
+    requirements = count_contract(question)
+    initial = (source_evidence("model-paper", "Model A has 6.1 billion parameters.", page=7),)
+    before = EvidenceChainAssembler().assemble(question, requirements, initial)
+    _calls, retrieve = _fake_retriever(lambda _q, _queries: [
+        source_evidence("benchmark-paper", "Benchmark X evaluates Model A.", page=3)])
+    controller = EvidenceGapRecoveryController(limits=RecoveryLimits(max_report_bytes=4096))
+    report = asyncio.run(controller.run(
+        question, requirements, initial, retriever=retrieve, initial_coverage=before))
+    payload = report.as_dict(max_bytes=4096)
+    assert report.execution_status == RecoveryExecutionStatus.SERIALIZATION_FAILED
+    assert report.final_coverage.assessment == EvidenceAssessment.UNASSESSED
+    assert payload["receipt_status"] == "SERIALIZATION_FAILED"
+    assert payload["execution_status"] == "SERIALIZATION_FAILED"
+    assert payload["stop_reason"] == "RECOVERY_REPORT_RECEIPT_BOUND_EXCEEDED"
+    assert payload.get("final_decision", {}).get("eligible_requirement_ids", []) == []
+    assert all(row["assessment"] == "UNASSESSED" for row in payload.get("requirements", []))
+    assert len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) <= 4096
+    from wattbot.semantic_proof_integration import prepare_view
+    view, reason = prepare_view(question, requirements, report.initial_coverage, initial, report)
+    assert view is None
+    assert "INVALID_OR_INCOMPLETE_RECOVERY" in reason
+
+
+def test_recovery_receipt_anchor_catalog_preserves_table_cells_and_footnotes():
+    question = Question("q_table_receipt", "What training emissions were reported for BLOOM?", "tCO2e")
+    requirements = _training_emissions_table_contract(question)
+    evidence = _training_emissions_table(
+        "Reported energy consumption and carbon emissions for the training of selected models",
+        "This amount accounts for all processes from equipment manufacturing to energy-based operational consumption.")
+    coverage = EvidenceChainAssembler().assemble(question, requirements, [evidence])
+    _calls, retrieve = _fake_retriever(lambda _q, _queries: [])
+    report = asyncio.run(EvidenceGapRecoveryController().run(
+        question, requirements, [evidence], retriever=retrieve, initial_coverage=coverage))
+    receipt = report.as_dict()
+    table = next(row for row in receipt["initial_coverage"]["requirements"]
+                 if row["requirement_id"] == "t_bloom")
+    anchor = receipt["source_anchor_catalog"][table["candidate_anchor_refs"][0]]
+    assert anchor["table_context"]["column_header"] == "Metric tons carbon dioxide equivalent (tCO2e)"
+    assert anchor["table_context"]["value_cell"] == "50.5a"
+    assert anchor["table_context"]["footnotes"][0]["original_quote"].startswith("aThis amount")
+    assert anchor["doc_id"] == "training-emissions-table" and anchor["page"] == 1
 
 
 @pytest.mark.parametrize("distractor", [
@@ -169,6 +269,27 @@ def test_same_requirement_can_be_semantic_pending_and_source_incomplete():
     assert get_requirement(report.final_coverage, "r_benchmark_model").assessment == EvidenceAssessment.SUPPORTED
     assert report.rounds[0].progress.semantic_resolution_improved == ("r_benchmark_model",)
     assert report.physical_requests == 0
+
+
+def test_partial_contract_recovers_only_exact_identity_requirement():
+    question = _question()
+    contract = replace(count_contract(question), interpretation_status="partially_resolved")
+    initial = (source_evidence("model-paper", "Model A has 6.1 billion parameters.", page=7),)
+    assembler = EvidenceChainAssembler()
+    before = assembler.assemble(question, contract, initial)
+    calls, retrieve = _fake_retriever(lambda _q, _queries: [
+        source_evidence("benchmark-paper", "Benchmark X evaluates Model A.", page=3)])
+
+    report = asyncio.run(EvidenceGapRecoveryController(assembler=assembler).run(
+        question, contract, initial, retriever=retrieve, initial_coverage=before))
+
+    assert len(calls) == 1
+    assert [query.requirement_ids for query in calls[0][1]] == [("r_benchmark_model",)]
+    assert calls[0][1][0].query_text == "Benchmark X evaluates Model A"
+    assert report.requirements_status == "partially_resolved"
+    assert report.recovered_evidence_ids == ("kohaku:benchmark-paper:section1:paragraph1:sentence1",)
+    assert get_requirement(report.final_coverage, "r_benchmark_model").assessment == EvidenceAssessment.SUPPORTED
+    assert report.final_coverage.requirements_status == "partially_resolved"
 
 
 @pytest.mark.parametrize("outcome", [
@@ -442,6 +563,38 @@ def _table_contract(question):
         "t_model_parameters", "e_model", "model", "parameters", "parameter count", None, True),))
 
 
+def test_local_table_extraction_failure_does_not_block_independent_index_recovery():
+    question = _question()
+    requirements = _table_contract(question)
+    initial = (
+        source_evidence("measurement", "Model A has 6.1 billion parameters."),
+        source_evidence("table-paper", "Table 4: Model A parameter results.", page=3,
+            source_kind="original_pdf_native_table", table={"faithful_cell_grid": False}),
+    )
+    calls, retrieve = _fake_retriever(lambda *_args: [
+        source_evidence("bridge-paper", "Benchmark X evaluates Model A.")])
+
+    async def local_failure(_question, _targets, _evidence):
+        return RecoveryBatch(processing_outcome=ProcessingOutcome.EXTRACTION_FAILED,
+            execution_status=RecoveryExecutionStatus.EVIDENCE_EXTRACTION_FAILED,
+            error_class="EvidenceError", error_reason="unresolved table columns",
+            receipt={"local_recovery_error": {"class": "EvidenceError",
+                "reason": "unresolved table columns"}})
+
+    controller = EvidenceGapRecoveryController()
+    report = asyncio.run(controller.run(question, requirements, initial,
+        retriever=retrieve, local_recoverer=local_failure))
+
+    assert len(calls) == 1
+    assert calls[0][1]
+    assert any(query.requirement_ids == ("r_benchmark_model",) for query in calls[0][1])
+    assert report.rounds[0].receipt["local"]["local_recovery_error"]["class"] == "EvidenceError"
+    assert report.rounds[0].nodes_new == 1
+    assert report.execution_status == RecoveryExecutionStatus.SUCCESS
+    assert get_requirement(report.final_coverage, "r_benchmark_model").assessment == EvidenceAssessment.SUPPORTED
+    assert get_requirement(report.final_coverage, "t_model_parameters").assessment != EvidenceAssessment.SUPPORTED
+
+
 def test_canonical_page_context_adapter_recovers_missing_table_structure(monkeypatch):
     from wattbot.kohaku_production import KohakuWattBot
 
@@ -474,13 +627,13 @@ def test_canonical_page_context_adapter_recovers_missing_table_structure(monkeyp
     report = asyncio.run(bot.recover_evidence_gaps(question, requirements, {}, before))
 
     assert lookup == [("table-paper", 3)]
-    assert report["page_lookups"] == 1
-    assert report["recovered_evidence_ids"] == [recovered_packet.id]
-    edge = next(row for row in report["final_coverage"]["requirements"]
-        if row["requirement_id"] == "t_model_parameters")
-    assert edge["assessment"] == EvidenceAssessment.SUPPORTED.value
-    assert edge["support_anchors"][0]["doc_id"] == "table-paper"
-    assert edge["support_anchors"][0]["page"] == 3
+    assert report.page_lookups == 1
+    assert report.recovered_evidence_ids == (recovered_packet.id,)
+    edge = next(row for row in report.final_coverage.requirements
+        if row.requirement_id == "t_model_parameters")
+    assert edge.assessment == EvidenceAssessment.SUPPORTED
+    assert edge.support_anchors[0].doc_id == "table-paper"
+    assert edge.support_anchors[0].page == 3
 
 
 def test_wrong_page_from_local_context_adapter_is_technical_and_not_recovery():
@@ -509,10 +662,10 @@ def test_wrong_page_from_local_context_adapter_is_technical_and_not_recovery():
     bot.pipeline = None
     before = EvidenceChainAssembler().assemble(question, requirements, (original,))
     report = asyncio.run(bot.recover_evidence_gaps(question, requirements, {}, before))
-    assert report["execution_status"] == RecoveryExecutionStatus.SOURCE_ANCHOR_INVALID.value
-    assert report["page_lookups"] == 1
-    assert report["recovered_evidence_ids"] == []
-    assert report["initial_evidence_ids"] == [original.packet.id]
+    assert report.execution_status == RecoveryExecutionStatus.SOURCE_ANCHOR_INVALID
+    assert report.page_lookups == 1
+    assert report.recovered_evidence_ids == ()
+    assert report.initial_evidence_ids == (original.packet.id,)
 
 
 def test_wrong_table_header_is_rejected_even_on_expected_source_page():
@@ -534,10 +687,10 @@ def test_wrong_table_header_is_rejected_even_on_expected_source_page():
     bot.last_kohaku_evidence = (original,); bot.corpus = Corpus(); bot.pipeline = None
     report = asyncio.run(bot.recover_evidence_gaps(question, requirements, {},
         EvidenceChainAssembler().assemble(question, requirements, (original,))))
-    table_row = next(row for row in report["final_coverage"]["requirements"]
-        if row["requirement_id"] == "t_model_parameters")
-    assert table_row["assessment"] != EvidenceAssessment.SUPPORTED.value
-    assert report["page_lookups"] == 1
+    table_row = next(row for row in report.final_coverage.requirements
+        if row.requirement_id == "t_model_parameters")
+    assert table_row.assessment != EvidenceAssessment.SUPPORTED
+    assert report.page_lookups == 1
 
 
 def test_already_present_faithful_page_context_causes_zero_local_lookups():
@@ -559,11 +712,40 @@ def test_already_present_faithful_page_context_causes_zero_local_lookups():
     bot.last_kohaku_evidence = (evidence,); bot.corpus = Corpus(); bot.pipeline = None
     report = asyncio.run(bot.recover_evidence_gaps(question, requirements, {},
         EvidenceChainAssembler().assemble(question, requirements, (evidence,))))
-    assert report["page_lookups"] == 0
-    assert report["recovered_evidence_ids"] == []
-    table_row = next(row for row in report["final_coverage"]["requirements"]
-        if row["requirement_id"] == "t_model_parameters")
-    assert table_row["assessment"] == EvidenceAssessment.SUPPORTED.value
+    assert report.page_lookups == 0
+    assert report.recovered_evidence_ids == ()
+    table_row = next(row for row in report.final_coverage.requirements
+        if row.requirement_id == "t_model_parameters")
+    assert table_row.assessment == EvidenceAssessment.SUPPORTED
+
+
+def test_table_page_budget_prefers_page_with_both_operands_and_metric_context():
+    from wattbot.kohaku_production import _rank_table_page_candidates
+
+    question = Question("q_table_page_rank",
+        "Compare training emissions for Model A and Model B", "ratio")
+    requirements = SimpleNamespace(
+        entities=(SimpleNamespace(id="e_a", mention="Model A", identity_status="alias_candidate"),
+                  SimpleNamespace(id="e_b", mention="Model B", identity_status="exact_mention")),
+        operations=(SimpleNamespace(operand_ids=("n_a", "n_b")),),
+        comparisons=(),
+        numerical_requirements=(
+            SimpleNamespace(id="n_a", about_entity_id="e_a", required=True,
+                role="operand", measure="training emissions"),
+            SimpleNamespace(id="n_b", about_entity_id="e_b", required=True,
+                role="operand", measure="training emissions")),
+        table_requirements=(SimpleNamespace(id="t_b", row_role="model", entity_id="e_b",
+            column_role="training emissions", value_role="GHG emissions value"),))
+    targets = (SimpleNamespace(requirement_id="t_b", entity_ids=("e_b",)),)
+    evidence = (
+        source_evidence("weak", "BLOOM was trained using 1,000 hours; cost was $3 million.", page=17),
+        source_evidence("target", "Table 1: training emissions. Model A 131 tCO2e. Model B 30 tCO2e.", page=21),
+        source_evidence("medium", "Model A's training emissions were reported; Model B is discussed separately.", page=3),
+    )
+    ranked = _rank_table_page_candidates(
+        [("weak", 17), ("medium", 3), ("target", 21)], evidence, requirements, question, targets)
+    assert ranked[0] == ("target", 21)
+    assert set(ranked[:2]) == {("target", 21), ("medium", 3)}
 
 
 def test_canonical_answer_path_keeps_recovery_opt_in_and_diagnostic_only(monkeypatch):

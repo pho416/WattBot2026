@@ -1,10 +1,11 @@
-"""Source-grounded, non-authoritative evidence-chain assembly for Step 2.
+"""Source-grounded evidence-chain assembly for Step 2.
 
 The module consumes the Step 1 question-only contract and canonical WattBot
-EvidencePacket objects. It never modifies retrieval, proof prompts, verification,
-or abstention. Only auditable explicit source assertions can be deterministically
-supported. A constrained semantic assessor is an injected interface; there is
-no default model, network client, or hidden call.
+EvidencePacket objects. It never answers, retrieves, verifies, or abstains. Its
+typed coverage may be consumed by Step 3 recovery and Step 4 proof navigation;
+neither consumer may replace authoritative source/operand verification. Only
+auditable textual assertions are deterministic; semantic assessment is an
+explicit injected, budgeted runtime adapter.
 """
 from __future__ import annotations
 
@@ -135,6 +136,17 @@ class SourceAnchor:
 
 
 @dataclass(frozen=True)
+class SourceGroundedEntityBinding:
+    """Evidence-cited interpretation of one question entity; never edits STEP 01."""
+
+    entity_id: str
+    original_mention: str
+    status: str
+    candidate_mention: str
+    anchor: SourceAnchor
+
+
+@dataclass(frozen=True)
 class RequirementEvidence:
     requirement_id: str
     requirement_type: str
@@ -148,6 +160,8 @@ class RequirementEvidence:
     missing_links: tuple[str, ...] = ()
     alternative_evidence_ids: tuple[str, ...] = ()
     reason: str = ""
+    source_grounded_bindings: tuple[SourceGroundedEntityBinding, ...] = ()
+    derived_relation_interpretation: str | None = None
 
 
 @dataclass(frozen=True)
@@ -231,7 +245,7 @@ _ACTIVE_FRAMES: dict[str, tuple[str, ...]] = {
 }
 _PASSIVE_FRAMES: dict[str, tuple[str, ...]] = {
     "evaluates": ("was evaluated on", "was evaluated in", "were evaluated on", "were evaluated in",
-                  "was tested on", "was tested in"),
+                  "was tested on", "was tested in", "underwent evaluation in"),
     "uses": ("was used by", "were used by"),
     "includes": ("was included in", "were included in"),
     "conducted_on": ("was conducted by", "were conducted by"),
@@ -446,6 +460,57 @@ def _candidate_entity_anchors(entity_id: str, mention: str, evidence: Sequence[K
     return anchors
 
 
+_IDENTITY_CONTEXT_STOP = frozenset((
+    "a an the is are was were be been being of in on at to for from with by and or which what how who "
+    "as it this that one two question requirement description entity relation source evidence value total number"
+).split())
+
+
+def _identity_resolution_anchors(relation: Any, entities: Mapping[str, Any],
+                                 evidence: Sequence[KohakuEvidence]) -> list[SourceAnchor]:
+    """Select bounded source sentences for unresolved endpoint disambiguation.
+
+    Lexical overlap only selects context; it never creates a binding or verdict.
+    The later structured response must cite an exact candidate span.
+    """
+    subject, object_ = entities.get(relation.subject_entity_id), entities.get(relation.object_entity_id)
+    if subject is None or object_ is None:
+        return []
+    predicate_terms = {word for word in _WORD.findall(_fold(relation.predicate))
+                       if word not in _IDENTITY_CONTEXT_STOP and len(word) > 2}
+    endpoint_terms = {word for entity in (subject, object_)
+                      for word in _WORD.findall(_fold(entity.mention))
+                      if word not in _IDENTITY_CONTEXT_STOP and len(word) > 2}
+    scored = []
+    for item in evidence:
+        for start, end in _sentence_windows(item.packet.text):
+            sentence = item.packet.text[start:end]
+            terms = set(_WORD.findall(_fold(sentence)))
+            predicate_overlap = len(predicate_terms & terms)
+            endpoint_overlap = len(endpoint_terms & terms)
+            exact_endpoints = sum(bool(_entity_occurrences(sentence, entity)) for entity in (subject, object_))
+            score = (exact_endpoints, predicate_overlap, endpoint_overlap)
+            # Need at least two predicate/endpoint cues. This is context
+            # selection only; model output and exact provenance are still required.
+            if predicate_overlap + endpoint_overlap < 2:
+                continue
+            scored.append((score, item, start, end))
+    scored.sort(key=lambda row: (tuple(-value for value in row[0]),
+                                 row[1].packet.doc_id, row[1].packet.page,
+                                 row[1].packet.chunk_id, row[2]))
+    selected = []
+    seen = set()
+    for score, item, start, end in scored:
+        key = (item.packet.id, start, end)
+        if key in seen:
+            continue
+        seen.add(key)
+        selected.append(_anchor(item, start, end, f"identity_resolution_candidate:{relation.id}"))
+        if len(selected) == 12:
+            break
+    return selected
+
+
 def _asserted_context(sentence: str, first_entity_start: int) -> bool:
     """Keep questions and qualified/embedded claims outside explicit support."""
     prefix = sentence[:first_entity_start]
@@ -462,7 +527,7 @@ def _predicate_frame(between: str, verb: str, *, quantity: bool) -> bool:
     suffix = amount if quantity else r"(?:\s+the)?"
     return bool(re.fullmatch(r"(?:(?:do|does|did|is|are|was|were|would)\s+)?"
         r"(?:(?:directly|explicitly)\s+)?" + re.escape(verb) + suffix,
-        _fold(between), re.I))
+        " ".join(between.casefold().split()), re.I))
 
 
 def _predicate_assertions(relation: Any, entities: Mapping[str, Any], evidence: Sequence[KohakuEvidence]):
@@ -509,7 +574,7 @@ def _predicate_assertions(relation: Any, entities: Mapping[str, Any], evidence: 
                     continue
                 if re.search(r"\b(?:may|might|could|possibly|perhaps|hypothetically)\b", between, re.I):
                     continue
-                de_negated = _fold(_NEGATION.sub(" ", between))
+                de_negated = " ".join(_NEGATION.sub(" ", between).casefold().split())
                 frames = ((_ACTIVE_FRAMES[predicate], subject_before_object) if subject_before_object
                           else (_PASSIVE_FRAMES.get(predicate, ()), True))
                 verbs, direction_matches = frames
@@ -517,7 +582,7 @@ def _predicate_assertions(relation: Any, entities: Mapping[str, Any], evidence: 
                     continue
                 for verb in verbs:
                     if _predicate_frame(de_negated, verb,
-                            quantity=predicate in {"has_measurement", "requires"}):
+                            quantity=predicate in {"has_measurement", "requires", "uses"}):
                         if _NEGATION.search(between):
                             contradiction_hit = True
                         else:
@@ -566,6 +631,12 @@ def _unit_compatible(source_unit: str, requested_unit: str, declared_dimension: 
         # as candidate evidence rather than crashing or inferring a dimension.
         return False, "A numeric scale is present without a source unit."
     source_base = source_parts[1] if source_parts[0] in _SCALE else source
+    declared_key = _fold(declared_dimension).replace("_", " ")
+    declared_aliases = {
+        "mass of co2 equivalent": "co2e",
+        "co2 equivalent mass": "co2e",
+    }
+    declared_dimension = declared_aliases.get(declared_key, declared_dimension)
     expected_dim = _UNIT_DIMENSION.get(requested, declared_dimension if requested == source_base else None)
     source_dim = _UNIT_DIMENSION.get(source_base)
     if expected_dim is None or source_dim is None:
@@ -705,6 +776,10 @@ def _table_context(packet: EvidencePacket, requirement: Any, entities: Mapping[s
         return None, "Table row identity requirement is unavailable or ambiguous."
     headers = header["cells"]
     measure_phrases = _measure_phrases(requirement.column_role)
+    role_key = _fold(requirement.column_role)
+    caption_key = _fold(packet.caption)
+    training_emissions_scope = ("training" in role_key and "emission" in role_key and
+        "training" in caption_key and ("emission" in caption_key or "carbon" in caption_key))
     identity_columns = table.get("identity_columns")
     if (not isinstance(identity_columns, list) or not identity_columns or
             any(type(i) is not int or i < 0 or i >= len(headers) for i in identity_columns)):
@@ -718,17 +793,23 @@ def _table_context(packet: EvidencePacket, requirement: Any, entities: Mapping[s
         if not _phrase_occurrences(row_identity, entity.mention):
             continue
         for column, header_text in enumerate(headers):
-            if not any(_phrase_occurrences(str(header_text), phrase) for phrase in measure_phrases):
+            header_key = _fold(str(header_text))
+            direct_measure_match = any(_phrase_occurrences(header_key, phrase) for phrase in measure_phrases)
+            # A table may express measurement scope in its source caption and
+            # the physical dimension in a unit-bearing column header. Accept
+            # that split only for training-emissions roles, and only when the
+            # faithful header itself names CO2e.
+            caption_header_match = (training_emissions_scope and
+                ("carbon dioxide equivalent" in header_key or "co2e" in header_key))
+            if not direct_measure_match and not caption_header_match:
                 continue
             expected_dimension = _measure_dimension(requirement.column_role)
             _source_cell_unit, source_dimension = _cell_unit_and_dimension(str(cells[column]))
-            if _source_cell_unit and source_dimension is None:
-                continue
-            if source_dimension is not None and expected_dimension is not None and source_dimension != expected_dimension:
-                continue
-            expected_dimension = _measure_dimension(requirement.column_role)
-            _source_cell_unit, source_dimension = _cell_unit_and_dimension(str(cells[column]))
-            if _source_cell_unit and source_dimension is None:
+            footnote_marker = re.search(r"(?<=\d)([a-z])\s*$", str(cells[column]), re.I)
+            footnote_is_anchored = bool(footnote_marker and any(
+                isinstance(note, Mapping) and note.get("marker") == footnote_marker.group(1).casefold()
+                for note in table.get("footnotes", [])))
+            if _source_cell_unit and source_dimension is None and not footnote_is_anchored:
                 continue
             if source_dimension is not None and expected_dimension is not None and source_dimension != expected_dimension:
                 continue
@@ -762,20 +843,48 @@ def _table_context(packet: EvidencePacket, requirement: Any, entities: Mapping[s
                     continue
             except (TypeError, KeyError):
                 continue
+            scope_compatible, scope_reason = _table_cell_scope_compatibility(
+                requirement.column_role, str(cells[column]), table)
             matches.append({"row": row_index, "column": column, "entity_id": entity.id,
                             "row_header_cells": [cells[i] for i in identity_columns],
                             "row_cells": list(cells), "column_header": header_text,
                             "all_column_headers": list(headers), "value_cell": cells[column],
                             "caption": packet.caption,
                             "footnotes": table.get("footnotes", []),
+                            "scope_compatible": scope_compatible,
+                            "scope_reason": scope_reason,
                             "row_start": row_start, "row_end": row_end,
                             "cell_span": dict(cell_span), "header_span": dict(header_span),
                             "faithful_cell_grid": True})
     if len(matches) == 1:
-        return matches[0], ""
+        return matches[0], matches[0]["scope_reason"]
     if len(matches) > 1:
         return None, "More than one row/column cell matches the table requirement; keep alternatives unresolved."
     return None, "No exact row-identity and column-header cell binding was found."
+
+
+def _table_cell_scope_compatibility(column_role: str, value_cell: str,
+                                    table: Mapping[str, Any]) -> tuple[bool, str]:
+    """Reject an exact cell when its attached note explicitly broadens training scope."""
+    role = _fold(column_role)
+    marker = re.search(r"(?<=\d)([a-z])\s*$", value_cell, re.I)
+    if not marker or "training" not in role or "emission" not in role:
+        return True, ""
+    for note in table.get("footnotes", []):
+        if not isinstance(note, Mapping) or note.get("marker") != marker.group(1).casefold():
+            continue
+        text = note.get("original_quote", "")
+        if not text and isinstance(note.get("lines"), list):
+            text = " ".join(str(line.get("text", "")) for line in note["lines"] if isinstance(line, Mapping))
+        folded = _fold(str(text))
+        explicit_broader_boundary = (
+            ("all processes" in folded or "full lifecycle" in folded or "full life cycle" in folded) and
+            any(term in folded for term in ("manufacturing", "manufacture", "embodied")) and
+            any(term in folded for term in ("operational", "operation", "use phase", "inference")))
+        if explicit_broader_boundary:
+            return False, ("Authenticated cell footnote explicitly includes manufacturing and operational/lifecycle "
+                           "processes; it is not comparable as a training-only emissions operand.")
+    return True, ""
 
 
 def _table_assertions(requirement: Any, entities: Mapping[str, Any], evidence: Sequence[KohakuEvidence]):
@@ -784,7 +893,14 @@ def _table_assertions(requirement: Any, entities: Mapping[str, Any], evidence: S
         table_context, reason = _table_context(item.packet, requirement, entities)
         if table_context is not None:
             row = item.packet.table["rows"][table_context["row"]]
-            anchors.append(_anchor(item, row["start"], row["end"], f"table_cell:{requirement.id}", table_context))
+            role = (f"table_cell:{requirement.id}" if table_context.get("scope_compatible") is not False
+                    else f"table_scope_candidate:{requirement.id}")
+            anchor = _anchor(item, row["start"], row["end"], role, table_context)
+            if table_context.get("scope_compatible") is False:
+                candidates.append(anchor)
+                reasons.append(reason)
+            else:
+                anchors.append(anchor)
         elif item.packet.table is not None:
             reasons.append(reason)
             # A present but non-faithful table is a candidate, never a support anchor.
@@ -798,9 +914,10 @@ def _numeric_table_assertions(requirement: Any, table_requirements: Sequence[Any
                               evidence: Sequence[KohakuEvidence], entities: Mapping[str, Any]):
     """Bind a number through an exact faithful row+column cell, never table proximity."""
     positive, candidates = [], []
+    measure_phrases = {_fold(requirement.measure), *_fold_aliases(requirement.measure)}
     related = [item for item in table_requirements
                if item.entity_id == requirement.about_entity_id and
-               _fold(item.column_role) in {_fold(requirement.measure), *_fold_aliases(requirement.measure)}]
+               any(_phrase_occurrences(_fold(item.column_role), phrase) for phrase in measure_phrases)]
     for table_req in related:
         table_result = table_results.get(table_req.id)
         if table_result is None:
@@ -813,13 +930,27 @@ def _numeric_table_assertions(requirement: Any, table_requirements: Sequence[Any
             header = context.get("column_header")
             if not isinstance(value, str) or not isinstance(header, str):
                 continue
-            value_numbers = list(re.finditer(r"(?<![\w.])[+-]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?![\w.])", value))
+            # A footnote marker attached directly to a table number is not a
+            # unit or part of the numeric token; retain the original cell in
+            # the anchor and ignore only a marker authenticated by this table.
+            number_text = value
+            attached_marker = re.search(r"(?<=\d)([a-z])(?=\s*$)", value, re.I)
+            if attached_marker and any(isinstance(note, Mapping) and
+                    note.get("marker") == attached_marker.group(1).casefold()
+                    for note in context.get("footnotes", [])):
+                number_text = value[:attached_marker.start()] + value[attached_marker.end():]
+            value_numbers = list(re.finditer(r"(?<![\w.])[+-]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(?![\w.])", number_text))
             if len(value_numbers) != 1:
                 candidates.append(anchor)
                 continue
             # Unit can come only from this exact cell/header, not an adjacent
             # row, caption, page, or other table column.
             cell_unit = value[value_numbers[0].end():].strip(" .,:;()[]")
+            footnote_marker = re.fullmatch(r"([a-z])", cell_unit, re.I)
+            if footnote_marker and any(isinstance(note, Mapping) and
+                    note.get("marker") == footnote_marker.group(1).casefold()
+                    for note in context.get("footnotes", [])):
+                cell_unit = ""
             header_unit_match = re.search(r"\(([^()]+)\)|\b(parameters?|kWh|MWh|GWh|TWh|kW|MW|GW|W|tCO2e|percent|%)\b", header, re.I)
             unit_text = cell_unit or (header_unit_match.group(1) if header_unit_match and header_unit_match.lastindex else header_unit_match.group(0) if header_unit_match else "")
             compatible = any(_unit_compatible(unit_text, requested, requirement.unit_dimension)[0]
@@ -843,24 +974,41 @@ def _semantic_request(question: Question, relation: Any, entities: Mapping[str, 
                         "page": packet.page, "section_path": list(packet.section_path),
                         "text": packet.text,
                         "table": packet.table if packet.source_kind in {"original_pdf_native_table", "original_pdf_geometry_table"} else None})
+    unresolved_endpoints = []
+    for entity_id in (relation.subject_entity_id, relation.object_entity_id):
+        entity = entities[entity_id]
+        source_exact = any(_entity_occurrences(item.packet.text, entity) for item in candidates)
+        if entity.identity_status != "exact_mention" or not source_exact:
+            unresolved_endpoints.append({"id": entity.id, "question_mention": entity.mention,
+                "role": entity.role, "identity_status": entity.identity_status,
+                "candidate_mentions_from_step01": list(entity.candidate_mentions)})
     return {"schema_version": 1, "question": question.question,
             "relationship_requirement": {"id": relation.id,
                 "subject": {"id": relation.subject_entity_id, "mention": entities[relation.subject_entity_id].mention},
                 "predicate": relation.predicate,
                 "object": {"id": relation.object_entity_id, "mention": entities[relation.object_entity_id].mention},
                 "direction": relation.direction},
+            "endpoint_binding_requirements": unresolved_endpoints,
             "evidence": sources,
             "required_response": {"requirement_id": relation.id,
                 "verdict": "supported|contradicted|unresolved",
                 "direction": relation.direction,
+                "relation_interpretation": "resolved|ambiguous|unresolved",
+                "entity_bindings": [{"entity_id": "question endpoint ID", "status": "resolved|ambiguous|unresolved",
+                    "candidates": [{"mention": "exact source phrase", "evidence_id": "exact supplied ID",
+                        "start": "integer offset", "end": "integer offset", "quote": "exact substring"}]}],
                 "source_anchors": [{"evidence_id": "exact supplied ID", "start": "integer offset",
                     "end": "integer offset", "quote": "exact substring"}],
-                "explanation": "string"}}
+                "explanation": "string",
+                "rules": ["Bindings are interpretations, not STEP 01 edits.",
+                    "Resolve only a unique source-supported endpoint; preserve multiple or weak candidates as ambiguous/unresolved.",
+                    "A relation verdict requires exact source anchors that contain both effective endpoint phrases and the relation."]}}
 
 
 def _validate_semantic_response(raw: Any, relation: Any, entities: Mapping[str, Any],
                                 evidence_by_id: Mapping[str, KohakuEvidence]):
-    expected = {"schema_version", "requirement_id", "verdict", "direction", "source_anchors", "explanation"}
+    expected = {"schema_version", "requirement_id", "verdict", "direction", "relation_interpretation", "entity_bindings",
+                "source_anchors", "explanation"}
     if not isinstance(raw, Mapping) or set(raw) != expected or raw.get("schema_version") != 1:
         raise SemanticResponseInvalidError("Semantic assessor response schema is invalid.")
     if raw["requirement_id"] != relation.id or raw["direction"] != relation.direction:
@@ -868,8 +1016,45 @@ def _validate_semantic_response(raw: Any, relation: Any, entities: Mapping[str, 
     verdict = raw["verdict"]
     if verdict not in {"supported", "contradicted", "unresolved"}:
         raise SemanticResponseInvalidError("Semantic assessor verdict is invalid.")
+    relation_interpretation = raw["relation_interpretation"]
+    if relation_interpretation not in {"resolved", "ambiguous", "unresolved"}:
+        raise SemanticResponseInvalidError("Semantic relation interpretation is invalid.")
     if not isinstance(raw["explanation"], str) or len(raw["explanation"]) > 1200:
         raise SemanticResponseInvalidError("Semantic assessor explanation exceeds its contract.")
+    if not isinstance(raw["entity_bindings"], list) or len(raw["entity_bindings"]) > 2:
+        raise SemanticResponseInvalidError("Semantic entity bindings are invalid or unbounded.")
+    bindings = []
+    seen_binding_ids = set()
+    for row in raw["entity_bindings"]:
+        if (not isinstance(row, Mapping) or set(row) != {"entity_id", "status", "candidates"} or
+                row["status"] not in {"resolved", "ambiguous", "unresolved"} or
+                not isinstance(row["candidates"], list) or len(row["candidates"]) > 4):
+            raise SemanticResponseInvalidError("Semantic entity binding schema is invalid.")
+        entity = entities.get(row["entity_id"])
+        if entity is None or row["entity_id"] in seen_binding_ids or row["entity_id"] not in {
+                relation.subject_entity_id, relation.object_entity_id}:
+            raise SemanticResponseInvalidError("Semantic entity binding changed or duplicated an endpoint.")
+        seen_binding_ids.add(row["entity_id"])
+        if ((row["status"] == "resolved" and len(row["candidates"]) != 1) or
+                (row["status"] == "ambiguous" and len(row["candidates"]) < 2) or
+                (row["status"] == "unresolved" and row["candidates"])):
+            raise SemanticResponseInvalidError("Semantic entity binding status disagrees with its candidates.")
+        for candidate in row["candidates"]:
+            if not isinstance(candidate, Mapping) or set(candidate) != {"mention", "evidence_id", "start", "end", "quote"}:
+                raise SemanticResponseInvalidError("Semantic entity candidate schema is invalid.")
+            item = evidence_by_id.get(candidate["evidence_id"])
+            if item is None:
+                raise SourceAnchorInvalidError("Semantic entity binding cites an evidence ID outside its supplied context.")
+            try:
+                anchor = _anchor(item, candidate["start"], candidate["end"],
+                    f"identity_binding:{relation.id}:{entity.id}")
+            except ContractError as exc:
+                raise SourceAnchorInvalidError(str(exc)) from exc
+            mention = candidate["mention"]
+            if (not isinstance(mention, str) or not mention.strip() or len(mention) > 300 or
+                    anchor.quote != candidate["quote"] or not _phrase_occurrences(anchor.quote, mention)):
+                raise SourceAnchorInvalidError("Semantic entity binding is not an exact source-quoted phrase.")
+            bindings.append(SourceGroundedEntityBinding(entity.id, entity.mention, row["status"], mention, anchor))
     if not isinstance(raw["source_anchors"], list) or len(raw["source_anchors"]) > MAX_ANCHORS_PER_REQUIREMENT:
         raise SemanticResponseInvalidError("Semantic assessor source anchors are invalid or unbounded.")
     anchors = []
@@ -889,23 +1074,36 @@ def _validate_semantic_response(raw: Any, relation: Any, entities: Mapping[str, 
     if verdict in {"supported", "contradicted"} and not anchors:
         raise SemanticResponseInvalidError("A semantic support/refutation judgment requires exact source anchors.")
     if verdict in {"supported", "contradicted"}:
+        if relation_interpretation != "resolved":
+            raise SemanticResponseInvalidError("A relation cannot be assessed while its interpretation remains unresolved.")
         subject = entities.get(relation.subject_entity_id)
         object_ = entities.get(relation.object_entity_id)
         anchored_text = "\n".join(anchor.quote for anchor in anchors)
-        if (subject is None or object_ is None or
-                not _entity_occurrences(anchored_text, subject) or
-                not _entity_occurrences(anchored_text, object_)):
+        binding_mentions = {binding.entity_id: binding.candidate_mention for binding in bindings
+                            if binding.status == "resolved"}
+        subject_mentions = ((binding_mentions[subject.id],) if subject and subject.id in binding_mentions
+                            else _entity_phrases(subject) if subject else ())
+        object_mentions = ((binding_mentions[object_.id],) if object_ and object_.id in binding_mentions
+                           else _entity_phrases(object_) if object_ else ())
+        if (subject is None or object_ is None or not any(_phrase_occurrences(anchored_text, phrase)
+                for phrase in subject_mentions) or not any(_phrase_occurrences(anchored_text, phrase)
+                for phrase in object_mentions)):
             raise SourceAnchorInvalidError("Semantic relation judgment lacks exact source anchors for both directed endpoints.")
-    return verdict, tuple(anchors), raw["explanation"]
+        if any(entities[identifier].identity_status != "exact_mention" and identifier not in binding_mentions
+               for identifier in (subject.id, object_.id)):
+            raise SemanticResponseInvalidError("A relation cannot be supported while a required endpoint identity is unresolved.")
+    return verdict, tuple(anchors), raw["explanation"], tuple(bindings), relation_interpretation
 
 
 def _make_req_evidence(requirement_id: str, requirement_type: str, assessment: EvidenceAssessment,
                        processing: ProcessingOutcome, support_state: SupportState,
                        context_state: SourceContextState, *, supports=(), candidates=(), contradictions=(),
-                       missing=(), alternatives=(), reason="") -> RequirementEvidence:
+                       missing=(), alternatives=(), reason="", source_grounded_bindings=(),
+                       derived_relation_interpretation=None) -> RequirementEvidence:
     return RequirementEvidence(requirement_id, requirement_type, assessment, processing, support_state,
         context_state, tuple(supports), tuple(candidates), tuple(contradictions), tuple(missing),
-        tuple(dict.fromkeys(alternatives)), reason)
+        tuple(dict.fromkeys(alternatives)), reason, tuple(source_grounded_bindings),
+        derived_relation_interpretation)
 
 
 def _dedupe_anchors(anchors: Sequence[SourceAnchor]) -> tuple[SourceAnchor, ...]:
@@ -919,12 +1117,13 @@ def _dedupe_anchors(anchors: Sequence[SourceAnchor]) -> tuple[SourceAnchor, ...]
 
 
 def _route(outcome: ProcessingOutcome, requirement_results: Sequence[RequirementEvidence]) -> Step3Route:
-    if outcome in {ProcessingOutcome.REQUIREMENTS_UNAVAILABLE, ProcessingOutcome.MODEL_UNAVAILABLE}:
-        return Step3Route.SEMANTIC_INTERPRETATION_PENDING
-    if outcome != ProcessingOutcome.SUCCESS:
+    if outcome not in {ProcessingOutcome.SUCCESS, ProcessingOutcome.REQUIREMENTS_UNAVAILABLE,
+                        ProcessingOutcome.MODEL_UNAVAILABLE}:
         return Step3Route.TECHNICAL_FAILURE
     if any(item.assessment == EvidenceAssessment.CONTRADICTED or item.contradictory_anchors for item in requirement_results):
         return Step3Route.CONTRADICTORY_EVIDENCE
+    if outcome in {ProcessingOutcome.REQUIREMENTS_UNAVAILABLE, ProcessingOutcome.MODEL_UNAVAILABLE}:
+        return Step3Route.SEMANTIC_INTERPRETATION_PENDING
     if any(item.processing_outcome == ProcessingOutcome.MODEL_UNAVAILABLE or
            (item.requirement_type != "source_role" and
             item.assessment in {EvidenceAssessment.CANDIDATE, EvidenceAssessment.UNASSESSED})
@@ -999,12 +1198,6 @@ class EvidenceChainAssembler:
                                "Step 1 semantic runtime did not produce a valid requirement contract.",
                                evidence_count=len(evidence), packet_count=len(evidence),
                                characters=sum(len(x.packet.text) for x in evidence if isinstance(x, KohakuEvidence)))
-        if requirements.interpretation_status != "resolved":
-            return _unassessed(question, requirements, ProcessingOutcome.SUCCESS,
-                "Step 1 question interpretation is not resolved; no evidence relationship was assessed.",
-                evidence_count=len(evidence), packet_count=len(evidence),
-                characters=sum(len(x.packet.text) for x in evidence if isinstance(x, KohakuEvidence)),
-                route_override=Step3Route.SEMANTIC_INTERPRETATION_PENDING)
         evidence = tuple(evidence)
         if len(evidence) > self.max_packets:
             return _unassessed(question, requirements, ProcessingOutcome.CONTEXT_TRUNCATED,
@@ -1036,13 +1229,21 @@ class EvidenceChainAssembler:
             object_ = entities.get(relation.object_entity_id)
             relation_identity_pending = (relation.interpretation != "resolved" or subject is None or object_ is None or
                 subject.identity_status != "exact_mention" or object_.identity_status != "exact_mention")
+            endpoint_identity_open = (subject is None or object_ is None or
+                subject.identity_status != "exact_mention" or object_.identity_status != "exact_mention")
+            identity_context = ()
+            if relation_identity_pending or not candidates:
+                identity_context = tuple(_identity_resolution_anchors(relation, entities, evidence))
+                candidates = _dedupe_anchors((*candidates, *identity_context))
             processing = ProcessingOutcome.SUCCESS
             semantic_verdict = None
             semantic_anchors: tuple[SourceAnchor, ...] = ()
             semantic_reason = ""
-            semantic_candidates_present = (bool(candidates) and not relation_identity_pending and
-                                           not relation_reason.startswith("One or both exact endpoint"))
+            semantic_bindings: tuple[SourceGroundedEntityBinding, ...] = ()
+            derived_relation_interpretation = None
+            semantic_candidates_present = bool(candidates)
             if (not positive and not negative and semantic_candidates_present and
+                    (not relation_identity_pending or endpoint_identity_open) and
                     self.semantic_assessor is not None):
                 candidate_ids = {anchor.evidence_id for anchor in candidates}
                 candidate_evidence = tuple(item for item in evidence if item.packet.id in candidate_ids)
@@ -1059,7 +1260,7 @@ class EvidenceChainAssembler:
                     else:
                         try:
                             raw = self.semantic_assessor.assess(request)
-                            semantic_verdict, semantic_anchors, semantic_reason = _validate_semantic_response(
+                            semantic_verdict, semantic_anchors, semantic_reason, semantic_bindings, derived_relation_interpretation = _validate_semantic_response(
                                 raw, relation, entities, {item.packet.id: item for item in candidate_evidence})
                         except (TimeoutError, FutureTimeout):
                             processing = ProcessingOutcome.ASSESSMENT_TIMEOUT
@@ -1073,14 +1274,32 @@ class EvidenceChainAssembler:
                         except Exception as exc:
                             processing = ProcessingOutcome.ASSESSMENT_FAILED
                             relation_reason = f"Injected semantic assessor failed: {type(exc).__name__}."
-            elif not positive and not negative and semantic_candidates_present and self.semantic_assessor is None:
+            elif (not positive and not negative and semantic_candidates_present and
+                    (not relation_identity_pending or endpoint_identity_open) and
+                    self.semantic_assessor is None):
                 processing = ProcessingOutcome.MODEL_UNAVAILABLE
                 relation_reason = relation_reason or "Source candidates need semantic relation assessment; no model runtime is available."
+            resolved_binding_ids = {binding.entity_id for binding in semantic_bindings
+                                    if binding.status == "resolved"}
+            endpoints = (subject, object_)
+            endpoint_identity_resolved = all(
+                endpoint is not None and (
+                    endpoint.identity_status == "exact_mention" or endpoint.id in resolved_binding_ids)
+                for endpoint in endpoints)
+            relation_interpretation_resolved = (
+                not relation_identity_pending or derived_relation_interpretation == "resolved")
+            relation_identity_pending_after_assessment = not (
+                endpoint_identity_resolved and relation_interpretation_resolved)
             if processing not in {ProcessingOutcome.SUCCESS, ProcessingOutcome.MODEL_UNAVAILABLE}:
                 assessment, state = EvidenceAssessment.UNASSESSED, SupportState.UNRESOLVED
-            elif relation_identity_pending and not positive and not negative:
+            elif relation_identity_pending_after_assessment:
+                candidates = _dedupe_anchors((*candidates, *positive, *negative))
+                positive, negative = [], []
                 assessment, state = EvidenceAssessment.UNASSESSED, SupportState.UNRESOLVED
-                relation_reason = "Question requirement identity or direction is unresolved; semantic interpretation must precede evidence recovery."
+                if semantic_bindings:
+                    relation_reason = "Source-grounded endpoint candidates were recorded, but identity or relation interpretation remains unresolved."
+                else:
+                    relation_reason = "Question requirement identity or direction is unresolved; source-grounded semantic assessment is required."
             elif positive and negative:
                 assessment, state = EvidenceAssessment.UNRESOLVED, SupportState.UNRESOLVED
                 relation_reason = "Conflicting explicit supporting and contradictory source assertions are preserved."
@@ -1111,7 +1330,9 @@ class EvidenceChainAssembler:
                 context_state, supports=_dedupe_anchors(positive), candidates=_dedupe_anchors(candidates),
                 contradictions=_dedupe_anchors(negative), missing=() if positive else (relation.id,),
                 alternatives=tuple(a.evidence_id for a in (*positive, *negative, *candidates)),
-                reason=relation_reason or semantic_reason)
+                reason=relation_reason or semantic_reason,
+                source_grounded_bindings=semantic_bindings,
+                derived_relation_interpretation=derived_relation_interpretation)
 
         table_results: dict[str, RequirementEvidence] = {}
         for table_req in requirements.table_requirements:

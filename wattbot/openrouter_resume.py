@@ -6,7 +6,6 @@ from functools import partial
 import json
 import os
 from pathlib import Path
-import stat
 import time
 
 from dotenv import dotenv_values
@@ -14,6 +13,7 @@ from dotenv import dotenv_values
 from .api_budget import ModelLimit, money
 from .common import file_hash, load_metadata
 from .contracts import ContractError, Question
+from .credential_security import validate_credential_file
 from .production_run import configure_native_environment
 from .scientific_run import read
 from .storage import run_lock, save
@@ -90,9 +90,7 @@ class CircuitBudget(SubmissionBudget):
 
 def load_openrouter(root):
     path = Path(root) / '.env.openrouter'
-    details = path.lstat()
-    if not stat.S_ISREG(details.st_mode) or details.st_uid != os.getuid() or stat.S_IMODE(details.st_mode) & 0o077:
-        raise ContractError('OpenRouter credential must be owner-only and regular')
+    validate_credential_file(path)
     key = dotenv_values(path).get('OPENROUTER_API_KEY')
     if not key:
         raise ContractError('OpenRouter credential missing')

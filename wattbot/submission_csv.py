@@ -85,6 +85,18 @@ def material_sources(record, refs, source_hashes):
         identifier = packet.get('id', 'kohaku:' + packet.get('node_id', ''))
         sources[identifier] = packet
     materials = []
+    if record.get('native_first_proof_on_abstention') and record.get('selected_arm') == 'native':
+        # Native Kohaku has no proof facts. Export only the authentic retrieved
+        # passages for each cited document after checking their pinned PDF hash;
+        # these are provenance materials, not claim-level proof facts.
+        for ref in refs:
+            packets = [packet for packet in evidence if packet.get('doc_id') == ref and
+                       isinstance(packet.get('text'), str) and packet['text'].strip()]
+            if not packets:
+                raise ContractError('Native citation has no retrieved source passage for submission materials')
+            for packet in packets:
+                materials.append({'ref_id': ref, 'page': packet.get('page'), 'quote': packet['text']})
+        return materials
     for fact in record.get('facts', []):
         if fact['doc_id'] not in refs:
             continue

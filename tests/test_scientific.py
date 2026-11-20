@@ -51,6 +51,13 @@ def test_compound_unit_conversion_does_not_invent_precision_tail():
     result=evaluate_proof(raw,Question('example','What is the limit?','billion gallons per day'),[source])
     assert result['submission']['answer_value']=='2.1'
 
+
+def test_exact_count_does_not_match_k_plus_source_token():
+    source = packet('Amazon had 19K+ electric delivery vans in 2023.')
+    raw = answer([numeric_fact('vans', '19000', 'electric delivery vans')], {'fact': 'vans'})
+    with pytest.raises(EvidenceError, match='original numeric token'):
+        evaluate_proof(raw, Question('example', 'How many vans?', 'electric delivery vans'), [source])
+
 def test_categorical_pair_and_original_terms_only():
     p=packet('The system outperforms Model-A and Model-B.')
     facts=[dict(id=k,evidence_id='source',lines=[1,1],text=v,scope_rationale='The source names the model.') for k,v in [('a','Model-A'),('b','Model-B')]]

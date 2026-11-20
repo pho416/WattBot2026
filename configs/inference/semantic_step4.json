@@ -39,5 +39,23 @@
   },
   "profile": "semantic_step4",
   "scope": "Isolated offline Step 04 controlled experiment; not promoted to production.",
-  "semantic_proof_integration_enabled": true
+  "semantic_proof_integration_enabled": true,
+  "semantic_runtime": {
+    "planner": {
+      "max_calls": 1,
+      "max_prompt_bytes": 32000,
+      "limits": {
+        "max_request_bytes": 50000,
+        "max_output_tokens": 2048
+      }
+    },
+    "assessor": {
+      "max_calls": 2,
+      "max_prompt_bytes": 96000,
+      "limits": {
+        "max_request_bytes": 128000,
+        "max_output_tokens": 1024
+      }
+    }
+  }
 }

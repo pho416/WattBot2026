@@ -117,6 +117,40 @@ def test_native_sections_inherit_only_verified_root_hash():
         run_recovery(pipeline, corpus)
 
 
+def test_semantic_production_search_adds_authenticated_pages_before_assessment():
+    pipeline, corpus, nodes, _reads = fixture_store(
+        {'new': 'Model parameter count in 2022 is over 6.1 billion.'})
+    bot = KohakuWattBot.__new__(KohakuWattBot)
+    bot.question_page_recovery = True
+    bot.semantic_evidence_chains_enabled = True
+    bot.evidence_gap_recovery_enabled = True
+    bot.pipeline = pipeline
+    bot.corpus = corpus
+    bot.last_question_requirements = None
+    bot.scope_operand_selection = False
+    bot.diagnostics = None
+    native = {'evidence': [{'doc_id': 'paper', 'node_id': 'old',
+        'text': 'Old context about a different metric.', 'page': 1,
+        'metadata': {'document_id': 'paper', 'page': 1, 'source_sha256': 'a' * 64}}]}
+
+    receipt = asyncio.run(bot._search_question_pages_before_assessment(QUESTION, native))
+
+    assert receipt['status'] == 'source_packets_added'
+    assert receipt['support_or_identity_promoted'] is False
+    assert receipt['provider_requests'] == 0
+    assert receipt['selected_ids'] == ['kohaku:new']
+    assert native['evidence'][-1]['text'] == nodes['new'].text
+    assert native['evidence'][-1]['metadata']['source_sha256'] == 'a' * 64
+
+
+def test_semantic_production_page_search_is_opt_in():
+    bot = KohakuWattBot.__new__(KohakuWattBot)
+    bot.question_page_recovery = False
+    bot.semantic_evidence_chains_enabled = True
+    bot.evidence_gap_recovery_enabled = True
+    assert asyncio.run(bot._search_question_pages_before_assessment(QUESTION, {'evidence': []})) is None
+
+
 def test_packet_and_prompt_byte_caps_skip_oversize_without_truncating():
     texts = {'huge': '2022 model parameter count ' * 10000,
              **{f'item{index}': f'Model parameter count in 2022 is {index}.' for index in range(10)}}

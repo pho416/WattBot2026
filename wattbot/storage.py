@@ -6,7 +6,7 @@ import os
 
 def save(path, value):
     temporary = path.with_suffix(path.suffix + '.tmp')
-    with temporary.open('w', encoding='utf-8') as handle:
+    with temporary.open('w', encoding='utf-8', newline='\n') as handle:
         json.dump(value, handle, ensure_ascii=False, indent=2)
         handle.flush()
         os.fsync(handle.fileno())

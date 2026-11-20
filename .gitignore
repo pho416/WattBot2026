@@ -15,6 +15,7 @@ outputs/
 # Python environments and caches
 .venv/
 .venv-*/
+.step5-local-env/
 __pycache__/
 .pytest_cache/
 *.py[cod]
@@ -42,3 +43,4 @@ runs/
 !.env.example
 *.pem
 *.key
+.codex/credential_access.local.json

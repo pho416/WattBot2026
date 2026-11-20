@@ -23,6 +23,7 @@ class RequirementCompletion(Protocol):
 ANSWER_TYPES = frozenset({"scalar", "categorical", "boolean", "list", "pair", "range",
                           "comparison", "unknown"})
 INTERPRETATION_STATES = frozenset({"resolved", "partially_resolved", "ambiguous", "unresolved"})
+RELATION_INTERPRETATION_STATES = frozenset({"resolved", "ambiguous", "unresolved"})
 ENTITY_ROLES = frozenset({"study", "benchmark", "dataset", "model", "measurement", "metric",
                           "population", "geography", "time", "experiment", "other"})
 IDENTITY_STATES = frozenset({"exact_mention", "alias_candidate", "ambiguous", "unresolved"})
@@ -59,29 +60,32 @@ SCHEMA_GUIDANCE = {
     "target": {"kind": "entity|quantity|relationship|unknown", "description": "string",
                "entity_id": "entity id or null", "quantity_id": "numeric requirement id or null",
                "relation_id": "relation id or null"},
-    "entities": [{"id": "e1", "mention": "verbatim question mention", "role": "entity role",
-                  "identity_status": "exact_mention|alias_candidate|ambiguous|unresolved",
+    "entities": [{"id": "e1", "mention": "verbatim question mention",
+                  "role": "one of: " + "|".join(sorted(ENTITY_ROLES)),
+                  "identity_status": "one of: " + "|".join(sorted(IDENTITY_STATES)),
                   "candidate_mentions": []}],
     "facts": [{"id": "f1", "about_entity_id": "entity id or null", "attribute": "requested fact/property",
-               "value_type": "numeric|categorical|boolean|proposition|unknown", "required": True}],
+               "value_type": "one of: " + "|".join(sorted(VALUE_TYPES)), "required": True}],
     "relations": [{"id": "r1", "subject_entity_id": "entity id", "predicate": "directed relation",
                    "object_entity_id": "entity id", "required": True,
-                   "interpretation": "resolved|ambiguous|unresolved"}],
+                   "interpretation": "one of: " + "|".join(sorted(RELATION_INTERPRETATION_STATES))}],
     "numerical_requirements": [{"id": "n1", "about_entity_id": "entity id or null", "measure": "quantity/property",
-                                "role": "answer|operand|comparison_member|scope_value",
-                                "requested_unit": "unit or empty string", "input_unit_candidates": [],
+                                "role": "one of: " + "|".join(sorted(NUMERIC_ROLES)),
+                                "requested_unit": "For role answer, exactly the question answer unit; for operand/comparison_member/scope_value, the source unit if known or empty string",
+                                "input_unit_candidates": ["candidate source units for this quantity"],
                                 "unit_dimension": "dimension or unknown", "required": True}],
-    "operations": [{"id": "op1", "operator": "operation", "operand_ids": ["numeric requirement ids"],
+    "operations": [{"id": "op1", "operator": "one of: " + "|".join(sorted(OPERATORS)), "operand_ids": ["numeric requirement ids"],
                     "output_requirement_id": "numeric or fact requirement id or null"}],
     "comparisons": [{"id": "c1", "left_requirement_id": "requirement id", "right_requirement_id": "requirement id",
-                     "comparison_operator": "comparison", "requested_output": "relationship requested"}],
-    "scopes": [{"id": "s1", "dimension": "scope dimension", "question_quote": "exact question substring or empty",
+                     "comparison_operator": "one of: " + "|".join(sorted(COMPARATORS)), "requested_output": "relationship requested"}],
+    "scopes": [{"id": "s1", "dimension": "one of: " + "|".join(sorted(SCOPE_DIMENSIONS)), "question_quote": "exact question substring or empty",
                 "entity_id": "entity id or null", "required": True}],
     "table_requirements": [{"id": "t1", "entity_id": "entity id or null", "row_role": "row identity role",
                             "column_role": "metric/header role", "value_role": "requested cell value role",
                             "scope_id": "scope id or null", "required": True}],
     "source_roles": [{"id": "sr1", "role": "why/what source fact is required",
-                       "requirement_ids": ["requirement ids"], "source_kind": "source kind", "required": True}],
+                       "requirement_ids": ["requirement ids"],
+                       "source_kind": "one of: " + "|".join(sorted(SOURCE_KINDS)), "required": True}],
     "dependencies": [{"id": "d1", "prerequisite_id": "requirement id", "dependent_id": "requirement id",
                        "rationale": "why prerequisite identification is needed first"}],
     "interpretation_status": "resolved|partially_resolved|ambiguous|unresolved",
@@ -323,7 +327,7 @@ def parse_requirement_response(
         object_id = _identifier(row["object_entity_id"], f"relations[{i}].object_entity_id")
         interpretation = _text(row["interpretation"], f"relations[{i}].interpretation", limit=32)
         if (subject not in entity_ids or object_id not in entity_ids or subject == object_id or
-                interpretation not in {"resolved", "ambiguous", "unresolved"} or type(row["required"]) is not bool):
+                interpretation not in RELATION_INTERPRETATION_STATES or type(row["required"]) is not bool):
             raise ContractError(f"Invalid directed relationship at relations[{i}]")
         relations.append(RelationRequirement(_identifier(row["id"], f"relations[{i}].id"), subject,
             _text(row["predicate"], f"relations[{i}].predicate", limit=300), object_id,
@@ -341,7 +345,7 @@ def parse_requirement_response(
                            for x in _items(row["input_unit_candidates"], f"numerical_requirements[{i}].input_unit_candidates", 16))
         requested_unit = _text(row["requested_unit"], f"numerical_requirements[{i}].requested_unit", allow_empty=True, limit=80)
         unit_sentinel = question.answer_unit.strip().casefold() in {"is_blank", "none", "n/a", "unknown"}
-        if not unit_sentinel and requested_unit != question.answer_unit:
+        if role == "answer" and not unit_sentinel and requested_unit != question.answer_unit:
             raise ContractError("Numerical requested unit differs from the question contract")
         numbers.append(NumericRequirement(_identifier(row["id"], f"numerical_requirements[{i}].id"), entity,
             _text(row["measure"], f"numerical_requirements[{i}].measure", limit=300), role, requested_unit,

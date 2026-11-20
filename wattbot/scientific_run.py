@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 import zipfile
 
-from .api_budget import ModelLimit, SharedBudget, execution_environment, safe_json
+from .api_budget import ModelLimit, SharedBudget, execution_environment, safe_json, validate_replay_response
 from .benchmark import eligible
 from .common import digest, file_hash, workspace_path
 from .contracts import ContractError, Question
@@ -85,14 +85,17 @@ def controls(root, protocol_dir):
 class ProofCompletion:
     """Replay exact journaled responses in order before any new paid attempt."""
 
-    def __init__(self, budget, limits, tag, question_id):
+    def __init__(self, budget, limits, tag, question_id, *, max_calls=2, call_offset=0):
         self.budget, self.limits, self.tag, self.question_id = budget, limits, tag, question_id
-        self.count = 0
+        if type(max_calls) is not int or max_calls not in {1, 2, 3} or type(call_offset) is not int or call_offset < 0:
+            raise ContractError('Invalid bounded proof call allocation')
+        self.max_calls = max_calls
+        self.count = call_offset
         self.calls = []
 
     def __call__(self, system, prompt):
         self.count += 1
-        if self.count > 2:
+        if self.count > self.max_calls:
             raise ContractError('Per-question proof attempt bound exceeded')
         kwargs = {'model': self.limits.model, 'messages': [
             {'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}],
@@ -102,7 +105,7 @@ class ProofCompletion:
         body, _ = self.limits.request(kwargs)
         previous = [entry for entry in self.budget._read()['entries'] if
                     entry['candidate'] == self.tag and entry['question_id'] == self.question_id]
-        if len(previous) > 2 or any(entry['status'] != 'completed' for entry in previous):
+        if len(previous) > self.max_calls or any(entry['status'] != 'completed' for entry in previous):
             raise ContractError('Uncertain charge or excessive attempts; no retry permitted')
         replay = self.count <= len(previous)
         if replay:
@@ -113,8 +116,8 @@ class ProofCompletion:
             if digest(read(request_path)) != entry['request_hash']:
                 raise ContractError('Journaled request artifact changed')
             raw = read(self.budget.directory / f'response-{entry["number"]:04d}.json')
-            if (raw.get('usage') != entry['usage'] or not raw.get('id') or
-                    raw['choices'][0].get('finish_reason') != 'stop'):
+            validate_replay_response(entry, raw)
+            if raw['choices'][0].get('finish_reason') != 'stop':
                 raise ContractError('Journaled response artifact changed')
         else:
             raw = self.budget.call(self.tag, self.question_id, self.limits, kwargs,

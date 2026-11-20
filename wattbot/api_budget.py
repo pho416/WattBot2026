@@ -62,6 +62,20 @@ def safe_json(value):
                              os.environ.get('OPENROUTER_API_KEY', '')))
 
 
+def validate_replay_response(entry, response):
+    """Require a completion-time digest; never upgrade unbound legacy artifacts.
+
+    Historical journals remain readable for accounting. Their responses cannot
+    be trusted for automatic replay without independent integrity evidence.
+    """
+    expected = entry.get('response_digest')
+    if not expected:
+        raise ContractError('REPLAY_INTEGRITY_UNAVAILABLE: historical response lacks completion-time digest; no duplicate charge permitted')
+    if (digest(response) != expected or response.get('usage') != entry.get('usage')
+            or not response.get('id')):
+        raise ContractError('Journaled response artifact changed; no duplicate charge permitted')
+
+
 @dataclass(frozen=True)
 class ModelLimit:
     model: str
@@ -102,9 +116,12 @@ class ModelLimit:
                     raise ContractError('Media has no approved image-token reservation')
             elif content is not None and not isinstance(content, str):
                 raise ContractError('Unsupported native message content')
-        body = {k: kwargs[k] for k in ('messages', 'tools', 'tool_choice',
+        body = {k: kwargs[k] for k in ('messages', 'tools', 'tool_choice', 'session_id',
             'parallel_tool_calls', 'response_format', 'temperature', 'top_p',
             'stop', 'seed', 'presence_penalty', 'frequency_penalty') if k in kwargs}
+        if 'session_id' in body and (not isinstance(body['session_id'], str) or
+                not body['session_id'] or len(body['session_id']) > 256):
+            raise ContractError('Invalid request session identity')
         cap = kwargs.get('max_completion_tokens', kwargs.get('max_tokens'))
         if cap is None:
             cap = self.max_output_tokens
@@ -380,7 +397,7 @@ class SharedBudget:
                 raise ContractError('Incomplete output; raw charge retained')
             if not isinstance(message.get('content'), str) and not message.get('tool_calls'):
                 raise ContractError('Empty/nontext output; not a scientific abstention')
-            outcome['status'] = 'completed'
+            outcome.update(status='completed', response_digest=digest(response))
             return response
         except BaseException as exc:
             outcome.update(error_type=type(exc).__name__, error=redact(str(exc), key))

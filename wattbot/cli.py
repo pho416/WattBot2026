@@ -8,11 +8,21 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
     s = sub.add_parser('inference', help='Canonical native+scientific runner: frozen profiles, offline validation and run-scoped checkpoints/CSV')
-    s.add_argument('action', choices=['prepare', 'dry-run', 'preflight', 'smoke', 'run', 'export', 'campaign'])
-    s.add_argument('--profile', choices=['baseline', 'control', 'candidate', 'semantic_step4'], default='candidate')
-    s.add_argument('--cohort', choices=['full', 'smoke'], default='full')
+    s.add_argument('action', choices=['prepare', 'dry-run', 'authorize', 'preflight', 'smoke', 'run', 'export', 'campaign'])
+    s.add_argument('--profile', choices=['baseline', 'control', 'candidate', 'semantic_step4',
+        'semantic_candidate', 'native_first_proof_on_abstention', 'native_evidence_v1',
+        'native_evidence_prompt_v1'], default='candidate')
+    s.add_argument('--cohort', default='full',
+                   help='full, frozen smoke, or an exposed development-singleton:<question-id>')
     s.add_argument('--output', type=Path, required=True, help='Fresh run directory under outputs/runs/')
     s.add_argument('--authorization', type=Path, help='New explicit run-specific authorization; draft templates cannot dispatch')
+    s.add_argument('--maximum-actual-spend-usd', help='For authorize only: explicit capped allocation, up to USD 0.60')
+    s.add_argument('--confirmation', help='For authorize only: explicit user spending authorization text')
+    s.add_argument('--ownership-confirmation', help='For authorize only: explicit single-writer confirmation text')
+    s.add_argument('--runtime3-cache-adapter', action='store_true',
+                   help='Opt in to verified run-local HF cache materialization for candidate or semantic development smoke runs')
+    s.add_argument('--step01-actionable-guard', action='store_true',
+                   help='Initialize the semantic STEP 01 guard for semantic_candidate optional recovery')
     for name in ('run', 'submit'):
         s = sub.add_parser(name, help='Run development benchmark' if name == 'run' else 'Generate all 317 test answers')
         s.add_argument('--benchmark', type=Path, default=Path('outputs/core_v2/working_v1'))
@@ -96,7 +106,33 @@ def main(argv=None):
     root = Path(__file__).resolve().parents[1]
     if args.command == 'inference':
         from .submission_run import canonical_main
-        result = canonical_main(root, args)
+        if args.action == 'authorize':
+            if (not args.authorization or not args.maximum_actual_spend_usd or
+                    not args.confirmation or not args.ownership_confirmation):
+                p.error('inference authorize requires --authorization, --maximum-actual-spend-usd, --confirmation and --ownership-confirmation')
+        semantic_development = (args.profile == 'semantic_candidate' and
+                                _semantic_development_cohort(args.cohort))
+        cache_development = (args.profile in {'candidate', 'semantic_candidate'} and
+                             _semantic_development_cohort(args.cohort))
+        runtime_flags = args.runtime3_cache_adapter or args.step01_actionable_guard
+        runtime_actions = {'dry-run', 'run', 'smoke'}
+        if runtime_flags and (not cache_development or args.action not in runtime_actions):
+            p.error('runtime3 cache and STEP 01 guard require candidate or semantic_candidate full/development execution')
+        if args.step01_actionable_guard and not semantic_development:
+            p.error('STEP 01 guard requires semantic_candidate development execution')
+        if args.action in runtime_actions and semantic_development and not args.runtime3_cache_adapter:
+            p.error('semantic development execution requires --runtime3-cache-adapter')
+        if args.action in {'run', 'smoke'} and semantic_development and not args.step01_actionable_guard:
+            p.error('semantic development run requires --step01-actionable-guard')
+        if args.action == 'authorize':
+            result = canonical_main(root, args)
+        elif args.runtime3_cache_adapter:
+            from .native_cache_adapter import activate
+            with activate(root, args.output, step01_guard=args.step01_actionable_guard,
+                          deny_network=args.action == 'dry-run'):
+                result = canonical_main(root, args)
+        else:
+            result = canonical_main(root, args)
     elif args.command == 'production-run':
         import asyncio
         from .production_run import run
@@ -168,3 +204,23 @@ def main(argv=None):
         download(args)
         return
     print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+def _semantic_development_cohort(cohort):
+    """Recognize canonical cohorts that may use the verified runtime adapters.
+
+    canonical_inputs remains authoritative for development eligibility and
+    manifest path validation. Runtime adapters remain explicit CLI opt-ins.
+    """
+    if cohort in {'full', 'smoke'}:
+        return True
+    manifest_prefix = 'development-manifest:'
+    if isinstance(cohort, str) and cohort.startswith(manifest_prefix):
+        relative = cohort[len(manifest_prefix):].replace('\\', '/')
+        return bool(relative.startswith('outputs/research/') and ':' not in relative and
+                    all(part not in {'', '.', '..'} for part in relative.split('/')))
+    prefix = 'development-singleton:'
+    if not isinstance(cohort, str) or not cohort.startswith(prefix):
+        return False
+    question_id = cohort[len(prefix):]
+    return bool(question_id and ':' not in question_id and question_id.strip() == question_id)

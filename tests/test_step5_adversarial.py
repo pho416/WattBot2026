@@ -50,3 +50,46 @@ def test_scope_is_bound_to_the_requested_entity_clause(dimension, phrase, source
         scopes=(ScopeRequirement('scope', dimension, phrase, 'e_model', True),))
     coverage = EvidenceChainAssembler().assemble(question, contract, (source_evidence('scope', source),))
     assert (coverage.requirements[0].assessment == EvidenceAssessment.SUPPORTED) is supported
+
+
+@pytest.mark.parametrize('text,supported', [
+    ('Model A has 6.1 billion parameters.', True),
+    ('Model A has 6e1 parameters.', True),
+    ('Model A reports Model B has 6.1 billion parameters.', False),
+    ('Model A might have 6.1 billion parameters.', False),
+])
+def test_decimal_quantity_in_measurement_relation_frame(text, supported):
+    question = Question('decimal', 'What is Model A parameter count?', 'parameters')
+    contract = proof_contract(question)
+    coverage = EvidenceChainAssembler().assemble(question, contract, (source_evidence('decimal', text),))
+    row = next(row for row in coverage.requirements if row.requirement_id == 'r_model_measure')
+    assert (row.assessment == EvidenceAssessment.SUPPORTED) is supported
+
+
+@pytest.mark.parametrize('text,supported', [
+    ('Model A used 16 GPUs.', True),
+    ('Model A did not use 16 GPUs.', False),
+    ('Model A reports Model B used 16 GPUs.', False),
+])
+def test_counted_relation_object_keeps_subject_binding(text, supported):
+    from step5_cases import RelationCase
+    case = RelationCase('counted', (text,), supported, supported, subject='Model A', object='GPUs', predicate='uses')
+    assert (relation_observation(case)[1] is not None) is supported
+
+
+@pytest.mark.parametrize('text,supported', [
+    ('Model A underwent evaluation in Benchmark X.', True),
+    ('Benchmark X underwent evaluation in Model A.', False),
+    ('Model B underwent evaluation in Benchmark X.', False),
+    ('Model A did not undergo evaluation in Benchmark X.', False),
+    ('Model A never underwent evaluation in Benchmark X.', False),
+    ('Model A might undergo evaluation in Benchmark X.', False),
+    ('If Model A underwent evaluation in Benchmark X, results would follow.', False),
+    ('Model A was expected to undergo evaluation in Benchmark X.', False),
+    ('Model A reports Model B underwent evaluation in Benchmark X.', False),
+    ('Did Model A undergo evaluation in Benchmark X?', False),
+])
+def test_reviewed_nominal_evaluation_frame_preserves_direction_and_assertion(text, supported):
+    from step5_cases import RelationCase
+    case = RelationCase('nominal_evaluation', (text,), supported, supported)
+    assert (relation_observation(case)[1] is not None) is supported

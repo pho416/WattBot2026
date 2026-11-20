@@ -243,8 +243,148 @@ class EvidenceGapRecoveryReport:
     execution_status: RecoveryExecutionStatus = RecoveryExecutionStatus.SUCCESS
     semantic_runtime: str = "PENDING"
 
-    def as_dict(self) -> dict[str, Any]:
-        return _jsonable(asdict(self))
+    def as_dict(self, *, max_bytes: int = 512_000) -> dict[str, Any]:
+        """Serialize a bounded receipt with each exact source anchor stored once.
+
+        Coverage snapshots and recovery rounds often reuse the same anchored
+        sentence for several typed requirements. The previous full nested
+        serialization repeated those quotes and provenance fields until a
+        valid recovery could exceed the fixed receipt bound. This encoding
+        keeps every anchor field (including table/cell context) in one
+        content-addressed catalog and preserves each typed row's references.
+        """
+        anchor_catalog: dict[str, dict[str, Any]] = {}
+
+        def anchor_ref(anchor: Mapping[str, Any]) -> str:
+            encoded = json.dumps(anchor, ensure_ascii=False, sort_keys=True,
+                                 separators=(",", ":")).encode("utf-8")
+            identifier = hashlib.sha256(encoded).hexdigest()
+            anchor_catalog.setdefault(identifier, dict(anchor))
+            return identifier
+
+        def compact_coverage(snapshot: EvidenceCoverageDiagnostics) -> dict[str, Any]:
+            coverage = _jsonable(asdict(snapshot))
+            for row in coverage.get("requirements", []):
+                for field_name in ("support_anchors", "candidate_anchors", "contradictory_anchors"):
+                    row[field_name[:-1] + "_refs"] = [anchor_ref(anchor) for anchor in row.pop(field_name, [])]
+            for chain in coverage.get("chains", []):
+                chain["anchor_refs"] = [anchor_ref(anchor) for anchor in chain.pop("anchors", [])]
+            return coverage
+
+        receipt = _jsonable(asdict(self))
+        receipt["receipt_encoding"] = "deduplicated_source_anchor_catalog_v1"
+        receipt["initial_coverage"] = compact_coverage(self.initial_coverage)
+        receipt["final_coverage"] = compact_coverage(self.final_coverage)
+        for index, trace in enumerate(self.rounds):
+            reference = next((pointer for snapshot, pointer in (
+                (self.initial_coverage, "#/initial_coverage"),
+                (self.final_coverage, "#/final_coverage"))
+                if trace.coverage_after == snapshot), None)
+            if reference is not None:
+                receipt["rounds"][index]["coverage_after"] = {"$ref": reference}
+            else:
+                receipt["rounds"][index]["coverage_after"] = compact_coverage(trace.coverage_after)
+            decision = trace.decision_before
+            receipt["rounds"][index]["decision_before"] = {
+                "$summary": True,
+                "primary_route": decision.primary_route.value,
+                "routes_present": [item.value for item in decision.routes_present],
+                "eligible_requirement_ids": list(decision.eligible_requirement_ids),
+                "disallowed_requirement_ids": list(decision.disallowed_requirement_ids),
+                "reason": decision.reason,
+                "requirements": [{"requirement_id": row.requirement_id,
+                    "requirement_type": row.requirement_type,
+                    "route": row.route.value, "origin": row.origin.value,
+                    "channel": row.channel.value, "assessment": row.assessment.value,
+                    "processing_outcome": row.processing_outcome.value,
+                    "support_ids": list(row.supporting_evidence_ids),
+                    "candidate_ids": list(row.candidate_evidence_ids),
+                    "contradictory_ids": list(row.contradictory_evidence_ids),
+                    "missing_links": list(row.missing_links),
+                    "query_id": row.query.query_id if row.query else None,
+                    "query_text": row.query.query_text if row.query else None,
+                    "reason": row.reason} for row in decision.requirements],
+            }
+        receipt["source_anchor_catalog"] = anchor_catalog
+        encoded_receipt = json.dumps(receipt, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode("utf-8")
+        if len(encoded_receipt) <= max_bytes:
+            return receipt
+
+        # Explicit bounded degradation: retain decisions and all source
+        # coordinates, but replace quote text with its digest. Never present a
+        # support decision as complete when the complete receipt cannot fit.
+        provenance = {}
+        for identifier, anchor in anchor_catalog.items():
+            quote = anchor.get("quote", "")
+            provenance[identifier] = {key: value for key, value in anchor.items()
+                                      if key not in {"quote", "hierarchy"}}
+            provenance[identifier]["quote_sha256"] = hashlib.sha256(
+                str(quote).encode("utf-8")).hexdigest()
+            provenance[identifier]["quote_characters"] = len(quote)
+            if "hierarchy" in anchor:
+                provenance[identifier]["hierarchy"] = anchor["hierarchy"]
+        summary = {
+            "schema_version": self.schema_version,
+            "receipt_encoding": "bounded_provenance_fallback_v1",
+            "receipt_status": "SERIALIZATION_FAILED",
+            "receipt_size_bytes": len(encoded_receipt),
+            "max_report_bytes": max_bytes,
+            "receipt_sha256": hashlib.sha256(encoded_receipt).hexdigest(),
+            "question_sha256": self.question_sha256,
+            "requirements_status": self.requirements_status,
+            "execution_status": "SERIALIZATION_FAILED",
+            "stop_reason": "RECOVERY_REPORT_RECEIPT_BOUND_EXCEEDED",
+            "initial_evidence_ids": list(self.initial_evidence_ids),
+            "recovered_evidence_ids": list(self.recovered_evidence_ids),
+            "recovery_query_count": self.recovery_query_count,
+            "retrieval_operations": self.retrieval_operations,
+            "physical_requests": self.physical_requests,
+            "nodes_returned": self.nodes_returned,
+            "nodes_new": self.nodes_new,
+            "initial_characters": self.initial_characters,
+            "recovered_characters": self.recovered_characters,
+            "final_characters": self.final_characters,
+            "final_decision": {
+                "primary_route": Step3Route.TECHNICAL_FAILURE.value,
+                "eligible_requirement_ids": [],
+                "disallowed_requirement_ids": [row.requirement_id for row in self.final_coverage.requirements],
+                "reason": "Recovery receipt exceeded its bound; no source coverage is authorized for proof readiness.",
+            },
+            "source_anchor_catalog": provenance,
+            "requirements": [{
+                "requirement_id": row.requirement_id,
+                "requirement_type": row.requirement_type,
+                "assessment": EvidenceAssessment.UNASSESSED.value,
+                "processing_outcome": ProcessingOutcome.CONTEXT_TRUNCATED.value,
+                "support_state": SupportState.UNRESOLVED.value,
+                "source_context_state": SourceContextState.INVALID_OR_UNAVAILABLE.value,
+                "support_anchor_refs": [anchor_ref(_jsonable(asdict(anchor))) for anchor in row.support_anchors],
+                "candidate_anchor_refs": [anchor_ref(_jsonable(asdict(anchor))) for anchor in row.candidate_anchors],
+                "contradictory_anchor_refs": [anchor_ref(_jsonable(asdict(anchor))) for anchor in row.contradictory_anchors],
+                "missing_links": list(row.missing_links),
+                "reason": "Recovery receipt exceeded its fixed bound; evidence assessment invalidated.",
+            } for row in self.final_coverage.requirements],
+        }
+        # The fallback deliberately contains only bounded scalar/provenance
+        # fields. The configured fixed bound is at least 4096 bytes.
+        compact = json.dumps(summary, ensure_ascii=False, sort_keys=True,
+                             separators=(",", ":")).encode("utf-8")
+        if len(compact) > max_bytes:
+            # No source result is emitted if even the provenance summary cannot
+            # fit. This path is deterministic and remains explicitly failed.
+            summary = {"schema_version": self.schema_version,
+                "receipt_encoding": "minimal_failure_v1",
+                "receipt_status": "SERIALIZATION_FAILED",
+                "receipt_size_bytes": len(encoded_receipt), "max_report_bytes": max_bytes,
+                "receipt_sha256": hashlib.sha256(encoded_receipt).hexdigest(),
+                "question_sha256": self.question_sha256,
+                "requirements_status": self.requirements_status,
+                "execution_status": "SERIALIZATION_FAILED",
+                "stop_reason": "RECOVERY_REPORT_RECEIPT_BOUND_EXCEEDED",
+                "recovered_evidence_ids": list(self.recovered_evidence_ids),
+                "final_decision_route": self.final_decision.primary_route.value}
+        return summary
 
 
 Retriever = Callable[[Question, Sequence[RecoveryQuery]], Awaitable[RecoveryBatch]]
@@ -465,10 +605,10 @@ class EvidenceGapRecoveryController:
             return self._uniform_decision(coverage, Step3Route.TECHNICAL_FAILURE,
                 GapOrigin.TECHNICAL_FAILURE,
                 f"Step 2 processing failed with {coverage.processing_outcome.value}; recovery is blocked.")
-        if requirements.runtime_status == "unresolved_fallback" or requirements.interpretation_status != "resolved":
+        if requirements.runtime_status == "unresolved_fallback":
             return self._uniform_decision(coverage, Step3Route.SEMANTIC_INTERPRETATION_PENDING,
                 GapOrigin.PRESENT_BUT_SEMANTICALLY_UNRESOLVED,
-                "Question semantics are unavailable or unresolved; do not search for a guessed interpretation.")
+                "Step 1 produced no usable requirement contract; do not search for a guessed interpretation.")
         if coverage.processing_outcome == ProcessingOutcome.REQUIREMENTS_UNAVAILABLE:
             return self._uniform_decision(coverage, Step3Route.SEMANTIC_INTERPRETATION_PENDING,
                 GapOrigin.SOURCE_AVAILABILITY_UNKNOWN, "Step 1 requirements are unavailable.")
@@ -837,6 +977,7 @@ class EvidenceGapRecoveryController:
         rejected_all: list[Mapping[str, Any]] = []
         seen_queries: set[str] = set()
         seen_local_targets: set[tuple[Any, ...]] = set()
+        failed_local_requirement_ids: set[str] = set()
         total_queries = total_ops = total_physical = total_pages = total_hierarchy = 0
         total_returned = total_new = total_recovered_chars = total_deduped = 0
         operation_count_complete = physical_request_count_complete = True
@@ -850,6 +991,9 @@ class EvidenceGapRecoveryController:
             if not decision.eligible_requirement_ids:
                 stop = self._stop_for_decision(decision)
                 break
+            if set(decision.eligible_requirement_ids) <= failed_local_requirement_ids:
+                stop = "LOCAL_CONTEXT_FAILURE_RECORDED"
+                break
             round_start = time.monotonic()
             local_queries: list[str] = []
             index_queries: list[RecoveryQuery] = []
@@ -862,6 +1006,7 @@ class EvidenceGapRecoveryController:
             index_receipt: Mapping[str, Any] = {}
             terminal_failure: str | None = None
             round_execution_status = RecoveryExecutionStatus.SUCCESS
+            local_extraction_failed = False
             generated = 0
 
             local_rows = []
@@ -910,9 +1055,22 @@ class EvidenceGapRecoveryController:
                     if batch.execution_status != RecoveryExecutionStatus.SUCCESS:
                         round_execution_status = batch.execution_status
                         terminal_failure = self._technical_stop(batch)
+                        # A local PAGE_TABLE/HIERARCHY extraction failure must
+                        # remain visible, but it must not suppress independent
+                        # bounded INDEX queries for other eligible requirements.
+                        # The failed local target itself is never promoted or
+                        # retried in this branch.
+                        if batch.execution_status == RecoveryExecutionStatus.EVIDENCE_EXTRACTION_FAILED:
+                            local_extraction_failed = True
+                            failed_local_requirement_ids.update(row.requirement_id for row in local_rows)
+                            terminal_failure = None
                     elif batch.processing_outcome != ProcessingOutcome.SUCCESS:
                         round_execution_status = RecoveryExecutionStatus.EVIDENCE_EXTRACTION_FAILED
                         terminal_failure = self._technical_stop(batch)
+                        if batch.processing_outcome == ProcessingOutcome.EXTRACTION_FAILED:
+                            local_extraction_failed = True
+                            failed_local_requirement_ids.update(row.requirement_id for row in local_rows)
+                            terminal_failure = None
                     elif batch.physical_requests != 0:
                         round_execution_status = RecoveryExecutionStatus.RETRIEVAL_FAILED
                         terminal_failure = "UNEXPECTED_PHYSICAL_REQUEST"
@@ -947,6 +1105,8 @@ class EvidenceGapRecoveryController:
                     self.limits.max_total_queries - total_queries,
                     self.limits.max_retrieval_operations - total_ops, seen_queries)
                 total_deduped += deduped
+                if local_extraction_failed and not index_queries:
+                    terminal_failure = "LOCAL_EVIDENCE_EXTRACTION_FAILED_NO_INDEPENDENT_INDEX_TARGET"
                 if after_local.eligible_requirement_ids and not index_queries and not local_rows:
                     terminal_failure = "NO_NEW_BOUNDED_QUERY"
                     round_execution_status = (RecoveryExecutionStatus.BUDGET_EXHAUSTED
@@ -976,6 +1136,9 @@ class EvidenceGapRecoveryController:
                         operation_count_complete &= batch.operation_count_complete
                         physical_request_count_complete &= batch.physical_request_count_complete
                         index_receipt = _jsonable(batch.receipt)
+                        if batch.error_class or batch.error_reason:
+                            index_receipt = {**dict(index_receipt), "recovery_error": {
+                                "class": batch.error_class, "reason": batch.error_reason}}
                         total_queries += len(index_queries)
                         round_physical += batch.physical_requests
                         round_returned += len(batch.evidence)
@@ -1098,9 +1261,31 @@ class EvidenceGapRecoveryController:
             total_returned, total_new, tuple(rejected_all), sum(len(item.packet.text) for item in initial_evidence),
             total_recovered_chars, sum(len(item.packet.text) for item in current_evidence), tuple(rounds),
             final_decision, stop, execution_status)
-        encoded = json.dumps(report.as_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        receipt = report.as_dict(max_bytes=self.limits.max_report_bytes)
+        encoded = json.dumps(receipt, ensure_ascii=False, sort_keys=True,
+                             separators=(",", ":")).encode("utf-8")
         if len(encoded) > self.limits.max_report_bytes:
-            raise ContractError("Recovery report exceeds the fixed receipt bound; no truncated report emitted.")
+            raise ContractError("Bounded recovery receipt encoder violated its fixed byte limit.")
+        if receipt.get("receipt_status") == "SERIALIZATION_FAILED":
+            reason = "Recovery receipt exceeded its fixed byte bound; source coverage is invalidated and proof readiness is blocked."
+            failed_rows = tuple(replace(row,
+                assessment=EvidenceAssessment.UNASSESSED,
+                processing_outcome=ProcessingOutcome.CONTEXT_TRUNCATED,
+                support_state=SupportState.UNRESOLVED,
+                source_context_state=SourceContextState.INVALID_OR_UNAVAILABLE,
+                support_anchors=(), candidate_anchors=(), contradictory_anchors=(),
+                missing_links=tuple(dict.fromkeys((*row.missing_links, row.requirement_id))),
+                reason=reason) for row in report.final_coverage.requirements)
+            failed_coverage = replace(report.final_coverage,
+                assessment=EvidenceAssessment.UNASSESSED,
+                processing_outcome=ProcessingOutcome.CONTEXT_TRUNCATED,
+                route_for_step3=Step3Route.TECHNICAL_FAILURE,
+                requirements=failed_rows, chains=(), diagnostic_reasons=(reason,))
+            failed_decision = self._uniform_decision(failed_coverage,
+                Step3Route.TECHNICAL_FAILURE, GapOrigin.TECHNICAL_FAILURE, reason)
+            report = replace(report, final_coverage=failed_coverage,
+                final_decision=failed_decision, stop_reason="RECOVERY_REPORT_RECEIPT_BOUND_EXCEEDED",
+                execution_status=RecoveryExecutionStatus.SERIALIZATION_FAILED)
         return report
 
     @staticmethod

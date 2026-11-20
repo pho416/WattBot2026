@@ -77,7 +77,8 @@ def test_uncertain_new_attempt_cannot_authorize_another_retry(recovery):
         budget.guard_recovery(data, 'q145', Decimal('.01'))
 
 
-def test_original_native_receipt_replays_without_paid_dispatch(tmp_path):
+@pytest.mark.parametrize('integrity_bound', [False, True])
+def test_original_native_receipt_replay_requires_integrity_without_paid_dispatch(tmp_path, integrity_bound):
     limits = ModelLimit(model='deepseek/deepseek-v4.1-flash-1017', input_per_million='.038',
         output_per_million='.5', context_tokens=1048576, max_output_tokens=8192,
         max_request_bytes=512000, deadline_seconds=120)
@@ -86,7 +87,10 @@ def test_original_native_receipt_replays_without_paid_dispatch(tmp_path):
     entry = {'number': 301, 'candidate': 'native', 'question_id': 'q145', 'status': 'completed',
         'request_hash': digest(body), 'usage': {'cost': '.001'}, 'actual_cost': '.001', 'seconds': 1}
     save(tmp_path / 'request-0301.json', body)
-    save(tmp_path / 'response-0301.json', {'id': 'original-native', 'usage': entry['usage']})
+    response = {'id': 'original-native', 'usage': entry['usage']}
+    save(tmp_path / 'response-0301.json', response)
+    if integrity_bound:
+        entry['response_digest'] = digest(response)
     class FakeBudget:
         directory = tmp_path
         def _read(self):
@@ -95,6 +99,11 @@ def test_original_native_receipt_replays_without_paid_dispatch(tmp_path):
             raise AssertionError('Successful native checkpoint must never be rerun')
     native = SubmissionNativeBudget(ReplayBudgetView(FakeBudget()), 'native')
     native.begin('q145')
+    if not integrity_bound:
+        with pytest.raises(ContractError, match='REPLAY_INTEGRITY_UNAVAILABLE'):
+            native.call('kohaku_source_native', 'q145', limits, kwargs)
+        assert native.calls == []
+        return
     assert native.call('kohaku_source_native', 'q145', limits, kwargs)['id'] == 'original-native'
     assert native.calls[0]['replayed'] is True
 

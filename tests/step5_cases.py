@@ -83,7 +83,7 @@ RELATION_CASES = (
     RelationCase('unasserted_context', ('Without evidence that Benchmark X evaluates Model A.',), False, False),
     RelationCase('keyword_overlap', ('Benchmark X discusses Model A and evaluates a different model.',), False, False),
     RelationCase('contradiction', ('Benchmark X evaluates Model A.', 'Benchmark X never evaluates Model A.'), False, False),
-    RelationCase('paraphrase_pending', ('Model A underwent evaluation in Benchmark X.',), True, False),
+    RelationCase('paraphrase_pending', ('Model A underwent evaluation in Benchmark X.',), True, True),
     RelationCase('ambiguous_alias', ('Benchmark X evaluates Model A.',), None, False, ambiguous=True),
     RelationCase('missing_source', ('A different experiment is discussed.',), False, False),
     RelationCase('scoped_dataset', ('In Study Alpha, U-net uses LIDC.',), True, True,

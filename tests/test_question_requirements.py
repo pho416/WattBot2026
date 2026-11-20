@@ -7,7 +7,17 @@ import pytest
 
 from wattbot.contracts import ContractError, Question
 from wattbot.question_requirements import (
+    COMPARATORS,
+    ENTITY_ROLES,
+    IDENTITY_STATES,
+    INTERPRETATION_STATES,
+    NUMERIC_ROLES,
+    OPERATORS,
     QuestionRequirementPlanner,
+    RELATION_INTERPRETATION_STATES,
+    SCOPE_DIMENSIONS,
+    SOURCE_KINDS,
+    VALUE_TYPES,
     parse_requirement_response,
 )
 
@@ -87,6 +97,30 @@ def test_fact_and_directed_relation_requirements_are_separate_and_ordered():
     assert [d.prerequisite_id for d in contract.dependencies] == ["r_study_model", "r_model_measure"]
     assert contract.source_roles[0].requirement_ids == ("r_study_model",)
     assert not hasattr(contract.relations[0], "evidence_id")
+
+
+def test_planner_prompt_exposes_every_parser_enum_value():
+    question = Question("q", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
+    captured = {}
+
+    def completion(_system, prompt):
+        captured["prompt"] = prompt
+        return {"content": model_count_response(question, study="Benchmark X")}
+
+    contract = QuestionRequirementPlanner(completion).plan(question)
+    prompt = captured["prompt"]
+    assert contract.runtime_status == "model_response"
+    assert contract.interpretation_status == "resolved"
+    for field, values in (
+        ("role", ENTITY_ROLES), ("identity_status", IDENTITY_STATES),
+        ("value_type", VALUE_TYPES), ("interpretation", RELATION_INTERPRETATION_STATES),
+        ("operator", OPERATORS), ("comparison_operator", COMPARATORS),
+        ("dimension", SCOPE_DIMENSIONS), ("source_kind", SOURCE_KINDS),
+        ("role", NUMERIC_ROLES),
+    ):
+        assert "one of: " + "|".join(sorted(values)) in prompt, field
+    contract_guidance = json.loads(prompt)["required_output_contract"]
+    assert set(contract_guidance["interpretation_status"].split("|")) == INTERPRETATION_STATES
 
 
 def test_counterfactual_model_identity_changes_only_entity_linked_to_quantity():
@@ -197,9 +231,9 @@ def test_comparison_has_two_operand_requirements_and_a_separate_operation():
     ]
     data["numerical_requirements"] = [
         {"id": "n_a", "about_entity_id": "e_a", "measure": "parameter count", "role": "operand",
-         "requested_unit": "ratio", "input_unit_candidates": ["parameters"], "unit_dimension": "count", "required": True},
+         "requested_unit": "", "input_unit_candidates": ["parameters"], "unit_dimension": "count", "required": True},
         {"id": "n_b", "about_entity_id": "e_b", "measure": "parameter count", "role": "operand",
-         "requested_unit": "ratio", "input_unit_candidates": ["parameters"], "unit_dimension": "count", "required": True},
+         "requested_unit": "", "input_unit_candidates": ["parameters"], "unit_dimension": "count", "required": True},
         {"id": "n_ratio", "about_entity_id": None, "measure": "ratio of parameter counts", "role": "answer",
          "requested_unit": "ratio", "input_unit_candidates": [], "unit_dimension": "dimensionless", "required": True},
     ]

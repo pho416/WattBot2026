@@ -7,11 +7,10 @@ from decimal import Decimal
 import json
 import os
 from pathlib import Path
-import resource
 import socket
 import urllib.request
 
-from .api_budget import ModelLimit, SharedBudget, execution_environment
+from .api_budget import ModelLimit, SharedBudget, execution_environment, money
 from .backbone_protocol import KOHAKU_COMMIT, reference_pin
 from .common import digest, file_hash, load_metadata
 from .contracts import ContractError, Question
@@ -22,6 +21,36 @@ from .scientific_run import ProofCompletion, read
 from .storage import run_lock, save
 from .submission_budget import ReplayBudgetView, SubmissionBudget
 from .submission_csv import load_test, prediction_row, validate_rows, write_submission
+
+
+def peak_memory_mib():
+    """Return the OS process peak, respecting Linux/macOS/Windows units."""
+    try:
+        import resource
+    except ImportError:
+        import psutil
+        return psutil.Process().memory_info().peak_wset / (1024 * 1024)
+    import sys
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024 if sys.platform == 'darwin' else 1024)
+
+
+def close_native_store(pipeline):
+    """Release native DB handles before removing a temporary working index."""
+    import gc
+    store = getattr(pipeline, 'store', None)
+    if store is None:
+        return
+    executor = getattr(store, '_executor', None)
+    if executor is not None:
+        executor.shutdown(wait=True)
+    for name in ('_kv', '_vectors', '_para_full_vectors', '_image_vectors', '_bm25'):
+        table = getattr(store, name, None)
+        if table is not None and hasattr(table, 'close'):
+            table.close()
+        if hasattr(store, name):
+            setattr(store, name, None)
+    table = None
+    gc.collect()
 
 
 class SubmissionNativeBudget(NativeBudget):
@@ -52,10 +81,13 @@ class SubmissionProofCompletion(ProofCompletion):
 
 
 class SubmissionKohakuWattBot(KohakuWattBot):
-    async def refine_native(self, question, native, *, complete=None):
+    async def refine_native(self, question, native, *, complete=None, max_attempts=2, call_offset=0,
+                            extra_evidence=()):
         if complete is None:
-            complete = SubmissionProofCompletion(self.budget, self.limits, self.scientific_tag, question.id)
-        return await super().refine_native(question, native, complete=complete)
+            complete = SubmissionProofCompletion(self.budget, self.limits, self.scientific_tag, question.id,
+                max_calls=getattr(self, 'scientific_call_limit', 2), call_offset=call_offset)
+        return await super().refine_native(question, native, complete=complete,
+            max_attempts=max_attempts, call_offset=call_offset, extra_evidence=extra_evidence)
 
 
 def save_once(path, data):
@@ -236,7 +268,7 @@ async def preflight(root, output):
     if not packets or any(packet.doc_id not in protocol['pdf_hashes'] for packet in packets):
         raise ContractError('Fresh-process native retrieval/source mapping failed')
     save(output / 'native_preflight.json', {'passed': True, 'trace': trace, 'paid_calls': 0,
-        'fresh_process': True, 'gpu_used': False, 'peak_memory_mib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024})
+        'fresh_process': True, 'gpu_used': False, 'peak_memory_mib': peak_memory_mib()})
     gate = {'policy': 'verified-production-submission', 'preflight_passed': True,
         'protocol_sha256': file_hash(output / 'protocol.json'),
         'allocation_authorization_sha256': file_hash(allocation_path),
@@ -328,7 +360,7 @@ async def run(root, output, smoke_only=False):
                     smoke_receipt = {'operationally_valid': True,
                         'question_ids': protocol['question_ids'][:number], 'predictions': {identifier: hashes[identifier]
                             for identifier in protocol['question_ids'][:number]}, 'budget': budget.receipt(),
-                        'peak_memory_mib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
+                        'peak_memory_mib': peak_memory_mib(),
                         'hidden_test_correctness_measured': False}
                     if not (output / 'smoke_results.json').exists():
                         save(output / 'smoke_results.json', smoke_receipt)
@@ -388,23 +420,94 @@ def canonical_output(root, output):
     return output
 
 
+def _valid_semantic_runtime(settings, base_limits):
+    if not isinstance(settings, dict) or set(settings) != {'planner', 'assessor'}:
+        return False
+    bounds = {'planner': (1, 32000, 50000, 2048), 'assessor': (2, 96000, 128000, 1024)}
+    for name, (calls, prompt_bytes, request_bytes, output_tokens) in bounds.items():
+        row = settings.get(name)
+        if not isinstance(row, dict) or set(row) != {'max_calls', 'max_prompt_bytes', 'limits'}:
+            return False
+        limit = row.get('limits')
+        if (row['max_calls'] != calls or row['max_prompt_bytes'] != prompt_bytes or
+                not isinstance(limit, dict) or set(limit) != {'max_request_bytes', 'max_output_tokens'} or
+                limit.get('max_request_bytes') != request_bytes or
+                limit.get('max_output_tokens') != output_tokens):
+            return False
+    return True
+
+
 def canonical_profile(root, name):
-    if name not in {'baseline', 'control', 'candidate', 'semantic_step4'}:
+    if name not in {'baseline', 'control', 'candidate', 'semantic_step4', 'semantic_candidate',
+                    'proof_only', 'proof_only_no_categorical_rewrite',
+                    'proof_only_no_rewrite_no_scope_fallback', 'native_first_proof_on_abstention',
+                    'native_evidence_v1', 'native_evidence_prompt_v1'}:
         raise ContractError('Unknown frozen inference profile')
     path = Path(root) / 'configs/inference' / (name + '.json')
     config = read(path)
-    original = read(Path(root) / 'outputs/submission/trial_01/protocol.json')
+    root = Path(root).resolve()
+    original = read(root / 'outputs/submission/trial_01/protocol.json')
+    # Historical Linux receipts may retain their original mount-qualified
+    # paths. Resolve only artifacts inside this exact workspace and verify the
+    # frozen policy hash before using them; never rewrite the historical file.
+    original['reference'] = str(_resolve_frozen_workspace_path(root, original['reference']))
+    original['index'] = str(_resolve_frozen_workspace_path(root, original['index']))
+    original['policy'] = str(_resolve_frozen_workspace_path(
+        root, original['policy'], expected_sha256=original.get('policy_sha256')))
+    candidate_features = name in {'candidate', 'semantic_candidate'}
     expected = dict(controlled_experiment=name != 'baseline', source_span_selection=True,
         evidence_complete_selection=False, question_page_recovery=name != 'baseline',
         operand_query_fallback=name != 'baseline', scope_operand_selection=False,
-        source_operand_verification=name == 'candidate', table_geometry_adapter=name == 'candidate')
+        source_operand_verification=candidate_features, table_geometry_adapter=candidate_features)
+    semantic = name == 'semantic_candidate'
+    optional_semantic_recovery = config.get('optional_semantic_recovery_enabled', False)
+    proof_on_abstention = config.get('native_first_proof_on_abstention_enabled', False)
+    native_evidence_context_version = config.get('native_evidence_context_version', 'baseline')
+    native_question_prompt_version = config.get('native_question_prompt_version', 'baseline')
+    native_evidence_profiles = {'native_evidence_v1', 'native_evidence_prompt_v1'}
+    semantic_candidate_serializer = config.get('semantic_candidate_serializer', optional_semantic_recovery)
+    answer_serialization_mode = config.get('answer_serialization_mode', 'profile_default')
+    preserve_categorical_scope_fallback = config.get('preserve_categorical_scope_fallback', True)
+    reject_native_fallback = config.get('reject_native_fallback', config['features']['source_operand_verification'])
+    requirement_query_expansion = config.get('step1_native_query_expansion_enabled', False)
+    semantic_enabled = any(config.get(flag) is True for flag in (
+        'question_requirement_planning', 'semantic_evidence_chains_enabled',
+        'evidence_gap_recovery_enabled', 'semantic_proof_integration_enabled'))
     if (config['features'] != expected or any(type(v) is not bool for v in config['features'].values()) or
             type(config.get('evidence_ordering')) is not bool or
             (config['evidence_ordering'] and (name == 'baseline' or not config['features']['controlled_experiment'])) or
             type(config.get('question_requirement_planning')) is not bool or
+            type(semantic_candidate_serializer) is not bool or
+            not isinstance(answer_serialization_mode, str) or
+            answer_serialization_mode not in {'profile_default', 'proof_answer_value'} or
+            type(preserve_categorical_scope_fallback) is not bool or
+            type(reject_native_fallback) is not bool or
             (config['question_requirement_planning'] and (name == 'baseline' or not config['features']['controlled_experiment'])) or
             type(config.get('semantic_evidence_chains_enabled')) is not bool or
             (config['semantic_evidence_chains_enabled'] and (name == 'baseline' or not config['features']['controlled_experiment'])) or
+            type(requirement_query_expansion) is not bool or
+            (requirement_query_expansion and (not semantic or not config['features']['controlled_experiment'] or
+                not config.get('question_requirement_planning'))) or
+            type(optional_semantic_recovery) is not bool or type(proof_on_abstention) is not bool or
+            (proof_on_abstention and (name not in {'native_first_proof_on_abstention', *native_evidence_profiles} or semantic_enabled or
+                optional_semantic_recovery or config.get('reject_native_fallback') is not True or
+                config['features']['source_operand_verification'] or config.get('preserve_categorical_scope_fallback') is not False)) or
+            native_evidence_context_version not in {'baseline', 'source_locators_v1'} or
+            native_question_prompt_version not in {'baseline', 'answer_slot_alignment_v1'} or
+            (name == 'native_evidence_v1' and (native_evidence_context_version != 'source_locators_v1' or
+                native_question_prompt_version != 'baseline' or not proof_on_abstention)) or
+            (name == 'native_evidence_prompt_v1' and (native_evidence_context_version != 'source_locators_v1' or
+                native_question_prompt_version != 'answer_slot_alignment_v1' or not proof_on_abstention)) or
+            (name not in native_evidence_profiles and (native_evidence_context_version != 'baseline' or
+                native_question_prompt_version != 'baseline')) or
+            (optional_semantic_recovery and (not semantic or
+                config.get('semantic_architecture_version') != 'baseline_first_optional_recovery_v2' or
+                requirement_query_expansion or config.get('semantic_proof_integration_enabled') is not False or
+                not config.get('question_requirement_planning') or
+                not config.get('semantic_evidence_chains_enabled') or
+                not config.get('evidence_gap_recovery_enabled'))) or
+            (semantic and not optional_semantic_recovery) or
+            (not semantic and optional_semantic_recovery) or
             type(config.get('evidence_gap_recovery_enabled')) is not bool or
             (config['evidence_gap_recovery_enabled'] and (name == 'baseline' or
                 not config['features']['controlled_experiment'] or
@@ -415,6 +518,11 @@ def canonical_profile(root, name):
                 name == 'baseline' or not config['features']['controlled_experiment'] or
                 not config['question_requirement_planning'] or
                 not config['semantic_evidence_chains_enabled'])) or
+            (semantic and not all(config.get(flag) is True for flag in (
+                'question_requirement_planning', 'semantic_evidence_chains_enabled',
+                'evidence_gap_recovery_enabled'))) or
+            (semantic_enabled and not _valid_semantic_runtime(config.get('semantic_runtime'), config['limits'])) or
+            (not semantic_enabled and 'semantic_runtime' in config) or
             config.get('schema') != 1 or config.get('profile') != name or
             config.get('primary_backbone') != 'kohaku_source_native' or
             config.get('answer_head') != 'source_bound_scientific' or
@@ -424,8 +532,45 @@ def canonical_profile(root, name):
             config.get('native_attempts') != 2 or config.get('proof_attempts') != 2 or
             config.get('smoke_ids') != ['q222', 'q243', 'q133']):
         raise ContractError('Frozen profile/model/feature/request contract changed')
+    if name == 'proof_only' and (config['features']['source_operand_verification'] or
+            not reject_native_fallback or not semantic_candidate_serializer or
+            optional_semantic_recovery or semantic_enabled):
+        raise ContractError('Proof-only profile must keep proof rejection, use the replay serializer, and disable semantic recovery')
+    if name == 'proof_only_no_categorical_rewrite' and (
+            config['features']['source_operand_verification'] or not reject_native_fallback or
+            semantic_candidate_serializer or optional_semantic_recovery or semantic_enabled or
+            answer_serialization_mode != 'proof_answer_value'):
+        raise ContractError('No-rewrite proof profile must preserve proof answers and reject failed proofs')
+    if name == 'proof_only_no_rewrite_no_scope_fallback' and (
+            config['features']['source_operand_verification'] or not reject_native_fallback or
+            semantic_candidate_serializer or optional_semantic_recovery or semantic_enabled or
+            answer_serialization_mode != 'proof_answer_value' or preserve_categorical_scope_fallback):
+        raise ContractError('Combined proof-only experiment must preserve accepted proofs and reject proofless native answers')
+    if answer_serialization_mode == 'proof_answer_value' and name not in {
+            'proof_only_no_categorical_rewrite', 'proof_only_no_rewrite_no_scope_fallback',
+            'native_first_proof_on_abstention', *native_evidence_profiles}:
+        raise ContractError('Proof answer-value serialization is restricted to its isolated profile')
     ModelLimit(**config['limits']).validate()
     return path, config, original
+
+
+def _resolve_frozen_workspace_path(root, value, *, expected_sha256=None):
+    root = Path(root).resolve()
+    raw = str(value).replace('\\', '/')
+    path = Path(value)
+    if path.exists() and path.resolve().is_relative_to(root):
+        local = path.resolve()
+    else:
+        marker = '/' + root.name + '/'
+        if marker not in raw:
+            raise ContractError('Frozen artifact path is outside the current workspace')
+        relative = raw.rsplit(marker, 1)[1]
+        local = (root / Path(*relative.split('/'))).resolve()
+        if not local.is_relative_to(root) or not local.exists():
+            raise ContractError('Frozen artifact is unavailable in the current workspace')
+    if expected_sha256 and file_hash(local) != expected_sha256:
+        raise ContractError('Rebased frozen artifact hash mismatch')
+    return local
 
 
 def canonical_forecast(config, count):
@@ -435,28 +580,80 @@ def canonical_forecast(config, count):
     input_cost = Decimal(limits['max_request_bytes'] + 8192) * Decimal(limits['input_per_million']) / 1000000
     native = input_cost + Decimal(config['native_max_output_tokens']) * Decimal(limits['output_per_million']) / 1000000
     proof = input_cost + Decimal(limits['max_output_tokens']) * Decimal(limits['output_per_million']) / 1000000
-    bound = Decimal(count) * (2 * native + 2 * proof)
+    planner = assessor = Decimal(0)
+    planner_calls = assessor_calls = 0
+    if config.get('question_requirement_planning'):
+        spec = config['semantic_runtime']['planner']
+        planner_calls = spec['max_calls']
+        planner = (Decimal(spec['limits']['max_request_bytes'] + 8192) * Decimal(limits['input_per_million']) +
+                   Decimal(spec['limits']['max_output_tokens']) * Decimal(limits['output_per_million'])) / 1000000
+    if config.get('semantic_evidence_chains_enabled'):
+        spec = config['semantic_runtime']['assessor']
+        assessor_calls = spec['max_calls']
+        assessor = (Decimal(spec['limits']['max_request_bytes'] + 8192) * Decimal(limits['input_per_million']) +
+                    Decimal(spec['limits']['max_output_tokens']) * Decimal(limits['output_per_million'])) / 1000000
+    optional_retry_calls = 1 if config.get('optional_semantic_recovery_enabled', False) else 0
+    proof_attempts = 2 + optional_retry_calls
+    bound = Decimal(count) * (2 * native + proof_attempts * proof + planner_calls * planner + assessor_calls * assessor)
     cap = bound.quantize(Decimal('.01'), rounding=ROUND_CEILING)
-    return {'questions': count, 'native_requests_maximum': 2 * count, 'proof_requests_maximum': 2 * count,
-        'maximum_physical_requests': 4 * count, 'native_request_cost_bound': str(native),
-        'proof_request_cost_bound': str(proof), 'strict_cost_upper_bound': str(bound),
+    per_question_calls = 2 + proof_attempts + planner_calls + assessor_calls
+    return {'questions': count, 'native_requests_maximum': 2 * count, 'proof_requests_maximum': proof_attempts * count,
+        'enhanced_answer_retry_requests_maximum': optional_retry_calls * count,
+        'semantic_planner_requests_maximum': planner_calls * count,
+        'semantic_assessor_requests_maximum': assessor_calls * count,
+        'maximum_physical_requests': per_question_calls * count,
+        'maximum_physical_calls_per_question': per_question_calls,
+        'native_request_cost_bound': str(native), 'proof_request_cost_bound': str(proof),
+        'semantic_planner_request_cost_bound': str(planner),
+        'semantic_assessor_request_cost_bound': str(assessor), 'strict_cost_upper_bound': str(bound),
         'required_working_cap': str(cap), 'reserve': '0.05', 'required_total_allocation': str(cap + Decimal('.05')),
-        'retry_policy': 'At most two native and two proof physical attempts per question; no automatic transport/unknown-charge retry.',
+        'retry_policy': 'At most two native attempts, two baseline proof attempts, one enhanced proof attempt when optional recovery is enabled, one semantic planner, and two semantic assessor physical attempts per question when enabled; no automatic transport/unknown-charge retry.',
         'cache_discounts_assumed': False, 'guaranteed_completion': False,
         'note': 'Successful full completion is not guaranteed: unknown charges, unresolved source contracts or oversized requests halt/reject. Hard limits cannot be exceeded.'}
 
 
 def canonical_inputs(root, cohort, config):
-    fields, originals = load_test(root)
     if cohort == 'full':
-        return fields, originals
-    if cohort != 'smoke':
-        raise ContractError('Only full317 or fixed exposed-development smoke is supported')
+        return load_test(root)
+    if cohort == 'smoke':
+        ids = config['smoke_ids']
+    elif isinstance(cohort, str) and cohort.startswith('development-manifest:'):
+        manifest_dir = _development_manifest_directory(root, cohort)
+        from .benchmark import load_inputs
+        questions = load_inputs(root, manifest_dir)
+        if not 20 <= len(questions) <= 30:
+            raise ContractError('Development pilot manifest must contain 20 to 30 questions')
+        fields, _ = load_test(root)
+        return fields, [dict.fromkeys(fields, '') | question.__dict__ for question in questions]
+    elif cohort.startswith('development-singleton:'):
+        identifier = cohort.partition(':')[2]
+        if not identifier or ':' in identifier or identifier.strip() != identifier:
+            raise ContractError('Invalid exposed-development singleton cohort')
+        ids = [identifier]
+    else:
+        raise ContractError('Only full317, fixed smoke, or exposed-development singleton is supported')
+    fields, _ = load_test(root)
     from .benchmark import selected_inputs
-    questions = selected_inputs(root, config['smoke_ids'])
+    questions = selected_inputs(root, ids)
     # Use official submission schema with supplied development question-only
     # fields. Never put development labels in the inference protocol.
     return fields, [dict.fromkeys(fields, '') | question for question in questions]
+
+
+def _development_manifest_directory(root, cohort):
+    prefix = 'development-manifest:'
+    relative = cohort[len(prefix):]
+    if (not relative or Path(relative).is_absolute() or ':' in relative or
+            any(part in {'', '.', '..'} for part in relative.replace('\\', '/').split('/'))):
+        raise ContractError('Invalid development pilot manifest path')
+    root = Path(root).resolve()
+    base = (root / 'outputs/research').resolve()
+    manifest_dir = (root / relative).resolve()
+    if not manifest_dir.is_relative_to(base):
+        raise ContractError('Development pilot manifest must be under outputs/research')
+    if not all((manifest_dir / name).is_file() for name in ('selection.json', 'input_receipt.json', 'inputs.json')):
+        raise ContractError('Complete frozen development pilot manifest required')
+    return manifest_dir
 
 
 def canonical_prepare(root, output, profile='candidate', cohort='full'):
@@ -476,13 +673,31 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
     base_policy = read(Path(historical['policy']))
     if file_hash(Path(historical['policy'])) != historical['policy_sha256']:
         raise ContractError('Historical production policy changed')
+    if base_policy.get('evaluation_path'):
+        base_policy['evaluation_path'] = str(_resolve_frozen_workspace_path(
+            root, base_policy['evaluation_path'], expected_sha256=base_policy.get('evaluation_sha256')))
     policy = dict(base_policy, **config['features'])
+    if 'reject_native_fallback' in config:
+        policy['reject_native_fallback'] = config['reject_native_fallback']
+    if 'semantic_candidate_serializer' in config:
+        policy['semantic_candidate_serializer'] = config['semantic_candidate_serializer']
+    if 'preserve_categorical_scope_fallback' in config:
+        policy['preserve_categorical_scope_fallback'] = config['preserve_categorical_scope_fallback']
+    if 'answer_serialization_mode' in config:
+        policy['answer_serialization_mode'] = config['answer_serialization_mode']
+    policy['native_first_proof_on_abstention_enabled'] = config.get('native_first_proof_on_abstention_enabled', False)
+    policy['native_evidence_context_version'] = config.get('native_evidence_context_version', 'baseline')
+    policy['native_question_prompt_version'] = config.get('native_question_prompt_version', 'baseline')
     policy['evidence_ordering'] = config['evidence_ordering']
     policy['question_requirement_planning'] = config['question_requirement_planning']
+    if config.get('step1_native_query_expansion_enabled', False) or config.get('optional_semantic_recovery_enabled', False):
+        policy['step1_native_query_expansion_enabled'] = config.get('step1_native_query_expansion_enabled', False)
     policy['semantic_evidence_chains_enabled'] = config['semantic_evidence_chains_enabled']
     policy['evidence_gap_recovery_enabled'] = config['evidence_gap_recovery_enabled']
-    if config.get('semantic_proof_integration_enabled', False):
-        policy['semantic_proof_integration_enabled'] = True
+    policy['optional_semantic_recovery_enabled'] = config.get('optional_semantic_recovery_enabled', False)
+    if config.get('optional_semantic_recovery_enabled', False):
+        policy['semantic_architecture_version'] = config['semantic_architecture_version']
+    policy['semantic_proof_integration_enabled'] = config.get('semantic_proof_integration_enabled', False)
     # Pin current shared code without rewriting any historical selection receipt.
     policy['source_hashes'] = {str(p): file_hash(p) for p in (root / 'wattbot').glob('*.py')}
     policy['profile_origin'] = str(path)
@@ -490,6 +705,10 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
     inputs = [{k: row[k] for k in ('id', 'question', 'answer_unit')} for row in originals]
     save(output / 'inputs.json', inputs)
     hashes = dict(policy['source_hashes'])
+    cohort_paths = []
+    if isinstance(cohort, str) and cohort.startswith('development-manifest:'):
+        pilot_dir = _development_manifest_directory(root, cohort)
+        cohort_paths.extend(pilot_dir / name for name in ('selection.json', 'input_receipt.json', 'inputs.json'))
     for p in [path, output / 'policy.json', output / 'inputs.json', root / 'Score.py',
               root / 'data/raw/test_Q.csv', root / 'data/raw/metadata.csv',
               root / 'data/splits/retrieval_seed2026.json', root / 'outputs/research/LOCKED_DEV_EVAL_MANIFEST.json',
@@ -499,7 +718,8 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
               root / 'outputs/research/round2e2_paid_pilot/prediction_freeze.json',
               root / 'outputs/research/round2e2_paid_pilot/policy_CANDIDATE.json',
               root / 'outputs/research/round2e2_paid_pilot/policy_CONTROL.json',
-              root / 'outputs/research/linux_migration_20261115/windows_single_writer_confirmation.json']:
+              root / 'outputs/research/linux_migration_20261115/windows_single_writer_confirmation.json',
+              *cohort_paths]:
         hashes[str(p)] = file_hash(p)
     reference = Path(historical['reference'])
     reference_pin(reference, KOHAKU_COMMIT)
@@ -516,7 +736,7 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
     paid = read(root / 'outputs/research/round2e2_paid_pilot/policy_CANDIDATE.json')
     control = read(root / 'outputs/research/round2e2_paid_pilot/policy_CONTROL.json')
     if profile != 'baseline':
-        comparison = paid if profile == 'candidate' else control
+        comparison = paid if profile in {'candidate', 'semantic_candidate'} else control
         if any(config['features'][f] != comparison.get(f, False) for f in config['features']):
             raise ContractError('Feature dependencies differ from the actual paid pilot')
     compatibility = digest({'shared_sources': policy['source_hashes'], 'profile_sha256': file_hash(path),
@@ -533,13 +753,45 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
         'forecast': canonical_forecast(config, len(originals)), 'historical_runner': 'wattbot.submission_run',
         'completed_original_entrypoint': 'wattbot.openrouter_resume',
         'native_parameters': historical['native_parameters'], 'upstream_commit': KOHAKU_COMMIT,
-        'hidden_labels_accessed': False, 'maximum_physical_calls_per_question': 4,
+        'hidden_labels_accessed': False,
         'submission_output': str(output / 'submission.csv')}
+    if 'reject_native_fallback' in config:
+        protocol['reject_native_fallback'] = config['reject_native_fallback']
+    if 'semantic_candidate_serializer' in config:
+        protocol['semantic_candidate_serializer'] = config['semantic_candidate_serializer']
+    if 'preserve_categorical_scope_fallback' in config:
+        protocol['preserve_categorical_scope_fallback'] = config['preserve_categorical_scope_fallback']
+    if 'answer_serialization_mode' in config:
+        protocol['answer_serialization_mode'] = config['answer_serialization_mode']
+    protocol['native_evidence_context_version'] = config.get('native_evidence_context_version', 'baseline')
+    protocol['native_question_prompt_version'] = config.get('native_question_prompt_version', 'baseline')
+    if config.get('optional_semantic_recovery_enabled', False):
+        protocol['semantic_architecture_version'] = config['semantic_architecture_version']
+        protocol['optional_semantic_recovery_enabled'] = True
+    semantic_enabled = any(config.get(flag) is True for flag in (
+        'question_requirement_planning', 'semantic_evidence_chains_enabled',
+        'evidence_gap_recovery_enabled', 'semantic_proof_integration_enabled'))
+    if semantic_enabled:
+        protocol['semantic_planner_tag'] = 'canonical_' + run_id + '_semantic_planner'
+        protocol['semantic_assessor_tag'] = 'canonical_' + run_id + '_semantic_assessor'
+        protocol['semantic_runtime'] = {}
+        for stage in ('planner', 'assessor'):
+            spec = config['semantic_runtime'][stage]
+            protocol['semantic_runtime'][stage] = dict(spec, limits=dict(config['limits'], **spec['limits']))
+    protocol['permitted_candidates'] = [protocol['native_tag'], protocol['scientific_tag']]
+    protocol['candidate_call_limits'] = {protocol['native_tag']: 2,
+        protocol['scientific_tag']: 2 + (1 if config.get('optional_semantic_recovery_enabled', False) else 0)}
+    if semantic_enabled:
+        protocol['permitted_candidates'].extend([protocol['semantic_planner_tag'], protocol['semantic_assessor_tag']])
+        protocol['candidate_call_limits'][protocol['semantic_planner_tag']] = 1
+        protocol['candidate_call_limits'][protocol['semantic_assessor_tag']] = 2
+    protocol['maximum_physical_calls_per_question'] = protocol['forecast']['maximum_physical_calls_per_question']
     save(output / 'protocol.json', protocol)
     auth = {'schema': 1, 'authorized': False, 'confirmation_source': 'DRAFT_NOT_AUTHORIZED',
         'confirmation': '', 'workspace': str(root), 'output': str(output), 'protocol_sha256': file_hash(output / 'protocol.json'),
         'question_ids': protocol['question_ids'], 'limits': protocol['limits'], 'provider': 'Wafer',
-        'permitted_candidates': [protocol['native_tag'], protocol['scientific_tag']],
+        'permitted_candidates': protocol['permitted_candidates'],
+        'candidate_call_limits': protocol['candidate_call_limits'],
         'maximum_physical_requests': protocol['forecast']['maximum_physical_requests'],
         'working_cap': protocol['forecast']['required_working_cap'],
         'hard_cap': protocol['forecast']['required_total_allocation'], 'reserve': '0.05',
@@ -566,6 +818,46 @@ def canonical_load(root, output):
     _, config, _ = canonical_profile(root, protocol['profile'])
     if protocol['limits'] != config['limits'] or protocol['native_max_output_tokens'] != 4096:
         raise ContractError('Frozen model/context/output limits changed')
+    expected_reject_native_fallback = config.get('reject_native_fallback',
+        config['features']['source_operand_verification'])
+    if protocol.get('reject_native_fallback', expected_reject_native_fallback) is not expected_reject_native_fallback:
+        raise ContractError('Frozen source-proof rejection policy changed')
+    expected_semantic_serializer = config.get('semantic_candidate_serializer',
+        config.get('optional_semantic_recovery_enabled', False))
+    if protocol.get('semantic_candidate_serializer', expected_semantic_serializer) is not expected_semantic_serializer:
+        raise ContractError('Frozen answer serialization policy changed')
+    expected_answer_serialization_mode = config.get('answer_serialization_mode', 'profile_default')
+    if protocol.get('answer_serialization_mode', 'profile_default') != expected_answer_serialization_mode:
+        raise ContractError('Frozen proof answer serialization mode changed')
+    expected_scope_fallback = config.get('preserve_categorical_scope_fallback', True)
+    if protocol.get('preserve_categorical_scope_fallback', expected_scope_fallback) is not expected_scope_fallback:
+        raise ContractError('Frozen categorical-scope fallback configuration changed')
+    if (protocol.get('native_evidence_context_version', 'baseline') !=
+            config.get('native_evidence_context_version', 'baseline') or
+            protocol.get('native_question_prompt_version', 'baseline') !=
+            config.get('native_question_prompt_version', 'baseline')):
+        raise ContractError('Frozen native evidence/prompt variant changed')
+    expected_candidates = [protocol['native_tag'], protocol['scientific_tag']]
+    optional_retry = config.get('optional_semantic_recovery_enabled', False)
+    if (protocol.get('optional_semantic_recovery_enabled', False) != optional_retry or
+            (optional_retry and protocol.get('semantic_architecture_version') != config['semantic_architecture_version'])):
+        raise ContractError('Frozen semantic architecture identity changed')
+    expected_call_limits = {protocol['native_tag']: 2,
+        protocol['scientific_tag']: 2 + (1 if optional_retry else 0)}
+    if protocol.get('semantic_runtime'):
+        expected_candidates.extend([protocol.get('semantic_planner_tag'), protocol.get('semantic_assessor_tag')])
+        expected_call_limits[protocol.get('semantic_planner_tag')] = 1
+        expected_call_limits[protocol.get('semantic_assessor_tag')] = 2
+        expected_runtime = {stage: dict(config['semantic_runtime'][stage],
+            limits=dict(config['limits'], **config['semantic_runtime'][stage]['limits']))
+            for stage in ('planner', 'assessor')}
+        if protocol.get('semantic_runtime') != expected_runtime:
+            raise ContractError('Frozen semantic runtime limits changed')
+    if (protocol.get('permitted_candidates', expected_candidates) != expected_candidates or
+            protocol.get('candidate_call_limits', expected_call_limits) != expected_call_limits or
+            protocol.get('maximum_physical_calls_per_question', protocol['forecast'].get('maximum_physical_calls_per_question')) !=
+                protocol['forecast'].get('maximum_physical_calls_per_question')):
+        raise ContractError('Frozen candidate tags or stage request bounds changed')
     fields, originals = canonical_inputs(root, protocol['cohort'], config)
     if (fields != protocol['header'] or [r['id'] for r in originals] != protocol['question_ids'] or
             read(output / 'inputs.json') != [{k: r[k] for k in ('id', 'question', 'answer_unit')} for r in originals]):
@@ -573,6 +865,69 @@ def canonical_load(root, output):
     if protocol['forecast'] != canonical_forecast(config, len(originals)):
         raise ContractError('Frozen request/cost forecast changed')
     return protocol
+
+
+def canonical_authorize_bounded(root, output, authorization, maximum_actual_spend, confirmation,
+                                ownership_confirmation):
+    """Create a protocol-bound, lower-dollar authorization for a small dev run.
+
+    The protocol's request ceilings and request-size reservations are untouched.
+    SharedBudget atomically reserves each physical request and stops before the
+    next dispatch when the cumulative working allocation cannot cover it.
+    """
+    root = Path(root).resolve()
+    output = canonical_output(root, output)
+    protocol = canonical_load(root, output)
+    authorization = Path(authorization).resolve()
+    if authorization != output / 'authorization.json':
+        raise ContractError('Bounded authorization must be the run-local authorization.json')
+    if protocol.get('profile') != 'semantic_candidate' or not str(protocol.get('cohort', '')).startswith('development-manifest:'):
+        raise ContractError('Bounded incremental authorization requires a semantic development manifest')
+    if not 1 <= len(protocol.get('question_ids', [])) <= 20:
+        raise ContractError('Bounded incremental authorization is limited to 1–20 questions')
+    cap = money(maximum_actual_spend)
+    reserve = money('0.05')
+    working = cap - reserve
+    if cap != cap.quantize(Decimal('0.01')) or cap > money('0.60') or working <= 0:
+        raise ContractError('Pilot maximum actual spend must be positive and no greater than USD 0.60')
+    if (working > money(protocol['forecast']['required_working_cap']) or
+            cap > money(protocol['forecast']['required_total_allocation'])):
+        raise ContractError('Bounded allocation exceeds the frozen protocol forecast')
+    if not isinstance(confirmation, str) or len(confirmation.strip()) < 20:
+        raise ContractError('Explicit user spending confirmation required')
+    if not isinstance(ownership_confirmation, str) or len(ownership_confirmation.strip()) < 10:
+        raise ContractError('Explicit single-writer confirmation required')
+    template_path = output / 'authorization.template.json'
+    template = read(template_path)
+    protocol_sha = file_hash(output / 'protocol.json')
+    if (template.get('authorized') is not False or
+            template.get('protocol_sha256') != protocol_sha or
+            template.get('workspace') != str(root) or template.get('output') != str(output) or
+            template.get('question_ids') != protocol['question_ids'] or
+            template.get('maximum_physical_requests') != protocol['forecast']['maximum_physical_requests']):
+        raise ContractError('Draft authorization does not match the frozen protocol')
+    offline = read(output / 'offline_validation.json')
+    if offline.get('passed') is not True or offline.get('protocol_sha256') != protocol_sha:
+        raise ContractError('Successful canonical no-dispatch validation required')
+    auth = dict(template)
+    ownership_path = output / 'ownership_receipt.json'
+    ownership = {'schema': 1, 'workspace': str(root), 'hostname': socket.gethostname(),
+        'windows_workers_stopped': True, 'windows_workers_will_not_resume_concurrently': True,
+        'confirmation_source': 'explicit_user_confirmation',
+        'confirmation': ownership_confirmation.strip(),
+        'recorded_at': datetime.now(timezone.utc).isoformat(),
+        'windows_processes_independently_inspected': False}
+    save_once(ownership_path, ownership)
+    auth.update(authorized=True, confirmation_source='explicit_user_confirmation',
+        confirmation=confirmation.strip(), budget_mode='bounded_incremental',
+        maximum_actual_spend_usd=format(cap, '.2f'),
+        working_cap=format(working, '.2f'), hard_cap=format(cap, '.2f'), reserve='0.05',
+        ownership_receipt=str(ownership_path), ownership_receipt_sha256=file_hash(ownership_path))
+    save_once(authorization, auth)
+    return {'authorization': str(authorization), 'authorization_sha256': file_hash(authorization),
+        'protocol_sha256': protocol_sha, 'maximum_actual_spend_usd': auth['maximum_actual_spend_usd'],
+        'working_cap': auth['working_cap'], 'hard_cap': auth['hard_cap'], 'reserve': auth['reserve'],
+        'maximum_physical_requests': auth['maximum_physical_requests'], 'paid_calls': 0}
 
 
 def canonical_checkpoint(output, protocol, identifier):
@@ -734,16 +1089,40 @@ async def canonical_dry_run(root, output, *, native_retrieval=True):
             try:
                 module, native = pipeline(root, Path(protocol['reference']), copied, OfflineBudget(),
                     replace(limits, max_output_tokens=4096), 'offline_dry_run')
-                # Local query embedding/search only, using the existing recovery
-                # primitive with a deterministic question-only query and no planner.
-                packets, trace = await recover_native(native, Question('offline_dry_run',
-                    'Reported training energy and carbon emissions', 'is_blank'), Corpus.load(root),
-                    ['training energy carbon emissions'])
-                if not packets:
-                    raise ContractError('Real frozen-index offline retrieval produced no evidence')
-                retrieval = {'executed': True, 'packets': len(packets), 'trace': trace,
+                # Local query embedding/search for every frozen cohort member,
+                # using the existing recovery primitive with question-only
+                # queries and no planner or provider dispatch.
+                question_retrievals = []
+                cohort_rows = read(output / 'inputs.json')
+                corpus = Corpus.load(root)
+                for row in cohort_rows:
+                    question = Question.from_dict({key: row[key] for key in ('id', 'question', 'answer_unit')})
+                    question_packets, question_trace = await recover_native(
+                        native, question, corpus, [question.question])
+                    if not question_packets:
+                        raise ContractError('Frozen-index retrieval returned no packets for ' + question.id)
+                    question_retrievals.append({
+                        'question_id': question.id,
+                        'packet_count': len(question_packets),
+                        'packet_ids': [packet.id for packet in question_packets],
+                        'trace_queries': question_trace.get('queries', []),
+                        'trace_query_count': len(question_trace.get('queries', [])),
+                        'trace_evidence_ids': question_trace.get('evidence_ids', []),
+                    })
+                combined_trace = {
+                    'queries': [query for item in question_retrievals for query in item.get('trace_queries', [])],
+                    'evidence_ids': [evidence_id for item in question_retrievals
+                                     for evidence_id in item['trace_evidence_ids']],
+                    'index_rebuilt': False,
+                }
+                retrieval = {'executed': True,
+                             'packets': sum(row['packet_count'] for row in question_retrievals),
+                             'trace': combined_trace,
+                             'cohort_question_retrievals': question_retrievals,
+                             'index_rebuilt': False,
                              'working_index': 'temporary authenticated copy', 'paid_calls': 0}
             finally:
+                close_native_store(locals().get('native'))
                 if previous is None:
                     os.environ.pop('OPENROUTER_API_KEY', None)
                 else:
@@ -755,6 +1134,31 @@ async def canonical_dry_run(root, output, *, native_retrieval=True):
         'full_forecast': protocol['forecast'], 'actual_end_to_end_model_inference': False}
     save(output / 'offline_validation.json', result)
     return result
+
+
+def _historical_outstanding_liability(data):
+    """Return unpaid exposure while retaining reserved/failed rows as holds."""
+    entries = data.get('entries')
+    legacy = data.get('legacy', [])
+    if data.get('schema') != 1 or not isinstance(entries, list) or not isinstance(legacy, list):
+        raise ContractError('Historical allocation journal schema invalid')
+    billed = Decimal(0)
+    for number, entry in enumerate(entries, 1):
+        if (not isinstance(entry, dict) or entry.get('number') != number or
+                not isinstance(entry.get('status'), str) or not entry['status'] or
+                'reservation_dollars' not in entry):
+            raise ContractError('Historical allocation journal entry invalid')
+        money(entry['reservation_dollars'])
+        if 'actual_cost' in entry:
+            billed += money(entry['actual_cost'])
+    for entry in legacy:
+        if not isinstance(entry, dict) or 'charged_dollars' not in entry:
+            raise ContractError('Historical allocation legacy entry invalid')
+        billed += money(entry['charged_dollars'])
+    exposure = SharedBudget.charged(data)
+    if billed > exposure:
+        raise ContractError('Historical allocation billing exceeds accounted exposure')
+    return exposure - billed
 
 
 def canonical_credit_route(root, protocol, approval, own):
@@ -793,12 +1197,10 @@ def canonical_credit_route(root, protocol, approval, own):
         if path == own:
             continue
         data = read(path)
-        if any(e['status'] in {'reserved', 'failed'} for e in data['entries']):
-            raise ContractError('Unresolved historical dispatch; reconcile first')
-        charged = SharedBudget.charged(data)
-        billed = sum((Decimal(str(e.get('actual_cost', 0))) for e in data['entries']), Decimal(0))
-        billed += sum((Decimal(str(e['charged_dollars'])) for e in data.get('legacy', [])), Decimal(0))
-        holds += max(Decimal(0), charged - billed)
+        # A separate fresh run may proceed only after the complete outstanding
+        # liability has been reserved against available credit. Unknown exposure
+        # remains held; the historical journal itself is never reconciled here.
+        holds += _historical_outstanding_liability(data)
         historical_hashes[str(path)] = file_hash(path)
     available = balance - holds - Decimal('.162631') - Decimal('.60')
     already_billed = Decimal(0)
@@ -882,6 +1284,17 @@ async def canonical_run(root, output, authorization, *, requirement_planner=None
                 evidence_gap_recovery_controller=evidence_gap_recovery_controller,
                 evidence_gap_retriever=evidence_gap_retriever,
                 evidence_gap_local_recoverer=evidence_gap_local_recoverer)
+            if protocol.get('semantic_runtime'):
+                from .semantic_runtime import build_semantic_adapters
+                default_planner, default_assessor = build_semantic_adapters(budget, limits, protocol)
+                bot.requirement_planner = requirement_planner or default_planner
+                bot.semantic_relation_assessor = semantic_relation_assessor or default_assessor
+                if bot.evidence_gap_recovery_enabled:
+                    from .evidence_chains import EvidenceChainAssembler
+                    from .evidence_gap_recovery import EvidenceGapRecoveryController
+                    bot.evidence_gap_recovery_controller = (evidence_gap_recovery_controller or
+                        EvidenceGapRecoveryController(assembler=EvidenceChainAssembler(
+                            semantic_assessor=bot.semantic_relation_assessor)))
             bot.native_budget = SubmissionNativeBudget(budget, protocol['native_tag'])
             (output / 'questions').mkdir(exist_ok=True)
             try:
@@ -904,7 +1317,8 @@ async def canonical_run(root, output, authorization, *, requirement_planner=None
                                 'proof_attempts': exc.proof_attempts, 'rejection': str(exc),
                                 'recovery_trace': getattr(exc, 'recovery_trace', None),
                                 'verification': 'unresolved_source_bound_proof', 'native_control': exc.native_control,
-                                'evidence': [], 'mock_inference': False, 'primary_backbone': 'kohaku_source_native',
+                                'failure_stage': getattr(exc, 'failure_stage', 'source_bound_proof_unresolved'),
+                                'evidence': getattr(exc, 'evidence', []), 'mock_inference': False, 'primary_backbone': 'kohaku_source_native',
                                 'answer_head': 'source_bound_scientific', 'native_calls': bot.native_budget.calls,
                                 'scientific_calls': [{'number': e['number'], 'response_id': read(budget.directory / f'response-{e["number"]:04d}.json')['id'],
                                     'actual_dollars': e['actual_cost']} for e in entries if e['candidate'] == protocol['scientific_tag']],
@@ -933,6 +1347,8 @@ async def canonical_run(root, output, authorization, *, requirement_planner=None
                     'completed_checkpoints': read(output / 'checkpoint_hashes.json') if (output / 'checkpoint_hashes.json').exists() else {},
                     'resume_same_command': True, 'unknown_charges_never_retried': True})
                 raise
+            finally:
+                close_native_store(getattr(bot, 'pipeline', None))
 
 
 def canonical_smoke_review(root, output):
@@ -1064,6 +1480,12 @@ async def canonical_campaign(root, output, campaign_authorization):
 def canonical_main(root, options):
     output = canonical_output(root, options.output)
     action = options.action
+    if action == 'authorize':
+        if (not options.authorization or not options.maximum_actual_spend_usd or
+                not options.confirmation or not options.ownership_confirmation):
+            raise ContractError('Bounded authorization requires an authorization path, maximum spend, spending confirmation and single-writer confirmation')
+        return canonical_authorize_bounded(root, output, options.authorization,
+            options.maximum_actual_spend_usd, options.confirmation, options.ownership_confirmation)
     if action == 'campaign':
         if not options.authorization:
             raise ContractError('Explicit shared campaign authorization required')

@@ -45,7 +45,7 @@ def adapter_call(mode, budget, limits, *, changed=False):
 
 
 @pytest.mark.parametrize('mode', ['native', 'proof'])
-@pytest.mark.parametrize('field', ['content', 'id', 'model'])
+@pytest.mark.parametrize('field', ['content', 'id', 'model', 'usage', 'provider', 'finish_reason', 'tool_calls'])
 def test_completed_response_tamper_blocks_resume_without_duplicate_dispatch(offline_budget, mode, field):
     budget, limits, calls = offline_budget
     adapter_call(mode, budget, limits)
@@ -53,6 +53,12 @@ def test_completed_response_tamper_blocks_resume_without_duplicate_dispatch(offl
     response = json.loads(path.read_text())
     if field == 'content':
         response['choices'][0]['message']['content'] = '{"forged":"scientific answer"}'
+    elif field == 'usage':
+        response['usage']['cost'] = '0.002'
+    elif field == 'finish_reason':
+        response['choices'][0]['finish_reason'] = 'length'
+    elif field == 'tool_calls':
+        response['choices'][0]['message']['tool_calls'] = [{'forged': True}]
     else:
         response[field] = 'forged'
     path.write_text(json.dumps(response))
@@ -60,6 +66,41 @@ def test_completed_response_tamper_blocks_resume_without_duplicate_dispatch(offl
         adapter_call(mode, budget, limits)
     assert len(calls) == 1
     assert len(budget._read()['entries']) == 1
+
+
+@pytest.mark.parametrize('mode', ['native', 'proof'])
+@pytest.mark.parametrize('mutation', ['legacy', 'digest', 'usage', 'request_hash', 'status'])
+def test_replay_journal_integrity_and_legacy_accounting(offline_budget, mode, mutation):
+    budget, limits, calls = offline_budget
+    adapter_call(mode, budget, limits)
+    ledger = budget._read()
+    entry = ledger['entries'][0]
+    if mutation == 'legacy':
+        del entry['response_digest']
+    elif mutation == 'usage':
+        entry['usage'] = {'cost': '0.002'}
+    elif mutation == 'status':
+        entry['status'] = 'reserved'
+    else:
+        entry['response_digest' if mutation == 'digest' else 'request_hash'] = '0' * 64
+    budget.path.write_text(json.dumps(ledger))
+    assert budget.receipt()['new_api_calls'] == 1
+    with pytest.raises(ContractError, match='REPLAY_INTEGRITY_UNAVAILABLE' if mutation == 'legacy' else 'changed|Uncertain'):
+        adapter_call(mode, budget, limits)
+    assert len(calls) == 1
+
+
+def test_windows_compatible_process_peak_measurement():
+    from wattbot.submission_run import peak_memory_mib
+    assert peak_memory_mib() > 0
+
+
+def test_atomic_json_bytes_match_completion_time_integrity_encoding(tmp_path):
+    from wattbot.storage import save
+    value = {'source': 'Unicode source Ω', 'nested': {'count': 6}}
+    target = tmp_path / 'checkpoint.json'
+    save(target, value)
+    assert target.read_bytes() == json.dumps(value, ensure_ascii=False, indent=2).encode('utf-8')
 
 
 @pytest.mark.parametrize('mode', ['native', 'proof'])

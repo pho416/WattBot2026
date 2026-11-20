@@ -27,13 +27,31 @@ PAGE_STOP_WORDS = frozenset('a an the of in on at to for from with by and or is 
     'reported many much missing evidence source operand required please'.split())
 
 
+def _close_temporary_kohaku_store(store):
+    """Release every SQLite-backed handle before deleting a Windows temp copy."""
+    if store is None:
+        return
+    for name in ("_kv", "_vectors", "_para_full_vectors", "_image_vectors", "_bm25"):
+        handle = getattr(store, name, None)
+        close = getattr(handle, "close", None)
+        if callable(close):
+            close()
+        setattr(store, name, None)
+    executor = getattr(store, "_executor", None)
+    shutdown = getattr(executor, "shutdown", None)
+    if callable(shutdown):
+        shutdown(wait=True)
+
+
 def recover_geometry_tables(question, corpus, packets, table_cache, *,
                             prompt_builder=proof_prompt, request_check=None, preferred_pages=()):
     """Opt-in original-page fallback over already retrieved evidence, bounded as A."""
     from .contracts import EvidenceError
     from .operand_verification import identifier_present
-    from .scope_selection import requirements
-    entities = [role['entity'] for role in requirements(question) if role['entity']]
+    from .scope_selection import requirements, METRICS
+    roles = requirements(question)
+    entities = [role['entity'] for role in roles if role['entity']]
+    metric_aliases = {alias for role in roles for metric in role['metrics'] for alias in METRICS[metric]}
     pages = {}
     for packet in packets:
         if packet.page and packet.source_kind != 'original_pdf_geometry_table':
@@ -41,14 +59,17 @@ def recover_geometry_tables(question, corpus, packets, table_cache, *,
             count = sum(identifier_present(e, packet.text) for e in entities)
             # Navigation priority only: a retrieved table caption makes a page
             # eligible for geometry checking, never establishes a cell binding.
-            score = (int(count > 0 and bool(re.search(r'\bTable\s+\d+[.:]', packet.text, re.I))), count)
-            pages[key] = max(pages.get(key, (0, 0)), score)
-    # Inspect actual search-result pages before the hierarchy complement.
-    # A lexical hierarchy complement must not consume both original-page
-    # fallback slots before directly retrieved source pages are checked.
+            captions = re.findall(r'\bTable\s+\d+[.:]\s*[^\n]*(?:\n[^\n]*)?', packet.text, re.I)
+            caption = ' '.join(captions)
+            caption_metric = any(re.search(r'(?<!\w)' + re.escape(alias) + r'(?!\w)', caption, re.I) for alias in metric_aliases)
+            score = (int(count > 0 and caption_metric), int(count > 0 and bool(captions)), count)
+            pages[key] = max(pages.get(key, (0, 0, 0)), score)
+    # Prefer entity-linked table captions for the requested metric. Actual
+    # search results break relevance ties; their mere origin must not let
+    # unrelated pages starve a recovered, more relevant original table.
     preferred_pages = set(preferred_pages)
     candidates = sorted(pages, key=lambda key: (
-        key not in preferred_pages, tuple(-v for v in pages[key]), key))[:2]
+        tuple(-v for v in pages[key]), key not in preferred_pages, key))[:2]
     base = len(prompt_builder(question, packets).encode('utf-8'))
     extra, rejected = [], []
     seen = {p.id for p in packets}
@@ -78,7 +99,38 @@ def recover_geometry_tables(question, corpus, packets, table_cache, *,
 
 
 def page_terms(text):
-    return set(re.findall(r'[a-z0-9]+', text.casefold())) - PAGE_STOP_WORDS
+    # Navigation must recognize the same reviewed metric/scenario inflections
+    # already accepted by requirement planning. This never establishes entailment.
+    aliases = {'parameters': 'parameter', 'pretraining': 'training'}
+    return {aliases.get(term, term) for term in re.findall(r'[a-z0-9]+', text.casefold())} - PAGE_STOP_WORDS
+
+
+def question_anchor_pages(question, corpus):
+    """Bounded source navigation for literal model/version IDs missed by dense retrieval.
+
+    Corpus text selects native pages to inspect, never supplies a proof packet.
+    Pure years/numbers, gold references and model-generated document IDs cannot
+    trigger this discovery path. Native node/PDF identity is checked afterward.
+    """
+    from .operand_verification import identifier_present
+    terms = page_terms(question.question)
+    anchors = {t for t in terms if any(c.isalpha() for c in t) and any(c.isdigit() for c in t)}
+    anchors -= {'co2', 'co2e', 'ch4', 'n2o'}  # Metric/formula tokens are not model/version discovery anchors.
+    if not anchors:
+        return []
+    candidates = {}
+    for chunk in getattr(corpus, 'chunks', []):
+        doc, page, text = chunk.get('doc_id'), chunk.get('page_number'), chunk.get('text', '')
+        if doc not in corpus.documents or type(page) is not int or page < 1 or not isinstance(text, str):
+            continue
+        matched = {anchor for anchor in anchors if identifier_present(anchor, text)}
+        if not matched:
+            continue
+        score = (len(matched), len(terms & page_terms(text)), int(chunk.get('content_type') == 'table'))
+        key = (doc, page)
+        candidates[key] = max(candidates.get(key, (0, 0, 0)), score)
+    return [{'doc_id': doc, 'page': page, 'score': list(score)} for (doc, page), score in
+            sorted(candidates.items(), key=lambda item: (tuple(-v for v in item[1]), item[0]))[:4]]
 
 
 def pack_recovery(question, packets, candidates, *, prompt_builder=proof_prompt, request_check=None):
@@ -165,6 +217,11 @@ async def recover_question_pages(pipeline, question, corpus, raw, packets, *,
     missing_terms = page_terms(' '.join(missing)[:4000])
     anchors = {term for term in question_terms if any(char.isdigit() for char in term)}
     documents = list(dict.fromkeys(packet.doc_id for packet in packets))[:PAGE_RECOVERY_LIMITS['documents']]
+    discovery = question_anchor_pages(question, corpus) if candidate_evidence is None else []
+    discovery_pages = {}
+    for item in discovery:
+        discovery_pages.setdefault(item['doc_id'], set()).add(item['page'])
+    documents = list(dict.fromkeys([*discovery_pages, *documents]))[:PAGE_RECOVERY_LIMITS['documents']]
     pending = deque((doc_id, doc_id) for doc_id in documents)
     visited, candidates, examined = set(), [], {doc_id: 0 for doc_id in documents}
     verified_documents = set()
@@ -174,6 +231,7 @@ async def recover_question_pages(pipeline, question, corpus, raw, packets, *,
         'candidate_scores': [], 'selected_ids': [], 'rejected_packets': [],
         'paid_recovery_calls': 0, 'index_rebuilt': False,
         'mechanism': 'Question-directed original native hierarchy complement; lexical relevance is not entailment'}
+    trace['question_anchor_page_discovery'] = discovery
     if candidate_evidence is not None:
         pending.clear()
         identifiers = list(dict.fromkeys(item['node_id'] for item in candidate_evidence))
@@ -218,7 +276,15 @@ async def recover_question_pages(pipeline, question, corpus, raw, packets, *,
             verified_documents.add(doc_id)
         examined[doc_id] += 1
         if node.kind.value in {'document', 'section'}:
-            pending.extend((doc_id, child) for child in sorted(set(node.child_ids)))
+            children = [(doc_id, child) for child in sorted(set(node.child_ids))]
+            if doc_id in discovery_pages:
+                # Visit the already indexed target page before unrelated leaves.
+                # Read section identity first; never infer page from a node ID.
+                if node.kind.value == 'section' and node.metadata.get('page') not in discovery_pages[doc_id]:
+                    continue
+                pending.extendleft(reversed(children))
+            else:
+                pending.extend(children)
         elif node.kind.value == 'paragraph':
             terms = page_terms(node.text)
             overlap = question_terms & terms
@@ -263,6 +329,9 @@ async def recover_question_pages(pipeline, question, corpus, raw, packets, *,
             page = node.metadata.get('page')
             if type(page) is not int or page < 1:
                 raise ContractError('Question page context has no original PDF page')
+            if node.kind.value == 'section' and re.fullmatch(r'\s*Page\s+\d+\s*', node.text):
+                trace.setdefault('navigation_only_sections_skipped', []).append(node.node_id)
+                continue
             evidence = {'doc_id': doc_id, 'node_id': node.node_id, 'text': node.text,
                         'page': page, 'metadata': node.metadata}
             packet = native_packets({'evidence': [evidence]}, corpus)[0]
@@ -488,6 +557,12 @@ async def recover_gap_queries(pipeline, question, corpus, queries, *, index_db, 
                 "pinned_index_sha256_before": before_hash,
                 "pinned_index_sha256_after": file_hash(index_db),
                 "returned_node_ids": [item.packet.chunk_id for item in canonical]}
+            retrieval._store = None
+            counted.store = None
+            _close_temporary_kohaku_store(store)
+            del retrieval
+            import gc
+            gc.collect()
             return RecoveryBatch(evidence=canonical, processing_outcome=ProcessingOutcome.SUCCESS,
                 retrieval_operations=counted.search_count + counted.bm25_count,
                 physical_requests=0, hierarchy_node_lookups=counted.hierarchy_node_count,

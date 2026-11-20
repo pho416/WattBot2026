@@ -118,11 +118,62 @@ def source_descriptor(fact, packet):
             'footnote_semantic_entailment_verified': False}
 
 
+def _direct_efficiency_question(question, roles):
+    """Limit the new role to explicit, unqualified reported-level questions."""
+    if len(roles) != 1 or not roles[0]['entity']:
+        return False
+    entity = re.escape(identifier_text(roles[0]['entity'])) + r"(?:['’]s)?"
+    metric = r'(?:(?:training|inference|operational|embodied)\s+)?efficiency'
+    text = identifier_text(question.question).strip(' ?.').strip()
+    return bool(re.fullmatch(r'(?:what\s+(?:is|was)\s+(?:the\s+)?)?' + entity + r'\s+' + metric,
+        text, re.I) or re.fullmatch(r'what\s+(?:is|was)\s+(?:the\s+)?' + metric + r'\s+of\s+' + entity,
+        text, re.I))
+
+
+def _reported_efficiency_level(fact, descriptor, aliases):
+    """Review a direct level, never infer efficiency from an arbitrary percent.
+
+    Identity, source span and token transcription have already been checked.
+    Keep the subject adjacent to the metric/predicate and the percent or explicit
+    dimensionless-fraction label adjacent to the selected token. Changes,
+    conditional claims and denominator-bearing rates are not this frame.
+    """
+    source_unit = unit_text(fact['unit'])
+    if source_unit not in {'percent', '1'} or not aliases:
+        return False
+    if descriptor['column_binding']:
+        return source_unit == 'percent' and bool(re.fullmatch(r'efficiency\s*\(\s*(?:%|percent)\s*\)',
+            descriptor['column_binding']['original_column_header'].strip(), re.I))
+    quote = fact['original_quote']
+    start = descriptor['numeric_span']['start'] - fact['source_start']
+    end = descriptor['numeric_span']['end'] - fact['source_start']
+    prefix = identifier_text(quote[:start]).strip()
+    suffix = quote[end:].strip()
+    unit_frame = r'(?:%|percent)\s*\.?' if source_unit == 'percent' else r'as a dimensionless fraction\s*\.?'
+    if not re.fullmatch(unit_frame, suffix, re.I):
+        return False
+    return any(re.fullmatch(r'(?:the\s+)?' + re.escape(identifier_text(alias)) +
+        r"(?:['’]s)?\s+(?:(?:training|inference|operational|embodied)\s+)?"
+        r'efficiency\s+(?:is|was)\s*', prefix, re.I) for alias in aliases)
+
+
 def verify_operand_bindings(question, proof, packets):
     numeric = [fact for fact in proof['facts'] if 'value' in fact and 'unit' in fact]
     if not numeric:
         return {'status': 'not_applicable_categorical', 'semantic_entailment_verified': False, 'bindings': []}
-    roles = [role for role in requirements(question) if role['numeric']]
+    parsed_roles = requirements(question)
+    direct_efficiency = bool(re.search(r'\befficiency\b', question.question, re.I)
+        and unit_text(question.answer_unit) == 'percent')
+    if direct_efficiency:
+        if (len(numeric) != 1 or proof['expression'] != {'fact': numeric[0]['id']} or
+                not _direct_efficiency_question(question, parsed_roles) or
+                re.search(r'\b(?:change|difference|relative|increase|decrease|improvement|reduction|points?|ratio|divided|versus|compare)\b',
+                          question.question, re.I)):
+            raise EvidenceError('missing_evidence', 'Efficiency change or ratio requires explicit operand roles; a reported level is not a substitute')
+        # Local to the optional verifier: no new retrieval aliases or OFF-mode
+        # question planning behavior is introduced by this reviewed metric.
+        parsed_roles = [dict(role, metrics=['efficiency'], numeric=True) for role in parsed_roles]
+    roles = [role for role in parsed_roles if role['numeric']]
     if not roles:
         raise EvidenceError('missing_evidence', 'Unresolved numeric operand: requested roles are not parsed')
     scenarios = {role['scenario'] for role in roles if role['scenario']}
@@ -144,13 +195,16 @@ def verify_operand_bindings(question, proof, packets):
                                   not explicitly_negated(alias, descriptor['identity_source']) for alias in aliases):
                 reasons.append('entity/model identity mismatch for ' + entity)
                 continue
-            if not any(any(re.search(r'(?<!\w)' + re.escape(alias) + r'(?!\w)', descriptor['metric_source'], re.I)
+            if direct_efficiency and not _reported_efficiency_level(fact, descriptor, aliases):
+                reasons.append('reported efficiency percentage is not bound to the requested subject and metric')
+                continue
+            if not direct_efficiency and not any(any(re.search(r'(?<!\w)' + re.escape(alias) + r'(?!\w)', descriptor['metric_source'], re.I)
                            for alias in METRICS[metric]) for metric in role['metrics']):
                 reasons.append('metric/header mismatch')
                 continue
             if any(explicitly_negated(alias, note['original_quote'])
                    for note in descriptor['linked_footnotes']
-                   for metric in role['metrics'] for alias in METRICS[metric]):
+                   for metric in role['metrics'] for alias in (('efficiency',) if metric == 'efficiency' else METRICS[metric])):
                 reasons.append('Table-local note excludes the requested metric')
                 continue
             source_years = set(re.findall(r'\b(?:19|20)\d{2}\b', descriptor['scope_source']))

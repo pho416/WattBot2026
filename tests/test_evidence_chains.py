@@ -131,9 +131,10 @@ def test_missing_benchmark_bridge_is_a_recoverable_gap_even_when_value_is_presen
     result = EvidenceChainAssembler().assemble(question, count_contract(question), [
         source_evidence("measure-paper", "Model A has 6.1 billion parameters.")])
     assert get_requirement(result, "n_count").assessment == EvidenceAssessment.SUPPORTED
-    assert get_requirement(result, "r_benchmark_model").assessment == EvidenceAssessment.UNRESOLVED
+    assert get_requirement(result, "r_benchmark_model").assessment == EvidenceAssessment.CANDIDATE
+    assert get_requirement(result, "r_benchmark_model").support_state == SupportState.CANDIDATE
     assert get_chain(result, "n_count").support_state == SupportState.UNRESOLVED
-    assert result.route_for_step3 == Step3Route.RECOVERABLE_EVIDENCE_GAP
+    assert result.route_for_step3 == Step3Route.SEMANTIC_INTERPRETATION_PENDING
 
 
 @pytest.mark.parametrize(("text", "supported"), [
@@ -198,20 +199,48 @@ def test_reversed_active_relation_does_not_support_requested_benchmark_to_model_
     assert get_chain(result, "n_count").directed_edges[0] == ("e_study", "evaluates", "e_model")
 
 
-def test_ambiguous_model_identity_routes_to_semantics_before_evidence_recovery():
+def test_ambiguous_model_identity_enters_source_binding_assessment_but_not_support():
     question = Question("q_synthetic", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
 
     class NeverCalled:
-        def assess(self, _request): pytest.fail("An unresolved entity identity cannot be semantically bound as evidence")
+        def __init__(self): self.request = None
+        def assess(self, request):
+            self.request = request
+            raise TimeoutError("no provider dispatch in this contract test")
 
-    result = EvidenceChainAssembler(semantic_assessor=NeverCalled()).assemble(
+    assessor = NeverCalled()
+    result = EvidenceChainAssembler(semantic_assessor=assessor).assemble(
         question, count_contract(question, model_identity_status="alias_candidate"), [
             source_evidence("explicit-looking", "Benchmark X evaluates Model A.")])
     edge = get_requirement(result, "r_benchmark_model")
     assert edge.assessment == EvidenceAssessment.UNASSESSED
-    assert edge.processing_outcome == ProcessingOutcome.SUCCESS
+    assert edge.processing_outcome == ProcessingOutcome.ASSESSMENT_TIMEOUT
     assert edge.support_state == SupportState.UNRESOLVED
-    assert result.route_for_step3 == Step3Route.SEMANTIC_INTERPRETATION_PENDING
+    assert result.route_for_step3 == Step3Route.TECHNICAL_FAILURE
+    assert assessor.request["endpoint_binding_requirements"][0]["id"] == "e_model"
+    assert edge.assessment != EvidenceAssessment.SUPPORTED
+
+
+def test_partially_resolved_contract_assesses_only_resolved_requirement_rows():
+    from dataclasses import replace
+    question = Question("q_partial", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
+    contract = count_contract(question)
+    first, second = contract.relations
+    partial = replace(contract, interpretation_status="partially_resolved",
+        relations=(replace(first, interpretation="ambiguous"), second))
+    evidence = [source_evidence("paper", "Benchmark X evaluates Model A. Model A has 6.1 billion parameters.")]
+
+    class NoSemanticCall:
+        def assess(self, _request):
+            pytest.fail("An ambiguous relation must stay unresolved, not enter semantic verification")
+
+    result = EvidenceChainAssembler(semantic_assessor=NoSemanticCall()).assemble(question, partial, evidence)
+    assert result.processing_outcome == ProcessingOutcome.SUCCESS
+    assert result.requirements_status == "partially_resolved"
+    assert get_requirement(result, first.id).assessment == EvidenceAssessment.UNASSESSED
+    assert get_requirement(result, second.id).assessment == EvidenceAssessment.SUPPORTED
+    assert get_requirement(result, "n_count").assessment == EvidenceAssessment.SUPPORTED
+    assert result.assessment != EvidenceAssessment.SUPPORTED
 
 
 class FixtureSemanticAssessor:
@@ -227,16 +256,23 @@ class FixtureSemanticAssessor:
         quote = source["text"]
         return {"schema_version": 1, "requirement_id": rel["id"], "verdict": self.verdict,
             "direction": "object_to_subject" if self.wrong_direction else rel["direction"],
+            "relation_interpretation": "resolved",
+            "entity_bindings": [],
             "source_anchors": [] if self.verdict == "unresolved" else [{
                 "evidence_id": source["evidence_id"], "start": 0, "end": len(quote),
                 "quote": quote + (" forged" if self.forged_quote else "")}],
             "explanation": "Fixture response only; no real semantic inference was run."}
 
 
+# Keep adapter tests on an unreviewed frame. The old "underwent evaluation in"
+# phrase now has a deterministic rule and cannot force assessor execution.
+SEMANTIC_ONLY_SOURCE = "Model A was subjected to assessment using Benchmark X."
+
+
 def test_paraphrase_candidate_is_fixture_assessed_only_with_exact_anchored_response():
     question = Question("q_synthetic", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
     contract = count_contract(question)
-    evidence = [source_evidence("paraphrase", "Model A underwent evaluation in Benchmark X.")]
+    evidence = [source_evidence("paraphrase", SEMANTIC_ONLY_SOURCE)]
     pending = EvidenceChainAssembler().assemble(question, contract, evidence)
     assert get_requirement(pending, "r_benchmark_model").assessment == EvidenceAssessment.CANDIDATE
     assert get_requirement(pending, "r_benchmark_model").processing_outcome == ProcessingOutcome.MODEL_UNAVAILABLE
@@ -255,9 +291,10 @@ def test_paraphrase_candidate_is_fixture_assessed_only_with_exact_anchored_respo
 ])
 def test_semantic_assessor_forged_quote_or_direction_is_technical_not_support(assessor):
     question = Question("q_synthetic", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
-    evidence = [source_evidence("paraphrase", "Model A underwent evaluation in Benchmark X.")]
+    evidence = [source_evidence("paraphrase", SEMANTIC_ONLY_SOURCE)]
     result = EvidenceChainAssembler(semantic_assessor=assessor).assemble(question, count_contract(question), evidence)
     edge = get_requirement(result, "r_benchmark_model")
+    assert assessor.requests, "The semantic adapter must be exercised"
     assert edge.assessment == EvidenceAssessment.UNASSESSED
     expected = ProcessingOutcome.SERIALIZATION_FAILED if assessor.wrong_direction else ProcessingOutcome.SOURCE_ANCHOR_INVALID
     assert edge.processing_outcome == expected
@@ -269,7 +306,7 @@ def test_semantic_timeout_does_not_become_missing_evidence():
         def assess(self, _request): raise TimeoutError("fixture timeout")
     question = Question("q_synthetic", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
     result = EvidenceChainAssembler(semantic_assessor=Timeout()).assemble(question, count_contract(question), [
-        source_evidence("paraphrase", "Model A underwent evaluation in Benchmark X.")])
+        source_evidence("paraphrase", SEMANTIC_ONLY_SOURCE)])
     edge = get_requirement(result, "r_benchmark_model")
     assert edge.assessment == EvidenceAssessment.UNASSESSED
     assert edge.processing_outcome == ProcessingOutcome.ASSESSMENT_TIMEOUT
@@ -382,6 +419,88 @@ def test_wrong_unit_inside_correct_table_cell_does_not_support_numeric_requireme
     assert get_requirement(result, "n_table").assessment != EvidenceAssessment.SUPPORTED
 
 
+def _training_emissions_table(caption, footnote_text=None):
+    model, header, value = "BLOOM", "Metric tons carbon dioxide equivalent (tCO2e)", "50.5a"
+    header_line = f"Model | {header}\n"
+    row_line = f"{model} | {value}\n"
+    text = header_line + row_line
+    first_sep = len("Model | ")
+    row_start = len(header_line)
+    value_start = row_start + len(model) + len(" | ")
+    footnote = {"marker": "a"}
+    if footnote_text:
+        footnote["original_quote"] = "a" + footnote_text
+    table = {"faithful_cell_grid": True, "identity_columns": [0], "footnotes": [footnote],
+        "header": {"cells": ["Model", header], "cell_spans": [
+            {"start": 0, "end": len("Model")},
+            {"start": first_sep, "end": first_sep + len(header)}]},
+        "rows": [{"cells": [model, value], "text": row_line, "start": row_start,
+            "end": row_start + len(row_line), "cell_spans": [
+                {"start": row_start, "end": row_start + len(model)},
+                {"start": value_start, "end": value_start + len(value)}]}]}
+    evidence = source_evidence("training-emissions-table", text, source_kind="original_pdf_geometry_table", table=table)
+    evidence.packet.caption = caption
+    return evidence
+
+
+def _training_emissions_table_contract(question):
+    raw = _base_response_for_table()
+    raw["numerical_requirements"] = [{"id": "n_bloom", "about_entity_id": "e_model",
+        "measure": "reported training emissions", "role": "operand", "requested_unit": "",
+        "input_unit_candidates": ["tCO2eq", "tonnes CO2e"],
+        "unit_dimension": "mass of CO2 equivalent", "required": True}]
+    raw["table_requirements"] = [{"id": "t_bloom", "entity_id": "e_model",
+        "row_role": "model identity", "column_role": "reported training emissions metric",
+        "value_role": "training emissions value", "scope_id": None, "required": True}]
+    raw["entities"][0]["mention"] = "BLOOM"
+    raw["target"] = {"kind": "quantity", "description": "reported training emissions",
+        "entity_id": None, "quantity_id": "n_bloom", "relation_id": None}
+    return parse_requirement_response(raw, question)
+
+
+def test_training_emissions_table_binds_caption_scope_header_unit_and_footnote():
+    question = Question("q_synthetic", "What training emissions were reported for BLOOM?", "tCO2e")
+    contract = _training_emissions_table_contract(question)
+    evidence = _training_emissions_table("Reported energy consumption and carbon emissions for the training of selected models")
+    result = EvidenceChainAssembler().assemble(question, contract, [evidence])
+    table = get_requirement(result, "t_bloom")
+    numeric = get_requirement(result, "n_bloom")
+    assert table.assessment == EvidenceAssessment.SUPPORTED
+    assert numeric.assessment == EvidenceAssessment.SUPPORTED
+    anchor = numeric.support_anchors[0]
+    assert anchor.table_context["column_header"] == "Metric tons carbon dioxide equivalent (tCO2e)"
+    assert anchor.table_context["value_cell"] == "50.5a"
+    assert evidence.packet.text[anchor.start:anchor.end] == anchor.quote
+
+
+@pytest.mark.parametrize("caption", [
+    "Reported carbon emissions during inference of selected models",
+    "Energy consumption for the training of selected models",
+])
+def test_training_emissions_table_does_not_infer_scope_from_unit_header_alone(caption):
+    question = Question("q_synthetic", "What training emissions were reported for BLOOM?", "tCO2e")
+    result = EvidenceChainAssembler().assemble(question, _training_emissions_table_contract(question),
+        [_training_emissions_table(caption)])
+    assert get_requirement(result, "t_bloom").assessment != EvidenceAssessment.SUPPORTED
+    assert get_requirement(result, "n_bloom").assessment != EvidenceAssessment.SUPPORTED
+
+
+def test_authenticated_footnote_broadens_training_boundary_and_blocks_operand_support():
+    question = Question("q_synthetic", "What training emissions were reported for BLOOM?", "tCO2e")
+    evidence = _training_emissions_table(
+        "Reported energy consumption and carbon emissions for the training of selected models",
+        "This amount accounts for all processes from equipment manufacturing to energy-based operational consumption.")
+    result = EvidenceChainAssembler().assemble(question, _training_emissions_table_contract(question), [evidence])
+    table = get_requirement(result, "t_bloom")
+    numeric = get_requirement(result, "n_bloom")
+    assert table.assessment == EvidenceAssessment.CANDIDATE
+    assert numeric.assessment != EvidenceAssessment.SUPPORTED
+    anchor = table.candidate_anchors[0]
+    assert anchor.table_context["scope_compatible"] is False
+    assert "manufacturing and operational/lifecycle" in table.reason
+    assert evidence.packet.text[anchor.start:anchor.end] == anchor.quote
+
+
 def test_cross_document_numeric_operands_ground_only_when_each_model_unit_is_bound():
     question = Question("q_synthetic", "What is the ratio of Model A to Model B parameter counts?", "ratio")
     raw = {"schema_version": 1, "answer_type": "comparison",
@@ -465,7 +584,7 @@ def test_nonserializable_assessor_context_and_diagnostics_are_technical_failures
     class NeverCalled:
         def assess(self, _request): pytest.fail("Invalid request serialization must stop before assessment")
 
-    opaque_table = source_evidence("opaque-table", "Model A underwent evaluation in Benchmark X.",
+    opaque_table = source_evidence("opaque-table", SEMANTIC_ONLY_SOURCE,
         source_kind="original_pdf_native_table", table={"untrusted": object()})
     assessment = EvidenceChainAssembler(semantic_assessor=NeverCalled()).assemble(
         question, count_contract(question), [opaque_table])

@@ -119,6 +119,21 @@ def test_native_fallback_preserves_real_evidence_without_claiming_verified_proof
     assert json.loads(prediction['supporting_materials'])[0]['quote'] == result['evidence'][0]['text']
 
 
+def test_synthetic_material_fallback_selects_first_packet_without_claim_support():
+    result = record()
+    result['facts'] = []
+    first = dict(result['evidence'][0], id='unrelated_first',
+        text='This passage is unrelated to the energy claim.')
+    second = dict(result['evidence'][0], id='relevant_second',
+        text='Energy was 2.1 kWh, measured as “énergie”.')
+    result['evidence'] = [first, second]
+    result['submission']['explanation'] = 'The source reports 2.1 kWh.'
+    prediction = prediction_row(original(), result, metadata(), {'paper2026': 'a' * 64})
+    material = json.loads(prediction['supporting_materials'])[0]
+    assert material['quote'] == first['text']
+    assert material['quote'] != second['text']
+
+
 def allocation(tmp_path):
     development = SharedBudget.for_workspace(tmp_path)
     credit = tmp_path / 'credit.json'

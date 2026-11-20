@@ -99,7 +99,16 @@ def test_credentials_owner_only_loaded_without_printing(tmp_path, monkeypatch):
     load_openrouter(tmp_path)
     import os
     assert os.environ['OPENROUTER_API_KEY'] == 'synthetic-only-key'
-    path.chmod(0o644)
+    if os.name == 'nt':
+        # chmod does not broaden Windows DACLs. Preserve the negative security
+        # assertion by injecting a real broad ACE at the ACL inspection boundary.
+        from wattbot import credential_security
+        safe = credential_security.windows_acl(path)
+        broad = {**safe, 'rules': [*safe['rules'],
+            {'sid': 'S-1-1-0', 'type': 'Allow', 'rights': 1}]}
+        monkeypatch.setattr(credential_security, 'windows_acl', lambda _path: broad)
+    else:
+        path.chmod(0o644)
     with pytest.raises(ContractError, match='owner-only'):
         load_openrouter(tmp_path)
 

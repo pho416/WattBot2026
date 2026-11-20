@@ -370,13 +370,18 @@ def refine(question,native,packets,complete,*,recover=None,max_attempts=2,system
         response=complete(SYSTEM if system is None else system,prompt_builder(question,packets,issues))
         from .llm_io import json_object
         raw=json_object(response['content'])
-        assessment=None
+        assessment=None;evaluation_error=False
         try:proof=proof_evaluator(raw,question,packets)
         except (ContractError,EvidenceError,KeyError,ValueError,TypeError) as exc:
-            proof=None;issues.append(str(exc))
+            proof=None;evaluation_error=True;issues.append(str(exc))
             assessment=getattr(exc,'operand_binding_assessment',None)
         attempts.append({'raw_proof':raw,'response_id':response.get('response_id'),
             'evidence_ids':[p.id for p in packets],'issues':list(issues)})
+        attempts[-1]['decision_stage'] = ('model_reported_insufficient_evidence'
+            if raw.get('status') == 'insufficient' and proof is None and not evaluation_error
+            else 'operand_verification_rejected' if assessment is not None
+            else 'source_bound_proof_accepted' if proof is not None
+            else 'source_bound_proof_unresolved')
         if assessment is not None:attempts[-1]['operand_binding_assessment']=assessment
         if proof is not None:
             return {'id':question.id,**proof,'proof_attempts':attempts,'evidence':[asdict(p) for p in packets],
@@ -384,6 +389,14 @@ def refine(question,native,packets,complete,*,recover=None,max_attempts=2,system
         if index+1<max_attempts and recover_proof is not None:
             extra,recovery_trace=recover_proof(raw,packets,issues)
             packets=list({p.id:p for p in packets+extra}.values())
+            if raw.get('status') == 'insufficient':
+                missing = raw.get('missing', [])
+                issues.append('Previous model reported missing evidence (not a verified absence): ' +
+                    '; '.join(str(item)[:500] for item in missing[:8]))
+                issues.append('Recovery supplied source packet IDs: ' +
+                    ', '.join(p.id for p in extra[:24]) +
+                    '. Recheck these original sources against the missing requirements; construct a source-bound proof '
+                    'only if all required facts are supported. New packets are not proof of support; remain insufficient otherwise.')
             recover_proof=None
         elif index+1<max_attempts and recover is not None and raw.get('status')=='insufficient':
             queries=raw.get('recovery_queries',[])
@@ -393,7 +406,13 @@ def refine(question,native,packets,complete,*,recover=None,max_attempts=2,system
         else:
             issues.append('Use exact original source coordinates and preserve all units/scopes; abstain if a required fact is absent.')
     if reject_native_fallback:
-        error=EvidenceError('missing_evidence','Source-bound operand verification unresolved; unverified native answer is not a completed proof')
+        model_insufficient = all(attempt['raw_proof'].get('status') == 'insufficient'
+            and attempt['decision_stage'] == 'model_reported_insufficient_evidence' for attempt in attempts)
+        error=EvidenceError('missing_evidence',
+            'Model-reported source evidence remains unresolved after bounded recovery; no numeric proof was submitted'
+            if model_insufficient else 'Source-bound operand verification unresolved; unverified native answer is not a completed proof')
+        error.failure_stage = 'model_reported_insufficient_evidence' if model_insufficient else 'source_bound_proof_unresolved'
+        error.evidence = [asdict(p) for p in packets]
         error.proof_attempts=attempts
         error.recovery_trace=recovery_trace
         error.native_control=native['submission']
