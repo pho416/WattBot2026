@@ -1,144 +1,168 @@
-# WattBot
+# WattBot2026
 
-One codebase in `wattbot/`, one CLI: `python -m wattbot`.
-The current primary path is provisional native KohakuRAG retrieval/synthesis with
-a source-bound Decimal/unit proof head, conservative categorical scope fallback
-and lossless answer serialization. The previous hybrid pipeline remains a control.
-Invalid model JSON/API failures stop execution; they are not scientific NA answers.
+WattBot answers scientific questions using KohakuRAG retrieval over a fixed PDF
+corpus, native model generation, source-aware validation, and the official CSV
+contract. The repository also preserves earlier retrieval and answer-head
+experiments. No result from the exposed development cohorts establishes full
+competition generalization.
 
-## Current Linux production and measured results
+## Current baseline and experiments
 
-Only the Linux workspace is authorized for future paid WattBot evaluations.
-Windows is a frozen backup; stopped Windows workers must not run concurrently.
-The single global OpenRouter authorization is $2.00 with a $0.20 reserve, including
-existing accounted spending. Historical $5 examples below grant no new budget.
-Do not rebuild the existing 122-PDF indexes or rerun completed paid predictions.
+The Stage 8B native-generation A/B/C pilot used the same question and retrieval
+evidence in all arms. Its native-only A control scored 11/12 answers, citation
+F1 0.8667, and official score 0.910833. Evidence-locator B and evidence-plus-
+prompt C each scored 9/12, citation F1 0.7222, and official score 0.756944.
+Retain A as the native-generation control. B and C remain opt-in experiments and
+are not promoted.
 
-The original 18-question confirmation is complete: PaperQA2 and Kohaku both reach
-10/18 correctness, official score 0.594074 and Citation F1 0.637037. Kohaku is the
-provisional engineering choice on lower measured cost/latency, not a proven
-accuracy winner. Two disjoint fresh eight-question production cohorts each reach
-5/8 correctness; 90%+ is not achieved. Blind PDF-table augmentation does not
-improve correctness and lowers Citation F1, so it remains experimental/off.
+The current CLI still defaults to `candidate`. Its native context and prompt
+remain in baseline mode; the Stage 8B locators and additional instructions are
+only selected by the explicit B/C profiles. The canonical `candidate` path also
+runs its configured source-bound answer head, so its final output is not the
+same as Stage 8B's native-only A result.
 
-See [implementation, official results and accounting](outputs/research/linux_migration_20261115/WATTBOT_IMPLEMENTATION_RESULTS.md)
-and [current source-native implementation/results](outputs/research/linux_migration_20261115/source_native_integration/SOURCE_NATIVE_RESULTS.md).
-The latest source-bound policy is
-[production_selection.json](outputs/research/linux_migration_20261115/source_native_integration/production_selection.json).
-The new disjoint production sample reaches 7/8 correctness, official 0.90625 and
-Citation F1 1.0. A subsequent exposed source-scope recovery and lossless identifier
-ablation reaches 8/8; it is not independent evidence of 90%+ general accuracy.
-The duplicate mandatory evidence-schema head regresses 7/8 to 3/8 and stays off.
-Production reuses pinned TAGOP span grouping and FinQA row rendering helpers,
-not their trained models. Native hierarchy recovery, exact request-rate evidence,
-Decimal precision and concise source-supported identifiers address measured failures.
-CPU/offline execution selects the existing Jina dynamic-code cache automatically;
-no GPU allocation, model download or index rebuild is required.
+The opt-in `native_first_proof_on_abstention` profile preserves a valid,
+nonblank native answer and calls the existing Scientific Proof path only after a
+native abstention. It is separate from the preferred Stage 8B native-generation
+control and is not the default. `semantic_candidate`, `proof_only`, and related
+profiles are experimental and remain available for reproducibility.
 
-Score the completed frozen run without new API calls:
-
-```bash
-.venv/bin/python -m wattbot production-evaluate \
-  --output outputs/research/linux_migration_20261115/source_native_integration/fresh_production
+```text
+canonical candidate: retrieval -> native answer -> configured source-bound proof -> export
+native-first opt-in: retrieval -> native answer ->
+  accepted native answer OR proof only after explicit native abstention -> export
+Stage 8B A/B/C: shared retrieval -> one native-only answer per arm; no proof calls
 ```
 
-New evaluations require a question-only permitted-development freeze and current
-source/provider/ownership receipts. Unknown charges halt; exact completed orphan
-responses are reused only when their request identity is unchanged. Never print
-the credential, reset accounting or access locked/frozen evaluation labels.
-Historical run authorizations bind their original source snapshots and must not
-be silently rewritten after code changes. New inference uses `production-run`
-with a newly frozen protocol, the current policy and canonical global guard.
+See [Architecture](docs/ARCHITECTURE.md), [Research progress](docs/RESEARCH_PROGRESS.md),
+and the [asset manifest](docs/ASSET_MANIFEST.md) before running anything.
 
-## Historical control/reference commands — not current authorization
+## Windows setup
 
-The preserved Windows/control examples below describe earlier research. Do not
-execute them on the backup or treat their budget flags as spending permission.
-
-Use the existing environment; no model download or index rebuild is needed:
+Python 3.11 or newer is required. The project dependencies and optional test
+dependency are declared in `pyproject.toml`. The pinned Kohaku source checkout,
+PDF corpus, native index, and local embedding snapshot are external runtime
+assets; a Git clone by itself is not a complete inference environment.
 
 ```powershell
-cd E:\WattBot2026
-$py = '.\.venv-phase2\Scripts\python.exe'
+Set-Location (git rev-parse --show-toplevel)
+py -3.11 -m venv .venv
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install --upgrade pip
+& $py -m pip install -e '.[test]'
 & $py -m wattbot --help
+& $py -m wattbot inference --help
 ```
 
-Run the frozen 16-question **development** benchmark (paid, only when you choose to run):
+Provide `OPENROUTER_API_KEY` in the current PowerShell process only when an
+authorized provider operation requires it. Do not put credentials in source,
+reports, or committed `.env` files. The environment check reports key presence
+without printing its value:
 
 ```powershell
-# OPENROUTER_API_KEY must be available in THIS PowerShell process.
-# If saved as a Windows user environment variable, import it without displaying it:
-if (-not $env:OPENROUTER_API_KEY) {
-  $env:OPENROUTER_API_KEY = [Environment]::GetEnvironmentVariable('OPENROUTER_API_KEY', 'User')
-}
-if (-not $env:OPENROUTER_API_KEY) { throw 'Set OPENROUTER_API_KEY in this PowerShell session first.' }
-
-& $py -m wattbot run `
-  --benchmark outputs/core_v2/working_v1 `
-  --output outputs/benchmark `
-  --model deepseek/deepseek-v4.1-flash-1017 `
-  --max-dollars 5 --approve-spend 5 --max-calls 48
-
-if ($LASTEXITCODE -eq 0) {
-  & $py -m wattbot evaluate --benchmark outputs/core_v2/working_v1 --run outputs/benchmark
-}
+& $py -m wattbot inference-environment
 ```
 
-The cap includes one public model-catalog request and at most 47 model requests;
-zero retries. Each question permits at most two evidence/recovery generations.
-Current pricing is checked before completion requests; provider price ceilings,
-byte/token bounds and durable reservations enforce the cap. A missing/unsupported
-model, unverified price, uncertain charge or operational failure halts the run.
-Use `--resume` with the identical command/configuration after a clean interruption.
-Failed/unknown requests require reconciliation; they are never automatically retried.
-A pre-existing output directory requires `--resume`; it is never overwritten.
+## Assets and indexes
 
-Results: `submission.csv`, `questions/*.json`, raw `request-*`/`response-*`,
-`requests.json`, `configuration.json`, and post-run `evaluation.json`.
-Evaluation uses the unchanged official `Score.py` on selected development IDs only.
-Locked development and frozen validation are excluded from inference/evaluation.
+The active canonical Kohaku path expects the pinned Kohaku source at commit
+`f3d27c8d24616b75508795766355632640979e5b`, the 122-document source corpus, the
+frozen native KVault index under
+`outputs/research/backbone_duel_20261114/kohaku_index`, and the local
+`jinaai/jina-embeddings-v3` snapshot at revision
+`ab036b023d30b4d1138c4c3bfa9f0c445ab455d6`. These are ignored/external assets.
+The current native index occupies about 907 MB; source PDFs occupy about 319 MB.
+Exact files, sizes, hashes to check, compatible loading, and rebuild prerequisites
+are in [ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
 
-Generate the full 317-question competition submission through the same pipeline:
+The sparse BM25 index at `indexes/bm25` and BGE dense index at
+`indexes/phase2/bge` support other repository paths; they are not substitutes for
+the pinned Kohaku native index. Do not mix indexes with a different corpus
+fingerprint or upstream commit.
+
+For a new corpus download, first inspect metadata without network access, then
+download only if the dataset terms and workspace policy permit it:
 
 ```powershell
-# Choose and explicitly approve a separate submission budget before executing.
-# Set $SubmissionBudget yourself; a full run can require 634 model calls.
-& $py -m wattbot submit --output outputs/submission `
-  --model deepseek/deepseek-v4.1-flash-1017 `
-  --max-calls 635 --max-dollars $SubmissionBudget --approve-spend $SubmissionBudget
+& $py .\download_corpus.py --metadata data\raw\metadata.csv --out data\papers --dry-run
+# Download is an explicit separate operation:
+& $py .\download_corpus.py --metadata data\raw\metadata.csv --out data\papers
 ```
 
-Offline verification (no API calls):
+`python -m wattbot parse` and `python -m wattbot index` build the repository's
+parsed corpus and BM25 index. The native Kohaku KVault build routine is
+`wattbot.kohaku_live.prepare(root, reference, output)`; there is no dedicated
+public CLI subcommand for that build. It requires the pinned source, all source
+PDFs, parsed/index inputs, and the exact local Jina snapshot. See the manifest
+before attempting a rebuild. No assets are downloaded automatically by the
+inference loader.
+
+## Offline checks
+
+Use the focused test set below for the current native, routing, export, and
+Stage 8B runner contracts. These commands do not invoke a provider:
 
 ```powershell
-& $py -m pytest tests -q
-& $py -m wattbot smoke --output outputs/smoke
+& $py -m pytest -q tests\test_native_evidence_first.py tests\test_stage8c_abc_runner.py tests\test_canonical_inference.py tests\test_kohaku_production.py tests\test_submission.py
+& $py -m wattbot smoke --output outputs\research\collaborator_smoke_YYYYMMDD
 ```
 
-The smoke uses actual cached BM25/BGE/FAISS/cross-encoder retrieval and a narrow
-local literal extractor over an original source statement. It verifies wiring,
-provenance, calculations and serialization; it does not measure LLM accuracy.
-Native PDF extraction/rendering is available for targeted recovery. Paid vision
-is disabled. Commands `parse`, `index`, `query` and `download` use the same CLI.
-Install a new environment with `pip install -r requirements.txt` if needed.
+The smoke command uses local retrieval and cached assets. It is a wiring check,
+not an answer-quality evaluation. Choose a fresh output directory each time;
+the command refuses to reuse an existing smoke directory. `--help` is
+authoritative if options differ from these examples.
 
-Consolidation removed `experiments/` and its runners, legacy phase modules,
-alternate retrieval orchestration, old answer normalization/generation, obsolete
-tests, duplicate phase plans, root downloader, temporary scripts and generated
-package metadata. Useful Core V2 and transport tests now live under `tests/`.
-No parallel Phase C inference remains; historical scored outputs remain available.
+## Native inference and submission export
 
-Original datasets/PDFs, indexes/model caches, official scorer, split/locked
-manifests, research provenance and historical benchmark/checkpoint outputs remain
-in place. Historical `phase2` cache paths and `outputs/core_v2/working_v1` are kept
-as artifact locations, not runnable architectures. Research documents are dated
-historical findings; this README defines current commands.
-An external recovery snapshot was saved before deleting old implementations:
-`C:/Users/tribu/AppData/Local/Temp/vscode-agent-codex-sandbox-x3cdBW/WattBot-before-consolidation.zip`.
+Inference is run-scoped and requires a fresh protocol, explicit run-specific
+authorization, current preflight, and single-writer ownership. Preparing or
+dry-running does not authorize spending. The example below shows the real CLI
+sequence; supply a new run path and a budget that has been separately approved.
+The full cohort is the competition question set, so protect predictions and
+follow competition rules.
 
-The interrupted historical `outputs/core_v2/live_comparison_v1/paired` ledger has
-one reserved request with unknown outcome/cost. It is preserved and must be
-reconciled before treating any earlier comparison as complete.
+```powershell
+$run = 'outputs\runs\candidate-full-YYYYMMDD'
+$auth = Join-Path $run 'authorization.json'
+& $py -m wattbot inference prepare --profile candidate --cohort full --output $run
+& $py -m wattbot inference dry-run --profile candidate --cohort full --output $run
+# Authorize only after the protocol, budget, provider route, and single-writer checks are reviewed.
+& $py -m wattbot inference authorize --profile candidate --cohort full --output $run `
+  --authorization $auth --maximum-actual-spend-usd '<approved-cap>' `
+  --confirmation '<explicit approval text>' --ownership-confirmation '<single-writer confirmation>'
+& $py -m wattbot inference preflight --profile candidate --cohort full --output $run --authorization $auth
+& $py -m wattbot inference run --profile candidate --cohort full --output $run --authorization $auth
+& $py -m wattbot inference export --profile candidate --cohort full --output $run
+```
 
-Redundant standalone preflight/smoke receipts and old pytest XML were removed. Current checks are outputs/test_results.xml and
-outputs/smoke/receipt.json; outputs/cleanup_receipt.json lists removed check files.
+For the optional native-first policy, replace `candidate` with
+`native_first_proof_on_abstention`. `native_evidence_v1` and
+`native_evidence_prompt_v1` are distinct opt-in profiles; they do not change the
+default. Do not use development labels in inference. Do not treat old receipts or
+this documentation as spending authorization.
+
+The export action writes the production-compatible CSV from the selected run.
+For a completed development evaluation, use the unchanged scorer with its real
+solution and prediction CSVs:
+
+```powershell
+& $py .\Score.py .\path\to\authorized_solution.csv .\path\to\submission.csv
+```
+
+The Stage 8B run and score receipts are under
+`outputs/research/stage8c_fresh_abc/runs/run_stage8c_abc_20261120T172445Z_703a1ca2`.
+The `outputs/` tree is ignored and is not part of a normal Git clone; compact
+results are summarized in `docs/RESEARCH_PROGRESS.md`.
+
+## Research and reproducibility
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Research progress and measured results](docs/RESEARCH_PROGRESS.md)
+- [Assets and index inventory](docs/ASSET_MANIFEST.md)
+- [Reproducibility](docs/REPRODUCIBILITY.md)
+- [Next steps](docs/NEXT_STEPS.md)
+- [Collaborator handoff](docs/COLLABORATOR_HANDOFF.md)
+
+Large outputs, PDFs, indexes, model caches, virtual environments, and credentials
+are intentionally not committed. Check these files before assuming a collaborator
+can reproduce an inference run.
