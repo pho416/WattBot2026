@@ -3,3 +3,8 @@
 configs/inference/candidate.json -text
 Score.py -text
 repro/stage8f/native_multiarm_runner.py -text
+# Stage 10A completion receipt pins these sources as byte-exact Windows working copies (CRLF); keep them
+# byte-exact so the Stage 10A / 11A integrity gates hold on every platform.
+wattbot/kohaku_live.py -text
+wattbot/openrouter_resume.py -text
+wattbot/api_budget.py -text
