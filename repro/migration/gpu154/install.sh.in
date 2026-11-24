@@ -176,6 +176,21 @@ for e in plan['MISSING']:
     done += 1
     if done % 500 == 0: print(f'      {done}/{len(plan["MISSING"])}', flush=True)
 print(f'      copied {done} files')
+# empty directories are meaningful (e.g. the Kohaku reference .git/refs); create them, never remove anything
+made = 0
+for d in m.get('empty_directories', []):
+    if d['remote_relative_path']:
+        rel = Path(d['remote_relative_path'])
+        if rel.parts[0] in FORBIDDEN or rel.is_absolute() or '..' in rel.parts:
+            print('refusing unsafe directory', rel); sys.exit(1)
+        target = repo / rel
+    else:
+        target = ext / Path(*Path(d['package_path']).parts[1:])
+    if target.exists() and not target.is_dir():
+        print('CONFLICT: expected a directory, found a file:', target); sys.exit(3)
+    if not target.is_dir():
+        target.mkdir(parents=True); made += 1
+print(f'      empty directories: {len(m.get("empty_directories", []))} required, {made} created')
 
 # environment file for the external caches (no credentials)
 envf = ext / 'wattbot_env.sh'

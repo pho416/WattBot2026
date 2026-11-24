@@ -26,7 +26,7 @@ SCRATCH="${WB_SCRATCH:-${TMPDIR:-/tmp}/${USER:-wattbot}/wattbot_validate}"
 REPLAY="${WB_REPLAY:-cohort17}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 OUT="$PKG/validation_$STAMP"
-mkdir -p "$OUT"
+mkdir -p "$OUT" "$SCRATCH"
 if [ -n "${WB_PYTHON:-}" ]; then PY="$WB_PYTHON"
 elif [ -x "$REPO/.venv/bin/python" ]; then PY="$REPO/.venv/bin/python"
 else PY="$(command -v python3)"; fi
@@ -73,6 +73,13 @@ for e in m['files']:
 for k, v in st.items(): print(f'{k:9s} {len(v)}')
 req_bad = [x for k in ('MISSING', 'MISMATCH') for x in st[k] if x[1]]
 for g, r, d in req_bad[:30]: print('  required problem:', g, d)
+for d in m.get('empty_directories', []):
+    t = repo / d['remote_relative_path'] if d['remote_relative_path'] else ext / Path(*Path(d['package_path']).parts[1:])
+    if not t.is_dir():
+        st['MISSING'].append((d['group'], d['required'], str(t) + '/ (directory)'))
+        print('  missing directory:', t)
+print(f"empty directories required: {len(m.get('empty_directories', []))}")
+req_bad = [x for k in ('MISSING', 'MISMATCH') for x in st[k] if x[1]]
 opt_bad = [x for k in ('MISSING', 'MISMATCH') for x in st[k] if not x[1]]
 if opt_bad: print(f'  optional assets not identical: {len(opt_bad)} (budget ledger / caches; see report)')
 json.dump({k: v for k, v in st.items() if k != 'IDENTICAL'}, open(out / 'assets.json', 'w'), indent=1)
@@ -167,7 +174,12 @@ for name, p, q in (
         ok = False; print(f'{name}: FAILED {e}')
 sys.exit(0 if ok else 1)
 PY
-[ $? -eq 0 ] && result indexes PASS || result indexes FAIL
+idx_rc=$?
+KOHAKU="$REPO/outputs/research/linux_migration_20261115/upstream/kohaku"
+KREV="$(git -c safe.directory="$KOHAKU" -C "$KOHAKU" rev-parse HEAD 2>/dev/null)"
+echo "KohakuRAG reference pin: ${KREV:-unreadable} (expected f3d27c8d24616b75508795766355632640979e5b)"
+[ "$KREV" = "f3d27c8d24616b75508795766355632640979e5b" ] || idx_rc=1
+[ $idx_rc -eq 0 ] && result indexes PASS || result indexes FAIL
 
 # ------------------------------------------------------------------ 7. focused tests
 section "7. Focused tests"

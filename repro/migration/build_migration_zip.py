@@ -188,6 +188,30 @@ def select(repo):
     return out, missing, excluded
 
 
+def empty_dirs(repo):
+    """Empty directories inside the selected trees. They carry meaning (e.g. a nested ``.git/refs`` without which
+    git no longer recognises the Kohaku reference checkout), so they are archived and recreated by install.sh."""
+    out = []
+    for group, category, required, rel, purpose, extra in SPEC:
+        src = repo / rel
+        if not src.is_dir():
+            continue
+        for d, dirs, files in os.walk(src):
+            dirs[:] = sorted(x for x in dirs if not excluded_dir(x))
+            if not os.listdir(d):
+                out.append({'package_path': f'repo_overlay/{Path(d).relative_to(repo).as_posix()}',
+                            'remote_relative_path': Path(d).relative_to(repo).as_posix(), 'group': group,
+                            'required': required})
+    for src_s, dest, *_ in EXTERNAL:
+        src = Path(src_s)
+        if src.is_dir():
+            for d, dirs, files in os.walk(src):
+                if not os.listdir(d):
+                    out.append({'package_path': f'{dest}/{Path(d).relative_to(src).as_posix()}',
+                                'remote_relative_path': None, 'group': 'external_assets', 'required': False})
+    return out
+
+
 STORED = ('.gz', '.png', '.jpg', '.jpeg', '.zip', '.safetensors', '.pkl')
 TOP = 'WattBot2026_GPU154_Update'
 
@@ -228,6 +252,12 @@ def build(repo, out_zip, report_md, commit):
             sums.append((e['sha256'], e['package_path']))
             if i % 2000 == 0:
                 print(f'  {i}/{len(items)} files, {time.time() - t0:.0f}s', flush=True)
+        dirs = empty_dirs(repo)
+        for d in dirs:
+            zi = zipfile.ZipInfo(f"{TOP}/{d['package_path']}/", date_time=time.localtime()[:6])
+            zi.create_system = 3
+            zi.external_attr = (0o040755 << 16) | 0x10  # unix directory + MS-DOS directory flag
+            z.writestr(zi, b'')
         here = Path(__file__).resolve().parent / 'gpu154'
         controls = {}
         for name in ('install.sh', 'validate.sh'):
@@ -252,7 +282,8 @@ def build(repo, out_zip, report_md, commit):
         manifest = {'schema': 'wattbot-gpu154-migration-manifest-v2', 'expected_commit': commit,
                     'created_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'source_repo': str(repo),
                     'archive_top_directory': TOP, 'totals': totals, 'total_files': len(entries),
-                    'total_bytes': sum(e['size'] for e in entries), 'excluded_file_count': excluded, 'files': entries}
+                    'total_bytes': sum(e['size'] for e in entries), 'excluded_file_count': excluded,
+                    'empty_directories': dirs, 'files': entries}
         mdata = (json.dumps(manifest, indent=1) + '\n').encode('utf-8')
         z.writestr(zinfo('migration_manifest.json'), mdata)
         sums.append((hashlib.sha256(mdata).hexdigest(), 'migration_manifest.json'))
@@ -271,9 +302,14 @@ def verify(out_zip, repo):
             h, p = line.split('  ', 1)
             sums[p] = h
         m = json.loads(z.read(f'{TOP}/migration_manifest.json'))
-        names = {n[len(TOP) + 1:] for n in z.namelist()} - {'SHA256SUMS.txt'}
+        names = {n[len(TOP) + 1:] for n in z.namelist() if not n.endswith('/')} - {'SHA256SUMS.txt'}
         if names != set(sums):
             raise SystemExit(f'member list != SHA256SUMS: {sorted(names ^ set(sums))[:10]}')
+        dir_members = {n[len(TOP) + 1:].rstrip('/') for n in z.namelist() if n.endswith('/')}
+        missing_dirs = [d['package_path'] for d in m.get('empty_directories', []) if d['package_path'] not in dir_members]
+        if missing_dirs:
+            raise SystemExit(f'empty directories missing from archive: {missing_dirs}')
+        print('empty directories archived:', [d['package_path'] for d in m.get('empty_directories', [])])
         bad = 0
         for rel, h in sums.items():
             d = hashlib.sha256()
