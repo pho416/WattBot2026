@@ -1,0 +1,10 @@
+# FUTURE, ISOLATED PaddleOCR environment (PP-Chart2Table, OCR, layout detection). NOT VALIDATED; never install into
+# the core or VLM environments (Paddle pins its own CUDA/cuDNN and numpy).
+# 1) Install paddlepaddle-gpu for GPU154's CUDA version from the official Paddle index, e.g.
+#      python -m pip install paddlepaddle-gpu==<version> -i https://www.paddlepaddle.org.cn/packages/stable/cu<XYZ>/
+#    (choose <version>/<XYZ> after reading `nvidia-smi`; verify with `python -c "import paddle; paddle.utils.run_check()"`)
+# 2) Then:
+paddleocr>=3.0      # PaddleOCR 3.x provides the PP-Chart2Table and layout pipelines
+pillow
+pandas
+pytest

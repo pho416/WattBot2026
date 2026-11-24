@@ -1,0 +1,16 @@
+# FUTURE, ISOLATED raster-VLM environment (Qwen3.5-9B/4B, ChartVerse-8B/4B). NOT VALIDATED; never install into the
+# core environment. Resolve exact versions on GPU154 against its CUDA driver, then freeze them here before any run.
+# Weights are NOT part of the migration; download only when that experiment is authorized, pinned by revision.
+#   python 3.11, CUDA wheel of torch matching `nvidia-smi` (e.g. --index-url https://download.pytorch.org/whl/cu124)
+torch
+torchvision
+transformers        # must support the chosen Qwen3.5 / ChartVerse revision (check each model card)
+accelerate
+safetensors
+huggingface_hub
+pillow
+qwen-vl-utils       # Qwen-family image preprocessing helpers (check model card)
+# optional, only if serving with vLLM is chosen:  vllm
+pymupdf==2.1        # only to read the frozen benchmark crops consistently with the core environment
+pandas
+pytest

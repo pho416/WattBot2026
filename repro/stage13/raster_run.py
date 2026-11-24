@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from repro.stage13.raster_classical import digitize  # noqa: E402
 
-PIN = json.loads(Path('E:/GPU154_Export/stage13_model_cache/DEPLOT_PIN.json').read_text())
+# Pinned model cache outside the repo; WATTBOT_STAGE13_MODEL_CACHE overrides the Windows default (portable).
+MODEL_CACHE = Path(os.environ.get('WATTBOT_STAGE13_MODEL_CACHE') or 'E:/GPU154_Export/stage13_model_cache')
+PIN = json.loads((MODEL_CACHE / 'DEPLOT_PIN.json').read_text())
+PIN['path'] = str(MODEL_CACHE / 'hf' / ('models--' + PIN['repo'].replace('/', '--')) / 'snapshots' / PIN['revision'])
 PROMPT = 'Generate underlying data table of the figure below:'
 
 

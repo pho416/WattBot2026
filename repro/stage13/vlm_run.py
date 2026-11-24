@@ -15,7 +15,10 @@ from pathlib import Path
 import sys
 import time
 
-PIN = json.loads(Path('E:/GPU154_Export/stage13_model_cache/SMOLVLM_PIN.json').read_text())
+# Pinned model cache outside the repo; WATTBOT_STAGE13_MODEL_CACHE overrides the Windows default (portable).
+MODEL_CACHE = Path(os.environ.get('WATTBOT_STAGE13_MODEL_CACHE') or 'E:/GPU154_Export/stage13_model_cache')
+PIN = json.loads((MODEL_CACHE / 'SMOLVLM_PIN.json').read_text())
+PIN['path'] = str(MODEL_CACHE / 'hf' / ('models--' + PIN['repo'].replace('/', '--')) / 'snapshots' / PIN['revision'])
 MIN_AVAILABLE_GB = 3.0
 TASKS = {
     'A': ('Look at this image. Is it a data chart, meaning a plot of numbers such as a line chart, bar chart, scatter plot, '

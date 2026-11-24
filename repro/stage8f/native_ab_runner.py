@@ -21,6 +21,21 @@ JINA_MODULE_REVISION = 'bd55a5ec8e6c0fb1d6c26efb4b6a4a74ce8a88d3'
 JINA_REVISION = 'ab036b023d30b4d1138c4c3bfa9f0c445ab455d6'
 
 
+def _relocated(recorded, run):
+    """Map a receipt path recorded on another host (e.g. ``E:\\...\\<run>\\x``) into this workspace's ``run``.
+
+    Portability only: an existing recorded path is used unchanged (original Windows behaviour); otherwise the
+    suffix after the reference run directory name is resolved under ``run``. Callers still hash-verify the file.
+    """
+    path = Path(recorded)
+    if path.is_file():
+        return path
+    parts = str(recorded).replace('\\', '/').split('/')
+    if run.name in parts:
+        return run.joinpath(*parts[parts.index(run.name) + 1:])
+    return path
+
+
 def verified_jina_materialization(root):
     """Resolve the previously hash-verified, offline Jina materialization.
 
@@ -47,11 +62,11 @@ def verified_jina_materialization(root):
             provenance.get('verified_source_and_copy_files') != 35):
         raise ContractError('Pinned Jina snapshot materialization is incomplete')
     for item in material.get('records', []):
-        copied = Path(item['copy_path'])
+        copied = _relocated(item['copy_path'], run)
         if not copied.is_file() or file_hash(copied) != item.get('copy_sha256'):
             raise ContractError('Pinned local Jina materialized file hash mismatch: ' + copied.name)
     for item in provenance.get('dynamic_modules', []):
-        path = Path(item['module_cache_path'])
+        path = _relocated(item['module_cache_path'], run)
         if not path.is_file() or file_hash(path) != item.get('sha256') or item.get('matches_verified_copy') is not True:
             raise ContractError('Pinned Jina dynamic source hash mismatch: ' + path.name)
     snapshot = run / 'runtime3_cache/local_model_snapshot'

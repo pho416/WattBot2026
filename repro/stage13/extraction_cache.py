@@ -23,7 +23,8 @@ import pickle
 import tempfile
 
 SCHEMA = 'wattbot-stage13-extraction-cache-v1'
-DEFAULT_ROOT = Path('E:/GPU154_Export/stage13_extraction_cache')
+# Portable override (e.g. Linux hosts); the Windows default is unchanged. Entries are content-keyed (no paths).
+DEFAULT_ROOT = Path(os.environ.get('WATTBOT_EXTRACTION_CACHE') or 'E:/GPU154_Export/stage13_extraction_cache')
 
 
 def _sha(b):

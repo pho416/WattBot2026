@@ -1,0 +1,36 @@
+# WattBot core research environment (Linux x86_64, Python 3.11) - exact versions of the Windows environment that
+# produced the frozen native20 / Stage 13 request hashes. Covers Kohaku dense retrieval (Jina v3, CPU), FTS5 BM25 and
+# BM25L fusion, C2, vector-figure recovery, frozen request construction, native evaluation, extraction cache.
+#
+# Hash-critical pins (do not float):
+#   pymupdf==2.1            table/boundary/vector extraction + extraction-cache key (VersionBind "2.1")
+#   torch / transformers / tokenizers / sentence-transformers   Jina query embeddings -> dense ranking
+#   kohakuvault==1.1.0      KVault index store for native.db
+# The builders force CPU (CUDA_VISIBLE_DEVICES=''), 4 threads, so a CPU torch wheel is sufficient and preferred.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.9.1+cpu
+transformers==4.57.6
+tokenizers==0.22.2
+sentence-transformers==5.1.2
+safetensors==0.8.0
+huggingface_hub==0.36.2
+einops==0.8.2
+kohakuvault==1.1.0
+pymupdf==2.1
+pymupdf4llm==2.1
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+scikit-learn==1.9.1
+regex==2026.11.18
+pillow==13.0.0
+httpx==0.28.1
+requests==2.34.2
+pydantic==2.14.3
+openai==2.29.0
+python-dotenv==1.1.0
+packaging==26.3
+tqdm==4.70.1
+pytest==9.2.0
+bm25s==0.3.16
+psutil==7.2.2
