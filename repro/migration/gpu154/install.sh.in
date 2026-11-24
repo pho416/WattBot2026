@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# install.sh - merge the WattBot2026 GPU154 migration archive into the existing GPU154 checkout.
+#
+#   cd /mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026/
+#   bash WattBot2026_GPU154_Update/install.sh            # normal run (idempotent; safe to repeat)
+#   bash WattBot2026_GPU154_Update/install.sh --dry-run  # report only, copy nothing
+#   bash WattBot2026_GPU154_Update/install.sh --skip-conflicts   # install everything else, leave conflicts untouched
+#
+# What it does
+#   1. checks the repository is at the expected commit (or a descendant of it)
+#   2. verifies every archive file against SHA256SUMS.txt (stops on any difference)
+#   3. classifies every asset in migration_manifest.json against the destination:
+#        MISSING  -> copied (temp file + atomic rename, re-hashed after copy)
+#        IDENTICAL-> skipped
+#        CONFLICT -> a different file already exists: reported; by default NOTHING is copied and the script stops
+#   4. places the external caches outside the repository and writes an environment file for them
+# It never deletes or overwrites existing files, never touches .git (of the repository), virtual environments,
+# .aws, .codex, .env* or other credentials, never rebuilds indexes, never calls the network.
+#
+# Overrides (normally not needed): WB_REPO (repository root), WB_EXT (external cache root).
+set -uo pipefail
+
+EXPECTED_COMMIT="@EXPECTED_COMMIT@"
+DEFAULT_REPO="/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026"
+PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${WB_REPO:-$DEFAULT_REPO}"
+EXT="${WB_EXT:-$(dirname "$REPO")/wattbot_external}"
+MODE="install"
+for a in "$@"; do
+  case "$a" in
+    --dry-run) MODE="dry-run" ;;
+    --skip-conflicts) MODE="skip-conflicts" ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    *) echo "unknown option: $a" >&2; exit 2 ;;
+  esac
+done
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
+
+command -v python3 >/dev/null || die "python3 not found (standard library only is required)"
+command -v git >/dev/null || die "git not found"
+
+say "== WattBot2026 GPU154 migration install ($MODE)"
+say "archive dir : $PKG"
+say "repository  : $REPO"
+say "external    : $EXT"
+[ -d "$REPO/.git" ] && [ -f "$REPO/pyproject.toml" ] && [ -d "$REPO/wattbot" ] || die "not the WattBot2026 repository: $REPO"
+
+# ---------------------------------------------------------------- 1. expected commit
+HEAD="$(git -C "$REPO" rev-parse HEAD)" || die "cannot read git HEAD"
+if [ "$HEAD" = "$EXPECTED_COMMIT" ]; then
+  say "git HEAD    : $HEAD (expected commit)"
+elif git -C "$REPO" merge-base --is-ancestor "$EXPECTED_COMMIT" HEAD 2>/dev/null; then
+  say "git HEAD    : $HEAD (descendant of expected $EXPECTED_COMMIT) - OK"
+else
+  die "repository HEAD $HEAD does not contain the expected commit $EXPECTED_COMMIT.
+      Run 'git pull --ff-only' first (after the commits were pushed from Windows)."
+fi
+# protected tracked files must be byte-exact after the pull
+python3 - "$REPO" <<'PY' || die "protected tracked files differ from their pinned hashes (see above)"
+import hashlib, sys
+from pathlib import Path
+r = Path(sys.argv[1]); bad = 0
+for rel, h in (('Score.py', '73f3099ae1e680f71abddc5be8a6fd462c693ad021289acf3022f261c7edd5c4'),
+               ('configs/inference/candidate.json', '2b3271a52aa9f9b8d5c9823bce4b6a010c65cd019d3ebf5624ae2826c0a51724'),
+               ('repro/stage8f/native_multiarm_runner.py', '022cda2c1eb89bdbe1cd6d737f538886ca230f314a4852231a4d2329099ce3b1')):
+    ok = (r / rel).is_file() and hashlib.sha256((r / rel).read_bytes()).hexdigest() == h
+    bad += not ok; print(('protected OK ' if ok else 'protected BAD ') + rel)
+sys.exit(1 if bad else 0)
+PY
+
+# ---------------------------------------------------------------- 2-4. verify, classify, copy
+python3 - "$PKG" "$REPO" "$EXT" "$MODE" <<'PY'
+import hashlib, json, os, shutil, sys, tempfile, time
+from pathlib import Path
+
+pkg, repo, ext, mode = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+FORBIDDEN = {'.git', '.venv', '.venv-kaggle', '.aws', '.codex', '.ssh', '.step5-local-env'}
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+def gb(n): return f'{n / 1e9:.3f} GB'
+
+# 2. archive integrity
+sums = {}
+for line in (pkg / 'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines():
+    h, rel = line.split('  ', 1)
+    sums[rel] = h
+print(f'\n[1/3] verifying {len(sums)} archive files against SHA256SUMS.txt ...', flush=True)
+bad = [rel for rel, h in sums.items() if not (pkg / rel).is_file() or sha256(pkg / rel) != h]
+if bad:
+    print('ARCHIVE CORRUPT OR INCOMPLETE:', *bad[:20], sep='\n  ')
+    print('Re-upload the ZIP in binary mode and unzip again.'); sys.exit(1)
+print('      archive OK')
+m = json.loads((pkg / 'migration_manifest.json').read_text(encoding='utf-8'))
+
+# 3. classify
+plan = {'MISSING': [], 'IDENTICAL': [], 'CONFLICT': []}
+for e in m['files']:
+    if e['group'] == '0_control_files':
+        continue
+    src = pkg / e['package_path']
+    if sums.get(e['package_path']) != e['sha256']:
+        print('manifest/SHA256SUMS disagree for', e['package_path']); sys.exit(1)
+    if e['remote_relative_path']:
+        rel = Path(e['remote_relative_path'])
+        if rel.parts[0] in FORBIDDEN or rel.is_absolute() or '..' in rel.parts:
+            print('refusing unsafe destination', rel); sys.exit(1)
+        dst = repo / rel
+    else:  # external asset: external_assets/<name>/<rest>
+        dst = ext / Path(*Path(e['package_path']).parts[1:])
+    e['_src'], e['_dst'] = src, dst
+    if dst.is_symlink() or (dst.exists() and not dst.is_file()):
+        plan['CONFLICT'].append(e)
+    elif not dst.exists():
+        plan['MISSING'].append(e)
+    elif dst.stat().st_size == e['size'] and sha256(dst) == e['sha256']:
+        plan['IDENTICAL'].append(e)
+    else:
+        plan['CONFLICT'].append(e)
+print('\n[2/3] destination status')
+for k in ('MISSING', 'IDENTICAL', 'CONFLICT'):
+    print(f"      {k:9s} {len(plan[k]):6d} files {gb(sum(e['size'] for e in plan[k])):>11s}")
+stamp = time.strftime('%Y%m%d_%H%M%S')
+rep = pkg / f'install_report_{stamp}.json'
+def report(extra):
+    json.dump({'mode': mode, 'repo': str(repo), 'external_root': str(ext), 'time': stamp,
+               **{k.lower(): [str(e['_dst']) for e in v] for k, v in plan.items()}, **extra},
+              open(rep, 'w'), indent=1)
+if plan['CONFLICT']:
+    print('\nCONFLICTS (an existing file differs from the archive; nothing was overwritten):')
+    for e in plan['CONFLICT'][:50]:
+        print('   ', e['_dst'])
+    if len(plan['CONFLICT']) > 50: print(f"    ... {len(plan['CONFLICT']) - 50} more (see {rep.name})")
+    print('  Inspect each file. To keep yours: re-run with --skip-conflicts (installs everything else).')
+    print('  To take the archive version: move your file aside (e.g. mv f f.pre_migration) and re-run.')
+    print('  outputs/research/backbone_api_budget: never replace a GPU154 ledger without reconciling it by hand.')
+    if mode != 'skip-conflicts':
+        report({'result': 'STOPPED_ON_CONFLICT'}); print(f'\nreport: {rep}'); sys.exit(3)
+need = sum(e['size'] for e in plan['MISSING'])
+for root in {repo, ext}:
+    probe = root
+    while not probe.exists(): probe = probe.parent
+    free = shutil.disk_usage(probe).free
+    if need > free * 0.95:
+        print(f'not enough free space at {probe}: need {gb(need)}, free {gb(free)}'); sys.exit(1)
+if mode == 'dry-run':
+    report({'result': 'DRY_RUN'}); print(f'\ndry run: would copy {len(plan["MISSING"])} files ({gb(need)}); report: {rep}')
+    sys.exit(0)
+
+# 4. copy missing files atomically, verify after copy
+print(f'\n[3/3] copying {len(plan["MISSING"])} files ({gb(need)}) ...', flush=True)
+done = 0
+for e in plan['MISSING']:
+    dst = e['_dst']
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix='.wbmig-', dir=dst.parent)
+    os.close(fd)
+    try:
+        shutil.copy2(e['_src'], tmp)
+        if sha256(tmp) != e['sha256']:
+            raise RuntimeError(f'post-copy hash mismatch: {dst}')
+        if dst.exists():  # appeared concurrently -> never overwrite
+            raise RuntimeError(f'destination appeared during install: {dst}')
+        os.replace(tmp, dst)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
+    done += 1
+    if done % 500 == 0: print(f'      {done}/{len(plan["MISSING"])}', flush=True)
+print(f'      copied {done} files')
+
+# environment file for the external caches (no credentials)
+envf = ext / 'wattbot_env.sh'
+ext.mkdir(parents=True, exist_ok=True)
+content = ('# WattBot2026 GPU154 external caches (written by install.sh)\n'
+           f'export WATTBOT_EXTRACTION_CACHE="{ext}/stage13_extraction_cache"\n'
+           f'export WATTBOT_STAGE13_MODEL_CACHE="{ext}/stage13_model_cache"\n'
+           f'export PYTHONPATH="{repo}${{PYTHONPATH:+:$PYTHONPATH}}"\n')
+if not envf.exists() or envf.read_text() != content:
+    envf.write_text(content)
+print(f'      environment file: {envf}  (use: source {envf})')
+report({'result': 'INSTALLED_WITH_CONFLICTS_SKIPPED' if plan['CONFLICT'] else 'INSTALLED', 'copied': done})
+print(f'\nINSTALL {"COMPLETE (conflicts left untouched)" if plan["CONFLICT"] else "COMPLETE"}; report: {rep}')
+sys.exit(4 if plan['CONFLICT'] else 0)
+PY
+rc=$?
+case $rc in
+  0) say "Next: bash $(basename "$PKG")/validate.sh" ;;
+  3) say "Install stopped because of conflicts (exit 3). Nothing was overwritten." ;;
+  4) say "Installed; conflicting files were left untouched (exit 4)." ;;
+esac
+exit $rc

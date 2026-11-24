@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# validate.sh - offline validation of the migrated WattBot2026 workspace on GPU154.
+#
+#   cd /mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026/
+#   bash WattBot2026_GPU154_Update/validate.sh
+#
+# Sections: git+protected | assets | gpu/disk | python env | embedding model | indexes | focused tests |
+#           frozen request replay (BD_C2_V / BD_C2_F_V functionality) | summary.
+# No paid/provider calls (the replay blocks the network itself), no model downloads, no GPU inference, no writes to
+# repository assets: replay work files and a COPY of the extraction cache go to $WB_SCRATCH (default /tmp/$USER).
+#
+# Environment (optional):
+#   WB_PYTHON=/path/to/python   interpreter of the core environment (default: $REPO/.venv/bin/python, else python3)
+#   WB_REPLAY=representative|cohort17|native20|none   deepest replay set (default cohort17; each set runs only if the
+#                                                     previous one passed: representative -> cohort17 -> native20)
+#   WB_SCRATCH=/local/disk      scratch for replay work dirs (needs ~1.5 GB; prefer a local, non-NFS disk)
+#   WB_REPO, WB_EXT             overrides (normally not needed)
+set -uo pipefail
+
+EXPECTED_COMMIT="@EXPECTED_COMMIT@"
+DEFAULT_REPO="/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026"
+PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${WB_REPO:-$DEFAULT_REPO}"
+EXT="${WB_EXT:-$(dirname "$REPO")/wattbot_external}"
+SCRATCH="${WB_SCRATCH:-${TMPDIR:-/tmp}/${USER:-wattbot}/wattbot_validate}"
+REPLAY="${WB_REPLAY:-cohort17}"
+STAMP="$(date +%Y%m%d_%H%M%S)"
+OUT="$PKG/validation_$STAMP"
+mkdir -p "$OUT"
+if [ -n "${WB_PYTHON:-}" ]; then PY="$WB_PYTHON"
+elif [ -x "$REPO/.venv/bin/python" ]; then PY="$REPO/.venv/bin/python"
+else PY="$(command -v python3)"; fi
+[ -f "$EXT/wattbot_env.sh" ] && . "$EXT/wattbot_env.sh"
+export WATTBOT_EXTRACTION_CACHE="${WATTBOT_EXTRACTION_CACHE:-$EXT/stage13_extraction_cache}"
+export WATTBOT_STAGE13_MODEL_CACHE="${WATTBOT_STAGE13_MODEL_CACHE:-$EXT/stage13_model_cache}"
+export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
+cd "$REPO" || { echo "repository not found: $REPO"; exit 2; }
+
+declare -A RES
+section() { printf '\n==================== %s\n' "$*"; }
+result() { RES["$1"]="$2"; printf -- '--> %-22s %s\n' "$1" "$2"; }
+
+echo "repository : $REPO"
+echo "python     : $PY"
+echo "scratch    : $SCRATCH"
+echo "reports    : $OUT"
+
+# ------------------------------------------------------------------ 1. git + protected
+section "1. git commit and protected artifacts"
+HEAD="$(git rev-parse HEAD)"; echo "HEAD $HEAD"
+git status --short | grep -v '^?? WattBot2026_GPU154_Update' | head -20
+if [ "$HEAD" = "$EXPECTED_COMMIT" ] || git merge-base --is-ancestor "$EXPECTED_COMMIT" HEAD 2>/dev/null; then
+  result git PASS; else result git "FAIL (expected $EXPECTED_COMMIT)"; fi
+
+# ------------------------------------------------------------------ 2. assets
+section "2. required assets (full SHA256 against migration_manifest.json)"
+python3 - "$PKG" "$REPO" "$EXT" "$OUT" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+pkg, repo, ext, out = map(Path, sys.argv[1:5])
+m = json.loads((pkg / 'migration_manifest.json').read_text(encoding='utf-8'))
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
+    return h.hexdigest()
+st = {'IDENTICAL': [], 'MISSING': [], 'MISMATCH': []}
+for e in m['files']:
+    if e['group'] == '0_control_files': continue
+    d = repo / e['remote_relative_path'] if e['remote_relative_path'] else ext / Path(*Path(e['package_path']).parts[1:])
+    k = 'MISSING' if not d.is_file() else ('IDENTICAL' if d.stat().st_size == e['size'] and sha(d) == e['sha256'] else 'MISMATCH')
+    st[k].append((e['group'], e['required'], str(d)))
+for k, v in st.items(): print(f'{k:9s} {len(v)}')
+req_bad = [x for k in ('MISSING', 'MISMATCH') for x in st[k] if x[1]]
+for g, r, d in req_bad[:30]: print('  required problem:', g, d)
+opt_bad = [x for k in ('MISSING', 'MISMATCH') for x in st[k] if not x[1]]
+if opt_bad: print(f'  optional assets not identical: {len(opt_bad)} (budget ledger / caches; see report)')
+json.dump({k: v for k, v in st.items() if k != 'IDENTICAL'}, open(out / 'assets.json', 'w'), indent=1)
+prot = {'Score.py': '73f3099ae1e680f71abddc5be8a6fd462c693ad021289acf3022f261c7edd5c4',
+ 'configs/inference/candidate.json': '2b3271a52aa9f9b8d5c9823bce4b6a010c65cd019d3ebf5624ae2826c0a51724',
+ 'repro/stage8f/native_multiarm_runner.py': '022cda2c1eb89bdbe1cd6d737f538886ca230f314a4852231a4d2329099ce3b1',
+ 'outputs/research/backbone_duel_20261114/kohaku_index/native.db': '3ce039bb8c166f3aa5c306135197d10b2b5dd277b651976801b20ff3e54edc14',
+ 'outputs/research/stage8d_hybrid_evidence/offline_run_20261121_v13/authenticated_kohaku_nodes_fts5.sqlite': '7c3eb3451e5069cb2f1cf1c7bc650101a319707570d73cdbd677b7c39dabca15'}
+pbad = 0
+for rel, h in prot.items():
+    ok = (repo / rel).is_file() and sha(repo / rel) == h; pbad += not ok
+    print(('protected OK  ' if ok else 'protected BAD ') + rel)
+sys.exit(1 if req_bad or pbad else 0)
+PY
+[ $? -eq 0 ] && result assets PASS || result assets FAIL
+
+# ------------------------------------------------------------------ 3. gpu / ram / disk
+section "3. GPU, RAM, disk"
+if command -v nvidia-smi >/dev/null; then
+  nvidia-smi --query-gpu=index,name,memory.total,memory.used,memory.free,driver_version --format=csv
+  nvidia-smi --query-compute-apps=pid,used_memory --format=csv 2>/dev/null | head -10
+else echo "nvidia-smi not found"; fi
+free -h 2>/dev/null; nproc 2>/dev/null
+df -h "$REPO" "$(dirname "$EXT")" "$(dirname "$SCRATCH")" 2>/dev/null
+FREE_SCRATCH_KB=$(df -Pk "$(dirname "$SCRATCH")" 2>/dev/null | awk 'NR==2{print $4}')
+if [ -n "$FREE_SCRATCH_KB" ] && [ "$FREE_SCRATCH_KB" -lt 2000000 ]; then result resources "WARN (scratch < 2 GB free)"
+else result resources INFO; fi
+
+# ------------------------------------------------------------------ 4. python environment
+section "4. Python environment ($PY)"
+"$PY" - "$REPO/repro/migration/requirements-core-linux.txt" <<'PY'
+import importlib.metadata as md, re, sys
+print('python', sys.version.split()[0], sys.executable)
+critical = {'torch', 'transformers', 'tokenizers', 'sentence-transformers', 'pymupdf', 'kohakuvault'}
+bad_crit, other = [], []
+for l in open(sys.argv[1]):
+    l = l.split('#')[0].strip()
+    if not l or l.startswith('-') or '==' not in l: continue
+    n, v = l.split('==', 1)
+    try: have = md.version(n)
+    except md.PackageNotFoundError: have = None
+    ok = have == v
+    tag = 'OK      ' if ok else ('MISSING ' if have is None else 'DIFFERS ')
+    print(f'{tag} {n:24s} pinned {v:14s} installed {have}')
+    if not ok: (bad_crit if re.sub(r'[-_.]+', '-', n).lower() in critical else other).append(n)
+if not sys.version.startswith('3.11'): bad_crit.append('python3.11')
+try:
+    import torch; print('torch cuda build', torch.version.cuda, '| cuda available', torch.cuda.is_available())
+except Exception as e: print('torch import failed:', e)
+try:
+    import fitz; print('PyMuPDF VersionBind', fitz.VersionBind)
+except Exception as e: print('fitz import failed:', e)
+print('hash-critical differences:', bad_crit or 'none', '| other differences:', other or 'none')
+sys.exit(2 if bad_crit else (1 if other else 0))
+PY
+rc=$?
+case $rc in 0) result python_env PASS ;; 1) result python_env "WARN (non-critical pins differ)" ;;
+  *) result python_env "FAIL (hash-critical pins differ: use a pinned env, see MIGRATION_REPORT.md)" ;; esac
+
+# ------------------------------------------------------------------ 5. embedding model
+section "5. Embedding model (Jina v3 materialization, offline, hash-verified)"
+"$PY" - <<'PY'
+import sys; sys.path.insert(0, '.')
+from pathlib import Path
+from repro.stage8f.native_ab_runner import verified_jina_materialization, JINA_REVISION, JINA_MODULE_REVISION
+snap, cache = verified_jina_materialization(Path('.'))
+print('verified snapshot:', snap); print('jina rev', JINA_REVISION, '| module rev', JINA_MODULE_REVISION)
+PY
+[ $? -eq 0 ] && result embedding_model PASS || result embedding_model FAIL
+
+# ------------------------------------------------------------------ 6. indexes
+section "6. Canonical Kohaku index and authenticated FTS5 index (read-only, immutable)"
+"$PY" - <<'PY'
+import sqlite3, sys
+from pathlib import Path
+ok = True
+for name, p, q in (
+    ('kohaku native.db', 'outputs/research/backbone_duel_20261114/kohaku_index/native.db', None),
+    ('fts5 sidecar', 'outputs/research/stage8d_hybrid_evidence/offline_run_20261121_v13/authenticated_kohaku_nodes_fts5.sqlite',
+     "SELECT count(*) FROM node_fts")):
+    try:
+        c = sqlite3.connect(f'file:{Path(p).resolve().as_posix()}?mode=ro&immutable=1', uri=True)
+        tables = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+        print(f'{name}: {len(tables)} tables', tables[:8])
+        if q: print(f'{name}: node_fts rows =', c.execute(q).fetchone()[0])
+        else:
+            for t in tables[:6]:
+                try: print(f'  {t}: {c.execute(f"SELECT count(*) FROM [{t}]").fetchone()[0]} rows')
+                except Exception as e: print(f'  {t}: {e}')
+        c.close()
+    except Exception as e:
+        ok = False; print(f'{name}: FAILED {e}')
+sys.exit(0 if ok else 1)
+PY
+[ $? -eq 0 ] && result indexes PASS || result indexes FAIL
+
+# ------------------------------------------------------------------ 7. focused tests
+section "7. Focused tests"
+"$PY" -m pytest -q -p no:cacheprovider --basetemp="$SCRATCH/pytest_$STAMP" \
+  tests/test_migration_portability.py tests/test_stage13_mechanisms.py tests/test_stage13_extraction_cache.py \
+  tests/test_stage12_mechanisms.py tests/test_native20_run.py tests/test_native_c2_challenger.py 2>&1 | tail -15
+[ ${PIPESTATUS[0]} -eq 0 ] && result focused_tests PASS || result focused_tests FAIL
+
+# ------------------------------------------------------------------ 8. frozen request replay
+section "8. Frozen request reproduction (A, BD_C2, BD_C2_V, BD_C2_F, BD_C2_F_V; offline)"
+replay_ok=1
+if [ "$REPLAY" != "none" ]; then
+  mkdir -p "$SCRATCH"
+  XC="$SCRATCH/xcache_copy_$STAMP"
+  if [ -d "$WATTBOT_EXTRACTION_CACHE" ]; then cp -a "$WATTBOT_EXTRACTION_CACHE" "$XC"; else mkdir -p "$XC"; echo "no extraction cache found: cold build (slow)"; fi
+  for set in representative cohort17 native20; do
+    W="$SCRATCH/replay_${set}_$STAMP"
+    echo "--- replay $set (work: $W)"
+    "$PY" repro/migration/replay_frozen_requests.py --set "$set" --work "$W" --cache-root "$XC" --bodies \
+      --out "$OUT/REPLAY_$set.json" > "$OUT/replay_$set.log" 2>&1
+    rrc=$?
+    grep -E '^q[0-9]+ ' "$OUT/replay_$set.log" | awk '{print $3}' | sort | uniq -c
+    python3 "$REPO/repro/migration/compare_replay.py" "$OUT/REPLAY_$set.json" \
+      "$REPO/repro/migration/reference_replays/windows_$set.json" | tee "$OUT/compare_$set.txt" | tail -4
+    crc=${PIPESTATUS[0]}
+    if [ $rrc -ne 0 ] || [ $crc -ne 0 ]; then replay_ok=0; result "replay_$set" FAIL; break; fi
+    result "replay_$set" PASS
+    [ "$set" = "$REPLAY" ] && break
+  done
+  # mechanism functionality: BD_C2_V adds the q565 figure tie; BD_C2_F_V changes q222 lexical evidence
+  if [ $replay_ok -eq 1 ]; then
+    python3 - "$OUT/REPLAY_representative.json" <<'PY'
+import json, sys
+r = {(x['question_id'], x['config']): x for x in json.load(open(sys.argv[1]))['rows']}
+checks = {
+ 'BD_C2_V figure tie active (q565: BD_C2_V != BD_C2)': r[('q565','BD_C2_V')]['request_sha256'] != r[('q565','BD_C2')]['request_sha256'],
+ 'BD_C2_V no-op when no scoped figure (q222: BD_C2_V == BD_C2)': r[('q222','BD_C2_V')]['request_sha256'] == r[('q222','BD_C2')]['request_sha256'],
+ 'BD_C2_F_V lexical fusion active (q222: BD_C2_F_V != BD_C2_V)': r[('q222','BD_C2_F_V')]['request_sha256'] != r[('q222','BD_C2_V')]['request_sha256'],
+ 'BD_C2_F_V figure tie active (q565: BD_C2_F_V != BD_C2_F)': r[('q565','BD_C2_F_V')]['request_sha256'] != r[('q565','BD_C2_F')]['request_sha256'],
+ 'all BD_C2_V / BD_C2_F_V rows MATCH archived references': all(x['status'] == 'MATCH' for k, x in r.items() if k[1] in ('BD_C2_V','BD_C2_F_V')),
+}
+for k, v in checks.items(): print(('OK   ' if v else 'FAIL ') + k)
+sys.exit(0 if all(checks.values()) else 1)
+PY
+    [ $? -eq 0 ] && result bd_c2_v_and_f_v PASS || result bd_c2_v_and_f_v FAIL
+    python3 - "$OUT/REPLAY_representative.json" <<'PY'
+import json, sys
+s = json.load(open(sys.argv[1])); c = s['extraction_cache_stats']
+print('extraction cache:', c, '| pymupdf', s.get('pymupdf'))
+print('extraction cache portable' if c['tables_miss'] == c['pairs_miss'] == c['invalid_entries'] == 0
+      else 'extraction cache MISSES (entries recomputed into the scratch copy only): check PyMuPDF version')
+PY
+  else
+    echo "Replay differs: do NOT accept. Rebuilt bodies: $SCRATCH/replay_*_$STAMP/REPLAY_BODIES.jsonl"
+    echo "Diff them against the frozen bodies with the snippet in MIGRATION_REPORT.md ('If a request hash differs')."
+  fi
+else
+  result replay "SKIPPED (WB_REPLAY=none)"
+fi
+
+# ------------------------------------------------------------------ summary
+section "SUMMARY"
+fail=0
+for k in git assets resources python_env embedding_model indexes focused_tests replay_representative replay_cohort17 replay_native20 bd_c2_v_and_f_v replay; do
+  [ -n "${RES[$k]:-}" ] && printf '%-24s %s\n' "$k" "${RES[$k]}" && case "${RES[$k]}" in FAIL*) fail=1 ;; esac
+done | tee "$OUT/SUMMARY.txt"
+grep -q '^[a-z_0-9]* *FAIL' "$OUT/SUMMARY.txt" && fail=1
+echo; echo "reports: $OUT"
+if [ $fail -eq 0 ]; then echo "VALIDATION PASSED"; exit 0; else echo "VALIDATION FAILED"; exit 1; fi

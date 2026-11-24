@@ -1,0 +1,1000 @@
+{
+ "schema": "wattbot-migration-replay-v1",
+ "set": "cohort17",
+ "configs": [
+  "A",
+  "BD_C2",
+  "BD_C2_V",
+  "BD_C2_F",
+  "BD_C2_F_V"
+ ],
+ "platform": "Windows-10-10.0.22621-SP0",
+ "python": "3.11.16 | packaged by Anaconda, Inc. | (main, Aug 27 2026, 14:36:16) [MSC v.1942 64 bit (AMD64)]",
+ "pymupdf": "2.1",
+ "extraction_cache_root": "E:\\GPU154_Export\\stage13_extraction_cache",
+ "extraction_cache_stats": {
+  "tables_hit": 2722,
+  "tables_miss": 0,
+  "tables_uncacheable": 0,
+  "pairs_hit": 448,
+  "pairs_miss": 0,
+  "invalid_entries": 0
+ },
+ "network_attempts": [],
+ "provider_calls": 0,
+ "wall_seconds": 241.9,
+ "counts": {
+  "MATCH": 85,
+  "MISMATCH": 0,
+  "NO_REFERENCE": 0
+ },
+ "passed": true,
+ "rows": [
+  {
+   "question_id": "q085",
+   "config": "A",
+   "request_sha256": "2412e5db3ceb4fc5af6a124765466a59d92835948514a3042efef82257e2ec72",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "2412e5db3ceb4fc5af6a124765466a59d92835948514a3042efef82257e2ec72"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 16.7
+  },
+  {
+   "question_id": "q085",
+   "config": "BD_C2",
+   "request_sha256": "b6cb68b9365019e4d82fc5f0701cecfdbd63826b1a08142734c0cd5f02962d3c",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "b6cb68b9365019e4d82fc5f0701cecfdbd63826b1a08142734c0cd5f02962d3c",
+    "stage13_integrated": "b6cb68b9365019e4d82fc5f0701cecfdbd63826b1a08142734c0cd5f02962d3c"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 16.7
+  },
+  {
+   "question_id": "q085",
+   "config": "BD_C2_V",
+   "request_sha256": "b6cb68b9365019e4d82fc5f0701cecfdbd63826b1a08142734c0cd5f02962d3c",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "b6cb68b9365019e4d82fc5f0701cecfdbd63826b1a08142734c0cd5f02962d3c"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 16.7
+  },
+  {
+   "question_id": "q085",
+   "config": "BD_C2_F",
+   "request_sha256": "d82f2b4ca54b2fa4b7c9918d0ac27842cb72a121e605843708487b440c711c03",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "d82f2b4ca54b2fa4b7c9918d0ac27842cb72a121e605843708487b440c711c03"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 16.7
+  },
+  {
+   "question_id": "q085",
+   "config": "BD_C2_F_V",
+   "request_sha256": "d82f2b4ca54b2fa4b7c9918d0ac27842cb72a121e605843708487b440c711c03",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "d82f2b4ca54b2fa4b7c9918d0ac27842cb72a121e605843708487b440c711c03"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 16.7
+  },
+  {
+   "question_id": "q214",
+   "config": "A",
+   "request_sha256": "fbaa063bf4548e421a00e1ff2662db8d408a0716fa8e0e17d34f2db86bcdaf61",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "fbaa063bf4548e421a00e1ff2662db8d408a0716fa8e0e17d34f2db86bcdaf61"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q214",
+   "config": "BD_C2",
+   "request_sha256": "05eced6c0dd5cada6ce630ab0835415a235fe1ecd376bf67cebc82dbf0c7bb7a",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "05eced6c0dd5cada6ce630ab0835415a235fe1ecd376bf67cebc82dbf0c7bb7a",
+    "stage13_integrated": "05eced6c0dd5cada6ce630ab0835415a235fe1ecd376bf67cebc82dbf0c7bb7a"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q214",
+   "config": "BD_C2_V",
+   "request_sha256": "05eced6c0dd5cada6ce630ab0835415a235fe1ecd376bf67cebc82dbf0c7bb7a",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "05eced6c0dd5cada6ce630ab0835415a235fe1ecd376bf67cebc82dbf0c7bb7a"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q214",
+   "config": "BD_C2_F",
+   "request_sha256": "ec791b121e75537479a1605e8c840b1e5d48e1655836e295e70ff0032e77337b",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "ec791b121e75537479a1605e8c840b1e5d48e1655836e295e70ff0032e77337b"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q214",
+   "config": "BD_C2_F_V",
+   "request_sha256": "ec791b121e75537479a1605e8c840b1e5d48e1655836e295e70ff0032e77337b",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "ec791b121e75537479a1605e8c840b1e5d48e1655836e295e70ff0032e77337b"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q216",
+   "config": "A",
+   "request_sha256": "63112a807edbaeca255d2e78590b82ba9a822f6d18762241e67f0b91395c794a",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "63112a807edbaeca255d2e78590b82ba9a822f6d18762241e67f0b91395c794a"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q216",
+   "config": "BD_C2",
+   "request_sha256": "85d81435fdac2e0aab034c547e172046d6137650dd69f8c88428a90976901167",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "85d81435fdac2e0aab034c547e172046d6137650dd69f8c88428a90976901167",
+    "stage13_integrated": "85d81435fdac2e0aab034c547e172046d6137650dd69f8c88428a90976901167"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q216",
+   "config": "BD_C2_V",
+   "request_sha256": "85d81435fdac2e0aab034c547e172046d6137650dd69f8c88428a90976901167",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "85d81435fdac2e0aab034c547e172046d6137650dd69f8c88428a90976901167"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q216",
+   "config": "BD_C2_F",
+   "request_sha256": "9475c60f05b471177c85b43a91dde8d4d987124bd155aa347e8351059f85def5",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "9475c60f05b471177c85b43a91dde8d4d987124bd155aa347e8351059f85def5"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q216",
+   "config": "BD_C2_F_V",
+   "request_sha256": "9475c60f05b471177c85b43a91dde8d4d987124bd155aa347e8351059f85def5",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "9475c60f05b471177c85b43a91dde8d4d987124bd155aa347e8351059f85def5"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q220",
+   "config": "A",
+   "request_sha256": "3e04265eabc07e0d81dabe3fabaab5231846b91a5f0dab4ee591742f694c15a9",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "3e04265eabc07e0d81dabe3fabaab5231846b91a5f0dab4ee591742f694c15a9"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q220",
+   "config": "BD_C2",
+   "request_sha256": "7ed1edef0da77a939a4277925bcf7b8902d3bb4fea40ba24efffb03a0ef2cd50",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "7ed1edef0da77a939a4277925bcf7b8902d3bb4fea40ba24efffb03a0ef2cd50",
+    "stage13_integrated": "7ed1edef0da77a939a4277925bcf7b8902d3bb4fea40ba24efffb03a0ef2cd50"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q220",
+   "config": "BD_C2_V",
+   "request_sha256": "7ed1edef0da77a939a4277925bcf7b8902d3bb4fea40ba24efffb03a0ef2cd50",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "7ed1edef0da77a939a4277925bcf7b8902d3bb4fea40ba24efffb03a0ef2cd50"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q220",
+   "config": "BD_C2_F",
+   "request_sha256": "46856236d7b1a68c6367f89181b65a3058e06abbd048a4fbae6b09c41fe2951e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "46856236d7b1a68c6367f89181b65a3058e06abbd048a4fbae6b09c41fe2951e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q220",
+   "config": "BD_C2_F_V",
+   "request_sha256": "46856236d7b1a68c6367f89181b65a3058e06abbd048a4fbae6b09c41fe2951e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "46856236d7b1a68c6367f89181b65a3058e06abbd048a4fbae6b09c41fe2951e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q222",
+   "config": "A",
+   "request_sha256": "c8eef634d96e1c5ee2432860c69e7c8f0bce53c957f1eed8f9f23f9e7f7de2f2",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "c8eef634d96e1c5ee2432860c69e7c8f0bce53c957f1eed8f9f23f9e7f7de2f2"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 20.0
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2",
+   "request_sha256": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+   "status": "MATCH",
+   "references": {
+    "native20c": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+    "a_vs_bd_c2": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+    "stage13_integrated": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 20.0
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2_V",
+   "request_sha256": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+   "status": "MATCH",
+   "references": {
+    "native20c": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+    "stage13_integrated": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 20.0
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2_F",
+   "request_sha256": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 20.0
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2_F_V",
+   "request_sha256": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3",
+   "status": "MATCH",
+   "references": {
+    "native20c": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3",
+    "stage13_integrated": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 20.0
+  },
+  {
+   "question_id": "q289",
+   "config": "A",
+   "request_sha256": "e8355c0d2981719af96ea4365a59651a0df9ddbb8f6e731d70302e953accdd56",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "e8355c0d2981719af96ea4365a59651a0df9ddbb8f6e731d70302e953accdd56"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 8.5
+  },
+  {
+   "question_id": "q289",
+   "config": "BD_C2",
+   "request_sha256": "04f58115f5788cea42df36b3dfabe510f41781ebb0228474a64e2c4eb03d54e4",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "04f58115f5788cea42df36b3dfabe510f41781ebb0228474a64e2c4eb03d54e4",
+    "stage13_integrated": "04f58115f5788cea42df36b3dfabe510f41781ebb0228474a64e2c4eb03d54e4"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 8.5
+  },
+  {
+   "question_id": "q289",
+   "config": "BD_C2_V",
+   "request_sha256": "04f58115f5788cea42df36b3dfabe510f41781ebb0228474a64e2c4eb03d54e4",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "04f58115f5788cea42df36b3dfabe510f41781ebb0228474a64e2c4eb03d54e4"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 8.5
+  },
+  {
+   "question_id": "q289",
+   "config": "BD_C2_F",
+   "request_sha256": "ae80eed34ed021a0088e210935e592e421762986eb7d3e8780dd40710609da58",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "ae80eed34ed021a0088e210935e592e421762986eb7d3e8780dd40710609da58"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 8.5
+  },
+  {
+   "question_id": "q289",
+   "config": "BD_C2_F_V",
+   "request_sha256": "ae80eed34ed021a0088e210935e592e421762986eb7d3e8780dd40710609da58",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "ae80eed34ed021a0088e210935e592e421762986eb7d3e8780dd40710609da58"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 8.5
+  },
+  {
+   "question_id": "q355",
+   "config": "A",
+   "request_sha256": "448a66b7c7e0c4673c8a41887cbab19ca0e107b0a6c9f1d4bf54e03335865551",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "448a66b7c7e0c4673c8a41887cbab19ca0e107b0a6c9f1d4bf54e03335865551"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.7
+  },
+  {
+   "question_id": "q355",
+   "config": "BD_C2",
+   "request_sha256": "bc621d4424f43328186dc7caee751f6140b7a599e162fdbdc7683d4486413167",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "bc621d4424f43328186dc7caee751f6140b7a599e162fdbdc7683d4486413167",
+    "stage13_integrated": "bc621d4424f43328186dc7caee751f6140b7a599e162fdbdc7683d4486413167"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.7
+  },
+  {
+   "question_id": "q355",
+   "config": "BD_C2_V",
+   "request_sha256": "bc621d4424f43328186dc7caee751f6140b7a599e162fdbdc7683d4486413167",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "bc621d4424f43328186dc7caee751f6140b7a599e162fdbdc7683d4486413167"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.7
+  },
+  {
+   "question_id": "q355",
+   "config": "BD_C2_F",
+   "request_sha256": "ad7dde1dc340150e253bd9db7234156b1619f1376572130b4ba5fd4ef0644201",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "ad7dde1dc340150e253bd9db7234156b1619f1376572130b4ba5fd4ef0644201"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.7
+  },
+  {
+   "question_id": "q355",
+   "config": "BD_C2_F_V",
+   "request_sha256": "ad7dde1dc340150e253bd9db7234156b1619f1376572130b4ba5fd4ef0644201",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "ad7dde1dc340150e253bd9db7234156b1619f1376572130b4ba5fd4ef0644201"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.7
+  },
+  {
+   "question_id": "q389",
+   "config": "A",
+   "request_sha256": "e6f4bb06576b56f34e449f8d9e448a560026a18b98137e8232289fa627157a5f",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "e6f4bb06576b56f34e449f8d9e448a560026a18b98137e8232289fa627157a5f"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.9
+  },
+  {
+   "question_id": "q389",
+   "config": "BD_C2",
+   "request_sha256": "8955c116f168928a9ff1b86b8598a92c705ea18c625eb9228644cead2ca04841",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "8955c116f168928a9ff1b86b8598a92c705ea18c625eb9228644cead2ca04841",
+    "stage13_integrated": "8955c116f168928a9ff1b86b8598a92c705ea18c625eb9228644cead2ca04841"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.9
+  },
+  {
+   "question_id": "q389",
+   "config": "BD_C2_V",
+   "request_sha256": "8955c116f168928a9ff1b86b8598a92c705ea18c625eb9228644cead2ca04841",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "8955c116f168928a9ff1b86b8598a92c705ea18c625eb9228644cead2ca04841"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.9
+  },
+  {
+   "question_id": "q389",
+   "config": "BD_C2_F",
+   "request_sha256": "6da2fc8bdc4b483f916338921cf05fa78d8398c13ed136ee8d6b6f77ed76cb0c",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "6da2fc8bdc4b483f916338921cf05fa78d8398c13ed136ee8d6b6f77ed76cb0c"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.9
+  },
+  {
+   "question_id": "q389",
+   "config": "BD_C2_F_V",
+   "request_sha256": "6da2fc8bdc4b483f916338921cf05fa78d8398c13ed136ee8d6b6f77ed76cb0c",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "6da2fc8bdc4b483f916338921cf05fa78d8398c13ed136ee8d6b6f77ed76cb0c"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 5.9
+  },
+  {
+   "question_id": "q393",
+   "config": "A",
+   "request_sha256": "2d90d7bbc5c7eb03cd0c051a89cec3a337080ec5c4a107993b3d8ecf433d8feb",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "2d90d7bbc5c7eb03cd0c051a89cec3a337080ec5c4a107993b3d8ecf433d8feb"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q393",
+   "config": "BD_C2",
+   "request_sha256": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678",
+    "stage13_integrated": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q393",
+   "config": "BD_C2_V",
+   "request_sha256": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q393",
+   "config": "BD_C2_F",
+   "request_sha256": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q393",
+   "config": "BD_C2_F_V",
+   "request_sha256": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "f9155f1e1229becffdb53bb54b3cc7682ebbc3e1c74c7fbcf16d87834fa9b678"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.3
+  },
+  {
+   "question_id": "q446",
+   "config": "A",
+   "request_sha256": "de5790157decc23d51dbd9117d3d4bfb1843cfd81eaa6de5054f59f2a5c65a04",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "de5790157decc23d51dbd9117d3d4bfb1843cfd81eaa6de5054f59f2a5c65a04"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.7
+  },
+  {
+   "question_id": "q446",
+   "config": "BD_C2",
+   "request_sha256": "441c06d62d40a3a6fc121e66437d7739dc4d2afd7709f40dc665a6fbe8fbe6ab",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "441c06d62d40a3a6fc121e66437d7739dc4d2afd7709f40dc665a6fbe8fbe6ab",
+    "stage13_integrated": "441c06d62d40a3a6fc121e66437d7739dc4d2afd7709f40dc665a6fbe8fbe6ab"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.7
+  },
+  {
+   "question_id": "q446",
+   "config": "BD_C2_V",
+   "request_sha256": "441c06d62d40a3a6fc121e66437d7739dc4d2afd7709f40dc665a6fbe8fbe6ab",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "441c06d62d40a3a6fc121e66437d7739dc4d2afd7709f40dc665a6fbe8fbe6ab"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.7
+  },
+  {
+   "question_id": "q446",
+   "config": "BD_C2_F",
+   "request_sha256": "7d0ae4392fe3b9acc2c1bb6d4bd186122de0b10e2a4a8c543f64df3f08a723ca",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "7d0ae4392fe3b9acc2c1bb6d4bd186122de0b10e2a4a8c543f64df3f08a723ca"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.7
+  },
+  {
+   "question_id": "q446",
+   "config": "BD_C2_F_V",
+   "request_sha256": "7d0ae4392fe3b9acc2c1bb6d4bd186122de0b10e2a4a8c543f64df3f08a723ca",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "7d0ae4392fe3b9acc2c1bb6d4bd186122de0b10e2a4a8c543f64df3f08a723ca"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 12.7
+  },
+  {
+   "question_id": "q469",
+   "config": "A",
+   "request_sha256": "c5b7a268fba7fc6718c94dff71a3198b89de081daf7141c5cf0a60307c256819",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "c5b7a268fba7fc6718c94dff71a3198b89de081daf7141c5cf0a60307c256819"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 19.6
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2",
+   "request_sha256": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+    "a_vs_bd_c2": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+    "stage13_integrated": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 19.6
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2_V",
+   "request_sha256": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+    "stage13_integrated": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 19.6
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2_F",
+   "request_sha256": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 19.6
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2_F_V",
+   "request_sha256": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4",
+   "status": "MATCH",
+   "references": {
+    "native20c": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4",
+    "stage13_integrated": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 19.6
+  },
+  {
+   "question_id": "q482",
+   "config": "A",
+   "request_sha256": "b3b6169c4d882a80dfe313e4c9849744f7e5965f8fd4c1eec1361a201ff0619c",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "b3b6169c4d882a80dfe313e4c9849744f7e5965f8fd4c1eec1361a201ff0619c"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.1
+  },
+  {
+   "question_id": "q482",
+   "config": "BD_C2",
+   "request_sha256": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e",
+    "stage13_integrated": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.1
+  },
+  {
+   "question_id": "q482",
+   "config": "BD_C2_V",
+   "request_sha256": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.1
+  },
+  {
+   "question_id": "q482",
+   "config": "BD_C2_F",
+   "request_sha256": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.1
+  },
+  {
+   "question_id": "q482",
+   "config": "BD_C2_F_V",
+   "request_sha256": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "0046cf9ea2e01a6b8f2710423b83a31688db4a23b1567e0e148df3703712cc4e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.1
+  },
+  {
+   "question_id": "q511",
+   "config": "A",
+   "request_sha256": "b30e762589769bf30518a4087885721d694d5812d1c4deb4a61cee5f79fc9e50",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "b30e762589769bf30518a4087885721d694d5812d1c4deb4a61cee5f79fc9e50"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 9.3
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2",
+   "request_sha256": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+    "a_vs_bd_c2": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+    "stage13_integrated": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 9.3
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2_V",
+   "request_sha256": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+    "stage13_integrated": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 9.3
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2_F",
+   "request_sha256": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 9.3
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2_F_V",
+   "request_sha256": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037",
+   "status": "MATCH",
+   "references": {
+    "native20c": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037",
+    "stage13_integrated": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 9.3
+  },
+  {
+   "question_id": "q516",
+   "config": "A",
+   "request_sha256": "8d66fce43776390b6822d0bf191481c7450a37ec602a589057736015a6a8899c",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "8d66fce43776390b6822d0bf191481c7450a37ec602a589057736015a6a8899c"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 17.3
+  },
+  {
+   "question_id": "q516",
+   "config": "BD_C2",
+   "request_sha256": "44fdad4f62d190a32da0e5589905c8af986150902d906c7e9c9872b041ce7b28",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "44fdad4f62d190a32da0e5589905c8af986150902d906c7e9c9872b041ce7b28",
+    "stage13_integrated": "44fdad4f62d190a32da0e5589905c8af986150902d906c7e9c9872b041ce7b28"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 17.3
+  },
+  {
+   "question_id": "q516",
+   "config": "BD_C2_V",
+   "request_sha256": "44fdad4f62d190a32da0e5589905c8af986150902d906c7e9c9872b041ce7b28",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "44fdad4f62d190a32da0e5589905c8af986150902d906c7e9c9872b041ce7b28"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 17.3
+  },
+  {
+   "question_id": "q516",
+   "config": "BD_C2_F",
+   "request_sha256": "4c35f278096fb538c1bfb0cc33cd20e29b139a5787dbab0d98d1e13b01679ade",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "4c35f278096fb538c1bfb0cc33cd20e29b139a5787dbab0d98d1e13b01679ade"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 17.3
+  },
+  {
+   "question_id": "q516",
+   "config": "BD_C2_F_V",
+   "request_sha256": "4c35f278096fb538c1bfb0cc33cd20e29b139a5787dbab0d98d1e13b01679ade",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "4c35f278096fb538c1bfb0cc33cd20e29b139a5787dbab0d98d1e13b01679ade"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 17.3
+  },
+  {
+   "question_id": "q519",
+   "config": "A",
+   "request_sha256": "2df510093d47c90c849b0e0ef2ee809f7e16adca29793d79542f150298323954",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "2df510093d47c90c849b0e0ef2ee809f7e16adca29793d79542f150298323954"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 11.2
+  },
+  {
+   "question_id": "q519",
+   "config": "BD_C2",
+   "request_sha256": "f703506d5ce2bfae43ff8fcf5639e2ac32a48da9d073221e6f46eaf432f633eb",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "f703506d5ce2bfae43ff8fcf5639e2ac32a48da9d073221e6f46eaf432f633eb",
+    "stage13_integrated": "f703506d5ce2bfae43ff8fcf5639e2ac32a48da9d073221e6f46eaf432f633eb"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 11.2
+  },
+  {
+   "question_id": "q519",
+   "config": "BD_C2_V",
+   "request_sha256": "f703506d5ce2bfae43ff8fcf5639e2ac32a48da9d073221e6f46eaf432f633eb",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "f703506d5ce2bfae43ff8fcf5639e2ac32a48da9d073221e6f46eaf432f633eb"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 11.2
+  },
+  {
+   "question_id": "q519",
+   "config": "BD_C2_F",
+   "request_sha256": "a1aa2030259ca7356d10123eca7ff71896f84eeef7fa452c7523c06c5c240289",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "a1aa2030259ca7356d10123eca7ff71896f84eeef7fa452c7523c06c5c240289"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 11.2
+  },
+  {
+   "question_id": "q519",
+   "config": "BD_C2_F_V",
+   "request_sha256": "a1aa2030259ca7356d10123eca7ff71896f84eeef7fa452c7523c06c5c240289",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "a1aa2030259ca7356d10123eca7ff71896f84eeef7fa452c7523c06c5c240289"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 11.2
+  },
+  {
+   "question_id": "q565",
+   "config": "A",
+   "request_sha256": "384959d3b68755e3926579bdad125c193cf5fe21e81e7c686effb3e744adfcbe",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "384959d3b68755e3926579bdad125c193cf5fe21e81e7c686effb3e744adfcbe"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2",
+   "request_sha256": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8",
+   "status": "MATCH",
+   "references": {
+    "native20c": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8",
+    "a_vs_bd_c2": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8",
+    "stage13_integrated": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2_V",
+   "request_sha256": "130e51623893e0d2abf613baaca5ad0e41bcbfefa50bdfdbc1940ad5ea24c36e",
+   "status": "MATCH",
+   "references": {
+    "native20c": "130e51623893e0d2abf613baaca5ad0e41bcbfefa50bdfdbc1940ad5ea24c36e",
+    "stage13_integrated": "130e51623893e0d2abf613baaca5ad0e41bcbfefa50bdfdbc1940ad5ea24c36e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2_F",
+   "request_sha256": "cfa287c86fb2675176b535f1082b663ecf49fef677c8927094ad31ff7716c62a",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "cfa287c86fb2675176b535f1082b663ecf49fef677c8927094ad31ff7716c62a"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2_F_V",
+   "request_sha256": "98c0249fd4c4ca56c2f9faea785f2141391200c369eca97c2831aee060f5d020",
+   "status": "MATCH",
+   "references": {
+    "native20c": "98c0249fd4c4ca56c2f9faea785f2141391200c369eca97c2831aee060f5d020",
+    "stage13_integrated": "98c0249fd4c4ca56c2f9faea785f2141391200c369eca97c2831aee060f5d020"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 13.8
+  },
+  {
+   "question_id": "q578",
+   "config": "A",
+   "request_sha256": "e5c5544c32a0609ac720df733efda8cc7d059237159baa165becade27516c6e3",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "e5c5544c32a0609ac720df733efda8cc7d059237159baa165becade27516c6e3"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q578",
+   "config": "BD_C2",
+   "request_sha256": "0f56b12699a1531016b1899a0767c7e6eb55fdc79a777b154fb66585a43f9ca8",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "0f56b12699a1531016b1899a0767c7e6eb55fdc79a777b154fb66585a43f9ca8",
+    "stage13_integrated": "0f56b12699a1531016b1899a0767c7e6eb55fdc79a777b154fb66585a43f9ca8"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q578",
+   "config": "BD_C2_V",
+   "request_sha256": "0f56b12699a1531016b1899a0767c7e6eb55fdc79a777b154fb66585a43f9ca8",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "0f56b12699a1531016b1899a0767c7e6eb55fdc79a777b154fb66585a43f9ca8"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q578",
+   "config": "BD_C2_F",
+   "request_sha256": "d707435a6860e5dbb6f597b863173047846dba429f158612b246a6c626d7ba8e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "d707435a6860e5dbb6f597b863173047846dba429f158612b246a6c626d7ba8e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  },
+  {
+   "question_id": "q578",
+   "config": "BD_C2_F_V",
+   "request_sha256": "d707435a6860e5dbb6f597b863173047846dba429f158612b246a6c626d7ba8e",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "d707435a6860e5dbb6f597b863173047846dba429f158612b246a6c626d7ba8e"
+   },
+   "planner_source": "stage13 EVAL_MANIFEST planner",
+   "build_seconds": 10.0
+  }
+ ],
+ "torch": "2.9.1+cpu",
+ "transformers": "4.57.6"
+}

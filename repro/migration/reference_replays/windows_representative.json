@@ -1,0 +1,272 @@
+{
+ "schema": "wattbot-migration-replay-v1",
+ "set": "representative",
+ "configs": [
+  "A",
+  "BD_C2",
+  "BD_C2_V",
+  "BD_C2_F",
+  "BD_C2_F_V"
+ ],
+ "platform": "Windows-10-10.0.22621-SP0",
+ "python": "3.11.16 | packaged by Anaconda, Inc. | (main, Aug 27 2026, 14:36:16) [MSC v.1942 64 bit (AMD64)]",
+ "pymupdf": "2.1",
+ "extraction_cache_root": "E:\\GPU154_Export\\stage13_extraction_cache",
+ "extraction_cache_stats": {
+  "tables_hit": 752,
+  "tables_miss": 0,
+  "tables_uncacheable": 0,
+  "pairs_hit": 128,
+  "pairs_miss": 0,
+  "invalid_entries": 0
+ },
+ "network_attempts": [],
+ "provider_calls": 0,
+ "wall_seconds": 89.7,
+ "counts": {
+  "MATCH": 20,
+  "MISMATCH": 0,
+  "NO_REFERENCE": 0
+ },
+ "passed": true,
+ "rows": [
+  {
+   "question_id": "q222",
+   "config": "A",
+   "request_sha256": "c8eef634d96e1c5ee2432860c69e7c8f0bce53c957f1eed8f9f23f9e7f7de2f2",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "c8eef634d96e1c5ee2432860c69e7c8f0bce53c957f1eed8f9f23f9e7f7de2f2"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 21.2
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2",
+   "request_sha256": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+   "status": "MATCH",
+   "references": {
+    "native20c": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+    "a_vs_bd_c2": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+    "stage13_integrated": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 21.2
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2_V",
+   "request_sha256": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+   "status": "MATCH",
+   "references": {
+    "native20c": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a",
+    "stage13_integrated": "2f67ae060844ccf186ae941ff79d28687362a5381e70fe2a7982ff398b1fe33a"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 21.2
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2_F",
+   "request_sha256": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 21.2
+  },
+  {
+   "question_id": "q222",
+   "config": "BD_C2_F_V",
+   "request_sha256": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3",
+   "status": "MATCH",
+   "references": {
+    "native20c": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3",
+    "stage13_integrated": "2de87714e9535454c3c2755ae64b8f4befc5fd80f0fc85af3e17a2487131bdb3"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 21.2
+  },
+  {
+   "question_id": "q469",
+   "config": "A",
+   "request_sha256": "c5b7a268fba7fc6718c94dff71a3198b89de081daf7141c5cf0a60307c256819",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "c5b7a268fba7fc6718c94dff71a3198b89de081daf7141c5cf0a60307c256819"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 20.1
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2",
+   "request_sha256": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+    "a_vs_bd_c2": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+    "stage13_integrated": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 20.1
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2_V",
+   "request_sha256": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0",
+    "stage13_integrated": "35b4175e0609d1720734767587dc73fd2796fd69926a1b4a1f86c260791771a0"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 20.1
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2_F",
+   "request_sha256": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 20.1
+  },
+  {
+   "question_id": "q469",
+   "config": "BD_C2_F_V",
+   "request_sha256": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4",
+   "status": "MATCH",
+   "references": {
+    "native20c": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4",
+    "stage13_integrated": "d725d93c9686803bff0adc2f6251483cf4963109f7055df71f6f34ab059a57d4"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 20.1
+  },
+  {
+   "question_id": "q565",
+   "config": "A",
+   "request_sha256": "384959d3b68755e3926579bdad125c193cf5fe21e81e7c686effb3e744adfcbe",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "384959d3b68755e3926579bdad125c193cf5fe21e81e7c686effb3e744adfcbe"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 14.1
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2",
+   "request_sha256": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8",
+   "status": "MATCH",
+   "references": {
+    "native20c": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8",
+    "a_vs_bd_c2": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8",
+    "stage13_integrated": "9b8cf4f1570c9626f515f7351ea595338970e84927f4deab8b7411dca5af09d8"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 14.1
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2_V",
+   "request_sha256": "130e51623893e0d2abf613baaca5ad0e41bcbfefa50bdfdbc1940ad5ea24c36e",
+   "status": "MATCH",
+   "references": {
+    "native20c": "130e51623893e0d2abf613baaca5ad0e41bcbfefa50bdfdbc1940ad5ea24c36e",
+    "stage13_integrated": "130e51623893e0d2abf613baaca5ad0e41bcbfefa50bdfdbc1940ad5ea24c36e"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 14.1
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2_F",
+   "request_sha256": "cfa287c86fb2675176b535f1082b663ecf49fef677c8927094ad31ff7716c62a",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "cfa287c86fb2675176b535f1082b663ecf49fef677c8927094ad31ff7716c62a"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 14.1
+  },
+  {
+   "question_id": "q565",
+   "config": "BD_C2_F_V",
+   "request_sha256": "98c0249fd4c4ca56c2f9faea785f2141391200c369eca97c2831aee060f5d020",
+   "status": "MATCH",
+   "references": {
+    "native20c": "98c0249fd4c4ca56c2f9faea785f2141391200c369eca97c2831aee060f5d020",
+    "stage13_integrated": "98c0249fd4c4ca56c2f9faea785f2141391200c369eca97c2831aee060f5d020"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 14.1
+  },
+  {
+   "question_id": "q511",
+   "config": "A",
+   "request_sha256": "b30e762589769bf30518a4087885721d694d5812d1c4deb4a61cee5f79fc9e50",
+   "status": "MATCH",
+   "references": {
+    "a_vs_bd_c2": "b30e762589769bf30518a4087885721d694d5812d1c4deb4a61cee5f79fc9e50"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 8.1
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2",
+   "request_sha256": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+    "a_vs_bd_c2": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+    "stage13_integrated": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 8.1
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2_V",
+   "request_sha256": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+   "status": "MATCH",
+   "references": {
+    "native20c": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0",
+    "stage13_integrated": "5d291e955505c52ac855ff5d9902dab28df46cc2797c46799fae59481ed7f5f0"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 8.1
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2_F",
+   "request_sha256": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037",
+   "status": "MATCH",
+   "references": {
+    "stage13_integrated": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 8.1
+  },
+  {
+   "question_id": "q511",
+   "config": "BD_C2_F_V",
+   "request_sha256": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037",
+   "status": "MATCH",
+   "references": {
+    "native20c": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037",
+    "stage13_integrated": "6ae4fff211bed2609cc99d38f267b34700f2b9da6019c035a5cf249db2862037"
+   },
+   "planner_source": "native20c PLANNER_FREEZE",
+   "build_seconds": 8.1
+  }
+ ],
+ "torch": "2.9.1+cpu",
+ "transformers": "4.57.6"
+}
