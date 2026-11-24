@@ -39,6 +39,22 @@ def test_all_profiles_use_one_class_and_exact_paid_dependencies():
             assert config['features']['source_span_selection']
 
 
+def test_answer_contract_candidate_is_opt_in_and_matches_frozen_dense_baseline():
+    _, baseline, _ = canonical_profile(ROOT, 'baseline')
+    _, challenger, _ = canonical_profile(ROOT, 'answer_contract_candidate')
+    assert baseline['features'] == challenger['features']
+    for key in ('model', 'provider', 'temperature', 'reasoning_enabled', 'limits',
+                'native_max_output_tokens', 'native_attempts', 'proof_attempts',
+                'evidence_ordering', 'question_requirement_planning',
+                'semantic_evidence_chains_enabled', 'evidence_gap_recovery_enabled',
+                'smoke_ids'):
+        assert baseline[key] == challenger[key]
+    assert challenger['native_question_prompt_version'] == 'answer_contract_clarity_v1'
+    assert challenger['native_answer_contract_version'] == 'clarity_boolean_v1'
+    assert baseline.get('native_question_prompt_version', 'baseline') == 'baseline'
+    assert baseline.get('native_answer_contract_version', 'baseline') == 'baseline'
+
+
 def test_proof_only_profile_is_separate_and_keeps_proof_rejection_enabled():
     _, proof, _ = canonical_profile(ROOT, 'proof_only')
     _, candidate, _ = canonical_profile(ROOT, 'candidate')

@@ -58,6 +58,15 @@ def test_actual_bounded_process_preserves_diagnostics():
     assert caught.value.raw_response=='proxy raw'
 
 
+def deadline_echo_worker(connection,body,timeout):
+    connection.send({'response':{'timeout':timeout}})
+    connection.close()
+
+
+def test_bounded_transport_honors_locked_deadline_above_30_seconds():
+    assert bounded_call({},120,worker=deadline_echo_worker)=={'timeout':120}
+
+
 def test_v2_transport_error_is_durable_and_halts(monkeypatch,tmp_path):
     monkeypatch.setenv('OPENROUTER_API_KEY','isolated-key')
     calls=[]

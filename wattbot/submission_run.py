@@ -437,11 +437,26 @@ def _valid_semantic_runtime(settings, base_limits):
     return True
 
 
+def stage9_answer_contract_promoted(root, name, config):
+    """Accept the evaluated Stage 9 contract on candidate only when manifest-bound."""
+    if name != 'candidate':
+        return False
+    manifest_path = (Path(root) / 'outputs/research/stage9_answer_contract_repair' /
+        'FROZEN_CHALLENGER.json')
+    recorded = config.get('answer_contract_promotion_manifest_sha256')
+    return (isinstance(recorded, str) and len(recorded) == 64 and manifest_path.is_file() and
+        file_hash(manifest_path) == recorded and
+        config.get('native_question_prompt_version') == 'answer_contract_clarity_v1' and
+        config.get('native_answer_contract_version') == 'clarity_boolean_v1' and
+        config.get('native_evidence_context_version', 'baseline') == 'baseline')
+
+
 def canonical_profile(root, name):
     if name not in {'baseline', 'control', 'candidate', 'semantic_step4', 'semantic_candidate',
                     'proof_only', 'proof_only_no_categorical_rewrite',
                     'proof_only_no_rewrite_no_scope_fallback', 'native_first_proof_on_abstention',
-                    'native_evidence_v1', 'native_evidence_prompt_v1'}:
+                    'native_evidence_v1', 'native_evidence_prompt_v1',
+                    'answer_contract_candidate'}:
         raise ContractError('Unknown frozen inference profile')
     path = Path(root) / 'configs/inference' / (name + '.json')
     config = read(path)
@@ -455,9 +470,11 @@ def canonical_profile(root, name):
     original['policy'] = str(_resolve_frozen_workspace_path(
         root, original['policy'], expected_sha256=original.get('policy_sha256')))
     candidate_features = name in {'candidate', 'semantic_candidate'}
-    expected = dict(controlled_experiment=name != 'baseline', source_span_selection=True,
-        evidence_complete_selection=False, question_page_recovery=name != 'baseline',
-        operand_query_fallback=name != 'baseline', scope_operand_selection=False,
+    answer_contract_candidate = name == 'answer_contract_candidate'
+    promoted_answer_contract = stage9_answer_contract_promoted(root, name, config)
+    expected = dict(controlled_experiment=name not in {'baseline', 'answer_contract_candidate'}, source_span_selection=True,
+        evidence_complete_selection=False, question_page_recovery=name not in {'baseline', 'answer_contract_candidate'},
+        operand_query_fallback=name not in {'baseline', 'answer_contract_candidate'}, scope_operand_selection=False,
         source_operand_verification=candidate_features, table_geometry_adapter=candidate_features)
     semantic = name == 'semantic_candidate'
     optional_semantic_recovery = config.get('optional_semantic_recovery_enabled', False)
@@ -493,13 +510,25 @@ def canonical_profile(root, name):
                 optional_semantic_recovery or config.get('reject_native_fallback') is not True or
                 config['features']['source_operand_verification'] or config.get('preserve_categorical_scope_fallback') is not False)) or
             native_evidence_context_version not in {'baseline', 'source_locators_v1'} or
-            native_question_prompt_version not in {'baseline', 'answer_slot_alignment_v1'} or
+            native_question_prompt_version not in {'baseline', 'answer_slot_alignment_v1',
+                                                     'answer_contract_clarity_v1'} or
+            config.get('native_answer_contract_version', 'baseline') not in {'baseline', 'clarity_boolean_v1'} or
+            ((native_question_prompt_version == 'answer_contract_clarity_v1' or
+              config.get('native_answer_contract_version', 'baseline') == 'clarity_boolean_v1') and
+             not (answer_contract_candidate or promoted_answer_contract)) or
+            (answer_contract_candidate and (
+                native_question_prompt_version != 'answer_contract_clarity_v1' or
+                config.get('native_answer_contract_version') != 'clarity_boolean_v1' or
+                native_evidence_context_version != 'baseline' or proof_on_abstention or
+                semantic_enabled or optional_semantic_recovery or
+                config['features'] != expected)) or
             (name == 'native_evidence_v1' and (native_evidence_context_version != 'source_locators_v1' or
                 native_question_prompt_version != 'baseline' or not proof_on_abstention)) or
             (name == 'native_evidence_prompt_v1' and (native_evidence_context_version != 'source_locators_v1' or
                 native_question_prompt_version != 'answer_slot_alignment_v1' or not proof_on_abstention)) or
-            (name not in native_evidence_profiles and (native_evidence_context_version != 'baseline' or
-                native_question_prompt_version != 'baseline')) or
+            (name not in native_evidence_profiles and not answer_contract_candidate and
+             not promoted_answer_contract and
+             (native_evidence_context_version != 'baseline' or native_question_prompt_version != 'baseline')) or
             (optional_semantic_recovery and (not semantic or
                 config.get('semantic_architecture_version') != 'baseline_first_optional_recovery_v2' or
                 requirement_query_expansion or config.get('semantic_proof_integration_enabled') is not False or
@@ -688,6 +717,8 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
     policy['native_first_proof_on_abstention_enabled'] = config.get('native_first_proof_on_abstention_enabled', False)
     policy['native_evidence_context_version'] = config.get('native_evidence_context_version', 'baseline')
     policy['native_question_prompt_version'] = config.get('native_question_prompt_version', 'baseline')
+    policy['native_answer_contract_version'] = config.get('native_answer_contract_version', 'baseline')
+    policy['profile'] = profile
     policy['evidence_ordering'] = config['evidence_ordering']
     policy['question_requirement_planning'] = config['question_requirement_planning']
     if config.get('step1_native_query_expansion_enabled', False) or config.get('optional_semantic_recovery_enabled', False):
@@ -698,6 +729,10 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
     if config.get('optional_semantic_recovery_enabled', False):
         policy['semantic_architecture_version'] = config['semantic_architecture_version']
     policy['semantic_proof_integration_enabled'] = config.get('semantic_proof_integration_enabled', False)
+    for key in ('native_evidence_context_version', 'native_question_prompt_version',
+                'native_answer_contract_version', 'answer_contract_promotion_manifest_sha256'):
+        if key in config:
+            policy[key] = config[key]
     # Pin current shared code without rewriting any historical selection receipt.
     policy['source_hashes'] = {str(p): file_hash(p) for p in (root / 'wattbot').glob('*.py')}
     policy['profile_origin'] = str(path)
@@ -735,7 +770,7 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
         hashes[str(p)] = pdf_hashes[identifier] = sha
     paid = read(root / 'outputs/research/round2e2_paid_pilot/policy_CANDIDATE.json')
     control = read(root / 'outputs/research/round2e2_paid_pilot/policy_CONTROL.json')
-    if profile != 'baseline':
+    if profile not in {'baseline', 'answer_contract_candidate'}:
         comparison = paid if profile in {'candidate', 'semantic_candidate'} else control
         if any(config['features'][f] != comparison.get(f, False) for f in config['features']):
             raise ContractError('Feature dependencies differ from the actual paid pilot')
@@ -765,6 +800,7 @@ def canonical_prepare(root, output, profile='candidate', cohort='full'):
         protocol['answer_serialization_mode'] = config['answer_serialization_mode']
     protocol['native_evidence_context_version'] = config.get('native_evidence_context_version', 'baseline')
     protocol['native_question_prompt_version'] = config.get('native_question_prompt_version', 'baseline')
+    protocol['native_answer_contract_version'] = config.get('native_answer_contract_version', 'baseline')
     if config.get('optional_semantic_recovery_enabled', False):
         protocol['semantic_architecture_version'] = config['semantic_architecture_version']
         protocol['optional_semantic_recovery_enabled'] = True
@@ -835,7 +871,9 @@ def canonical_load(root, output):
     if (protocol.get('native_evidence_context_version', 'baseline') !=
             config.get('native_evidence_context_version', 'baseline') or
             protocol.get('native_question_prompt_version', 'baseline') !=
-            config.get('native_question_prompt_version', 'baseline')):
+            config.get('native_question_prompt_version', 'baseline') or
+            protocol.get('native_answer_contract_version', 'baseline') !=
+            config.get('native_answer_contract_version', 'baseline')):
         raise ContractError('Frozen native evidence/prompt variant changed')
     expected_candidates = [protocol['native_tag'], protocol['scientific_tag']]
     optional_retry = config.get('optional_semantic_recovery_enabled', False)

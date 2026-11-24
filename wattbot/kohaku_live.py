@@ -26,6 +26,13 @@ NATIVE_QUESTION_ALIGNMENT_CONTRACT = (
     'or ambiguous, abstain.'
 )
 
+NATIVE_ANSWER_CONTRACT_CLARITY_V1 = (
+    'Answer-field contract: answer_unit specifies a measurement unit only. If it is "is_blank", '
+    'no unit applies: do not treat this as abstention or explain/convert a unit. Give a supported '
+    'unitless answer in answer_value. Use answer_value="is_blank" only when the '
+    'substantive answer is unsupported by the provided context.'
+)
+
 
 def upstream(reference):
     reference_pin(reference, KOHAKU_COMMIT)
@@ -338,8 +345,8 @@ async def answer(module, pipeline, question, *, task_contract='', retrieval_over
     if context_mode == 'baseline' and retrieval_override is None:
         # Keep the submitted Kohaku generation route byte-for-byte unchanged
         # unless an isolated evidence-first profile explicitly opts in.
-        result = await pipeline.run_qa(question.question, system_prompt=module.ANSWER_SYSTEM_PROMPT +
-            ('\n\nTask serialization contract: ' + task_contract if task_contract else ''),
+        result = await pipeline.run_qa(question.question, system_prompt=native_answer_system_prompt(
+            module, task_contract=task_contract),
             user_template=module.USER_PROMPT_TEMPLATE, additional_info={'answer_unit': question.answer_unit})
         evidence_trace = None
     elif context_mode in {'baseline', 'source_locators_v1'}:
@@ -387,8 +394,7 @@ def render_native_prompt(module, question, retrieval, *, context_mode='baseline'
     if context_mode not in {'baseline', 'source_locators_v1'}:
         raise ContractError('Unknown native evidence context mode')
     additional = {'answer_unit': question.answer_unit}
-    system = module.ANSWER_SYSTEM_PROMPT + ('\n\nTask serialization contract: ' + task_contract
-        if task_contract else '')
+    system = native_answer_system_prompt(module, task_contract=task_contract)
     if context_mode == 'baseline':
         from kohakurag.pipeline import PromptTemplate, format_snippets
         context = format_snippets(retrieval.snippets)
@@ -400,6 +406,12 @@ def render_native_prompt(module, question, retrieval, *, context_mode='baseline'
             context=context, additional_info_json=json.dumps(additional, ensure_ascii=False),
             additional_info=additional)
     return system, prompt, context
+
+
+def native_answer_system_prompt(module, *, task_contract=''):
+    """Return the frozen native system prompt plus one explicit opt-in contract."""
+    return module.ANSWER_SYSTEM_PROMPT + ('\n\nTask serialization contract: ' + task_contract
+        if task_contract else '')
 
 
 def render_source_locator_context(snippets):

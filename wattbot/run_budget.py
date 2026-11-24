@@ -32,6 +32,129 @@ def bounded_caps_valid(approval, forecast):
         return False
 
 
+def expected_run_candidates(protocol):
+    """Return native/proof permissions without eagerly touching legacy fields."""
+    candidates = protocol.get('permitted_candidates')
+    if candidates is None and 'native_tag' in protocol and 'scientific_tag' in protocol:
+        candidates = [protocol['native_tag'], protocol['scientific_tag']]
+    call_limits = protocol.get('candidate_call_limits')
+    if call_limits is None and 'native_tag' in protocol and 'scientific_tag' in protocol:
+        call_limits = {protocol['native_tag']: 2, protocol['scientific_tag']: 2}
+    return candidates, call_limits
+
+
+def latest_live_preflight(output):
+    """Resolve the current live receipt through an append-only hash chain."""
+    output = Path(output)
+    current = output / 'live_preflight.json'
+    if not current.is_file():
+        raise ContractError('Fresh credit/route preflight required')
+    revisions = sorted(output.glob('LIVE_PREFLIGHT_REVISION_*.json'))
+    for expected_number, path in enumerate(revisions, start=1):
+        try:
+            revision = json.loads(path.read_text(encoding='utf-8-sig'))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ContractError('Live preflight revision is unreadable') from exc
+        if (path.name != f'LIVE_PREFLIGHT_REVISION_{expected_number:03d}.json' or
+                revision.get('revision') != expected_number or
+                revision.get('previous_receipt_sha256') != file_hash(current)):
+            raise ContractError('Live preflight revision chain is invalid')
+        current = path
+    return current
+
+
+def latest_offline_validation(output):
+    """Read the newest offline receipt, validating append-only links to base."""
+    output = Path(output)
+    base = output / 'offline_validation.json'
+    if not base.is_file():
+        raise ContractError('Canonical offline validation required')
+    try:
+        original = json.loads(base.read_text(encoding='utf-8-sig'))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ContractError('Offline validation receipt is unreadable') from exc
+    current = original
+    revisions = sorted(output.glob('OFFLINE_VALIDATION_REVISION_*.json'))
+    for expected_number, path in enumerate(revisions, start=1):
+        try:
+            revision = json.loads(path.read_text(encoding='utf-8-sig'))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ContractError('Offline validation revision is unreadable') from exc
+        updated = revision.get('updated_receipt')
+        if (path.name != f'OFFLINE_VALIDATION_REVISION_{expected_number:03d}.json' or
+                revision.get('revision') != expected_number or
+                revision.get('previous_receipt_sha256') != file_hash(base) or
+                not isinstance(updated, dict)):
+            raise ContractError('Offline validation revision chain is invalid')
+        immutable_keys = set(original) - {'protocol_sha256'}
+        if any(updated.get(key) != original.get(key) for key in immutable_keys):
+            raise ContractError('Offline validation revision changed test/preflight results')
+        current = updated
+    return current
+
+
+def valid_authorization_successor(output, ledger_authorization_sha256, current_authorization_sha256):
+    """Allow only hash-linked run authorization revisions with unchanged spend scope.
+
+    Request-bound amendments may follow only 128000→160000→256000;
+    protocol/source-only revisions may change their protocol hash. Budget dollars,
+    request count, cohort, route, model and permitted candidates must stay fixed.
+    """
+    output = Path(output)
+    paths = [output / 'authorization.json'] + sorted(output.glob('AUTHORIZATION_REVISION_*.json'))
+    prior = None
+    anchor_index = None
+    current_index = None
+    bound_amendments = 0
+    allowed_bound_steps = {(128000, 160000), (160000, 256000)}
+    seen_bound_steps = set()
+    for index, path in enumerate(paths):
+        if not path.is_file():
+            continue
+        try:
+            current = json.loads(path.read_text(encoding='utf-8-sig'))
+        except (OSError, json.JSONDecodeError):
+            return False
+        current_hash = file_hash(path)
+        if index == 0:
+            if current.get('_revision') is not None:
+                return False
+        else:
+            revision = current.get('_revision') or {}
+            if revision.get('previous_authorization_sha256') != file_hash(paths[index - 1]):
+                return False
+            left = {k: v for k, v in prior.items() if k not in {'_revision', 'protocol_sha256'}}
+            right = {k: v for k, v in current.items() if k not in {'_revision', 'protocol_sha256'}}
+            old_limits = dict(left.get('limits', {})); new_limits = dict(right.get('limits', {}))
+            old_request = old_limits.pop('max_request_bytes', None)
+            new_request = new_limits.pop('max_request_bytes', None)
+            if 'limits' in left:
+                left['limits'] = old_limits
+            if 'limits' in right:
+                right['limits'] = new_limits
+            if left != right:
+                return False
+            if old_request != new_request:
+                bound = revision.get('request_bound_amendment') or {}
+                step = (old_request, new_request)
+                if (step not in allowed_bound_steps or step in seen_bound_steps or
+                        bound.get('old_bytes') != old_request or bound.get('new_bytes') != new_request or
+                        bound.get('physical_request_ceiling') not in (None, current.get('maximum_physical_requests'))):
+                    return False
+                seen_bound_steps.add(step)
+                bound_amendments += 1
+                if bound_amendments > len(allowed_bound_steps):
+                    return False
+            elif revision.get('request_bound_amendment') not in (None, {}):
+                return False
+        if current_hash == ledger_authorization_sha256:
+            anchor_index = index
+        if current_hash == current_authorization_sha256:
+            current_index = index
+        prior = current
+    return anchor_index is not None and current_index is not None and anchor_index <= current_index
+
+
 class RunBudget(SharedBudget):
     def __init__(self, root, output, authorization):
         self.workspace_root = Path(root).resolve()
@@ -42,6 +165,11 @@ class RunBudget(SharedBudget):
         self.protocol_path = self.output / 'protocol.json'
         self.protocol = runtime_protocol(self.workspace_root, self.output)
         a, p = self.approval, self.protocol
+        # Evaluate legacy fallbacks lazily. Dict.get evaluates its default
+        # argument eagerly, which made native-only protocols without a
+        # scientific/proof tag fail even when they declared explicit permitted
+        # candidates and call limits.
+        expected_candidates, expected_call_limits = expected_run_candidates(p)
         self.campaign = None
         self.external_liability = money('0')
         if a.get('budget_mode') == 'progressive_campaign':
@@ -62,7 +190,7 @@ class RunBudget(SharedBudget):
                     c.get('maximum_physical_requests') != 1280 or
                     c.get('runs', {}).get(p['run_id']) != {'output': str(self.output),
                         'protocol_sha256': file_hash(self.protocol_path), 'question_ids': p['question_ids'],
-                        'permitted_candidates': p.get('permitted_candidates', [p['native_tag'], p['scientific_tag']]),
+                        'permitted_candidates': expected_candidates,
                         'maximum_physical_requests': p['forecast']['maximum_physical_requests'], 'cohort': p['cohort']} or
                     p.get('profile') != 'candidate' or a.get('campaign_id') != c.get('campaign_id')):
                 raise ContractError('Explicit shared $3 campaign authorization/protocol required')
@@ -84,8 +212,8 @@ class RunBudget(SharedBudget):
                 not a.get('confirmation') or a.get('workspace') != str(self.workspace_root) or
                 a.get('output') != str(self.output) or a.get('protocol_sha256') != file_hash(self.protocol_path) or
                 a.get('question_ids') != p['question_ids'] or a.get('limits') != p['limits'] or
-            a.get('provider') != 'Wafer' or a.get('permitted_candidates') != p.get('permitted_candidates', [p['native_tag'], p['scientific_tag']]) or
-            a.get('candidate_call_limits', {p['native_tag']: 2, p['scientific_tag']: 2}) != p.get('candidate_call_limits', {p['native_tag']: 2, p['scientific_tag']: 2}) or
+            a.get('provider') != 'Wafer' or a.get('permitted_candidates') != expected_candidates or
+            a.get('candidate_call_limits', expected_call_limits) != expected_call_limits or
                 a.get('maximum_physical_requests') != p['forecast']['maximum_physical_requests'] or
                 not caps_valid):
             raise ContractError('Explicit run-specific authorization required; drafts cannot dispatch')
@@ -143,9 +271,9 @@ class RunBudget(SharedBudget):
             raise ContractError('Shared campaign authorization changed')
         if self.campaign:
             state = campaign_state(self.workspace_root, self.campaign_path, self.campaign_hash)
-            if state['index']['records'] and json.loads((self.output / 'live_preflight.json').read_text()).get('campaign_amendment_sha256') != state['head_sha256']:
+            if state['index']['records'] and json.loads(latest_live_preflight(self.output).read_text()).get('campaign_amendment_sha256') != state['head_sha256']:
                 raise ContractError('Campaign amendment changed; repeat live preflight')
-        live = json.loads((self.output / 'live_preflight.json').read_text())
+        live = json.loads(latest_live_preflight(self.output).read_text(encoding='utf-8-sig'))
         if (live.get('passed') is not True or live['authorization_sha256'] != self.authorization_hash or
                 live['protocol_sha256'] != file_hash(self.protocol_path) or
                 money(live['available_after_holds']) < money(live.get('remaining_allocation_required', self.hard_cap))):
@@ -156,7 +284,7 @@ class RunBudget(SharedBudget):
         for path, sha in live['historical_ledger_hashes'].items():
             if file_hash(Path(path)) != sha:
                 raise ContractError('Historical liabilities changed; repeat live preflight')
-        tests = json.loads((self.output / 'offline_validation.json').read_text())
+        tests = latest_offline_validation(self.output)
         if tests.get('passed') is not True or tests['protocol_sha256'] != file_hash(self.protocol_path):
             raise ContractError('Canonical offline validation required')
         # Full candidate inference needs a successful real E2E smoke on identical
@@ -204,8 +332,15 @@ class RunBudget(SharedBudget):
             self.external_liability = state['liability']
         if (data.get('schema') != 1 or money(data['hard_cap']) != self.hard_cap or
                 money(data['working_cap']) != self.cap or data['max_calls'] != self.max_calls or
-                data.get('authorization_sha256') != (self.campaign_hash if getattr(self, 'campaign', None) else self.authorization_hash) or data['legacy']):
+                data['legacy']):
             raise ContractError('Run budget journal changed')
+        ledger_auth = data.get('authorization_sha256')
+        if getattr(self, 'campaign', None):
+            if ledger_auth != self.campaign_hash:
+                raise ContractError('Run budget journal changed')
+        elif ledger_auth != self.authorization_hash and not valid_authorization_successor(
+                self.output, ledger_auth, self.authorization_hash):
+            raise ContractError('Run budget journal authorization has no valid append-only successor')
         allowed = {tag: set(self.protocol['question_ids']) for tag in self.approval['permitted_candidates']}
         if getattr(self, 'campaign', None):
             allowed = {tag: set(run['question_ids']) for run in self.campaign['runs'].values() for tag in run['permitted_candidates']}

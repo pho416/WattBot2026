@@ -11,7 +11,7 @@ def main(argv=None):
     s.add_argument('action', choices=['prepare', 'dry-run', 'authorize', 'preflight', 'smoke', 'run', 'export', 'campaign'])
     s.add_argument('--profile', choices=['baseline', 'control', 'candidate', 'semantic_step4',
         'semantic_candidate', 'native_first_proof_on_abstention', 'native_evidence_v1',
-        'native_evidence_prompt_v1'], default='candidate')
+        'native_evidence_prompt_v1', 'answer_contract_candidate'], default='candidate')
     s.add_argument('--cohort', default='full',
                    help='full, frozen smoke, or an exposed development-singleton:<question-id>')
     s.add_argument('--output', type=Path, required=True, help='Fresh run directory under outputs/runs/')

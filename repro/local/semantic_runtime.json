@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "historical_repository": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026",
+  "historical_helpers": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/research_upstream",
+  "protocol": "outputs/submission/trial_01/protocol.json",
+  "policy": "outputs/research/linux_migration_20261115/source_native_integration/production_selection.json",
+  "reference": "outputs/research/linux_migration_20261115/upstream/kohaku",
+  "index": "outputs/research/backbone_duel_20261114/kohaku_index",
+  "profile": "semantic_candidate",
+  "scope": "Offline preparation and verification only. No paid actions supported."
+}

@@ -33,6 +33,38 @@ def test_route_preserves_model_native_payload_prices_and_no_fallback():
     assert routed_reserve > reserve
 
 
+def test_wafer_limit_bounds_exact_transport_json_and_unicode_expansion():
+    kwargs = {'model': limits()['model'],
+        'messages': [{'role': 'user', 'content': '測' * 42000}],
+        'max_tokens': 128, 'provider': {'max_price': {'request': '0'}}}
+    wide = WaferLimit(**limits())
+    body, reserve = wide.request(kwargs)
+    wire_bytes = len(json.dumps(body).encode('utf-8'))
+    source_bytes = len(json.dumps(body, ensure_ascii=False).encode('utf-8'))
+    assert wire_bytes > source_bytes
+    assert reserve > 0
+    exact = {**limits(), 'max_request_bytes': wire_bytes}
+    WaferLimit(**exact).request(kwargs)
+    below = {**limits(), 'max_request_bytes': wire_bytes - 1}
+    with pytest.raises(ContractError, match='context/byte bounds'):
+        WaferLimit(**below).request(kwargs)
+
+
+@pytest.mark.parametrize('request_limit', [128000, 160000])
+def test_wafer_request_guard_uses_the_configured_byte_boundary(request_limit):
+    kwargs = {'model': limits()['model'],
+        'messages': [{'role': 'user', 'content': 'x' * (request_limit - 900)}],
+        'max_tokens': 64, 'provider': {'max_price': {'request': '0'}}}
+    wide = WaferLimit(**{**limits(), 'max_request_bytes': 512000})
+    body, _ = wide.request(kwargs)
+    size = len(json.dumps(body).encode('utf-8'))
+    assert size >= request_limit - 2 * 1024
+    boundary = WaferLimit(**{**limits(), 'max_request_bytes': size})
+    boundary.request(kwargs)
+    with pytest.raises(ContractError, match='context/byte bounds'):
+        WaferLimit(**{**limits(), 'max_request_bytes': size - 1}).request(kwargs)
+
+
 @pytest.fixture
 def circuit(tmp_path, monkeypatch):
     output = tmp_path / 'openrouter_return'

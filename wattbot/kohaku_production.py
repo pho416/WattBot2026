@@ -210,12 +210,30 @@ class KohakuWattBot:
             raise ContractError('Native-first proof routing requires isolated proof validation with semantic recovery and operand verifier disabled')
         self.native_evidence_context_version = policy.get('native_evidence_context_version', 'baseline')
         self.native_question_prompt_version = policy.get('native_question_prompt_version', 'baseline')
+        self.native_answer_contract_version = policy.get('native_answer_contract_version', 'baseline')
+        promoted_manifest = policy.get('answer_contract_promotion_manifest_sha256')
+        promoted_answer_contract = False
+        if promoted_manifest is not None:
+            manifest_path = (Path(self.root) / 'outputs/research/stage9_answer_contract_repair' /
+                'FROZEN_CHALLENGER.json')
+            if (policy.get('profile') != 'candidate' or not manifest_path.is_file() or
+                    file_hash(manifest_path) != promoted_manifest or
+                    policy.get('native_question_prompt_version') != 'answer_contract_clarity_v1' or
+                    policy.get('native_answer_contract_version') != 'clarity_boolean_v1'):
+                raise ContractError('Promoted Stage 9 answer contract is not bound to its frozen manifest')
+            promoted_answer_contract = True
+        answer_contract_profile = (policy.get('profile') == 'answer_contract_candidate' or
+            promoted_answer_contract)
         if (self.native_evidence_context_version not in {'baseline', 'source_locators_v1'} or
-                self.native_question_prompt_version not in {'baseline', 'answer_slot_alignment_v1'} or
+                self.native_question_prompt_version not in {'baseline', 'answer_slot_alignment_v1',
+                                                            'answer_contract_clarity_v1'} or
+                self.native_answer_contract_version not in {'baseline', 'clarity_boolean_v1'} or
+                ((self.native_question_prompt_version == 'answer_contract_clarity_v1' or
+                  self.native_answer_contract_version == 'clarity_boolean_v1') and not answer_contract_profile) or
                 ((self.native_evidence_context_version != 'baseline' or
-                  self.native_question_prompt_version != 'baseline') and
+                  self.native_question_prompt_version == 'answer_slot_alignment_v1') and
                  not self.native_first_proof_on_abstention_enabled)):
-            raise ContractError('Native evidence-first guidance is restricted to an explicit opt-in native-first profile')
+            raise ContractError('Native prompt/output contract variants require their isolated opt-in profile')
         self.scientific_call_limit = 2 + (1 if self.optional_semantic_recovery_enabled else 0)
         self.semantic_proof_integration_enabled = policy.get('semantic_proof_integration_enabled', False)
         if type(self.semantic_proof_integration_enabled) is not bool:
@@ -1046,8 +1064,13 @@ class KohakuWattBot:
                 from .kohaku_live import NATIVE_QUESTION_ALIGNMENT_CONTRACT
                 native_question_prompt_version = getattr(self, 'native_question_prompt_version', 'baseline')
                 native_evidence_context_version = getattr(self, 'native_evidence_context_version', 'baseline')
-                task_contract = (NATIVE_QUESTION_ALIGNMENT_CONTRACT
-                    if native_question_prompt_version == 'answer_slot_alignment_v1' else '')
+                if native_question_prompt_version == 'answer_slot_alignment_v1':
+                    task_contract = NATIVE_QUESTION_ALIGNMENT_CONTRACT
+                elif native_question_prompt_version == 'answer_contract_clarity_v1':
+                    from .kohaku_live import NATIVE_ANSWER_CONTRACT_CLARITY_V1
+                    task_contract = NATIVE_ANSWER_CONTRACT_CLARITY_V1
+                else:
+                    task_contract = ''
                 if native_evidence_context_version != 'baseline':
                     self.pipeline._wattbot_native_context_mode = native_evidence_context_version
                 if task_contract:
@@ -1150,6 +1173,10 @@ class KohakuWattBot:
                     semantic_candidate=getattr(self, 'semantic_candidate_serializer', False),
                     proof_answer_value_preservation=getattr(self, 'answer_serialization_mode',
                         'profile_default') == 'proof_answer_value')
+            if getattr(self, 'native_answer_contract_version', 'baseline') == 'clarity_boolean_v1':
+                from .answer_serialization import serialize_explicit_boolean_answer
+                result = serialize_explicit_boolean_answer(question, result,
+                    allow_embedded_boolean_type=True)
             if self.question_requirement_planning and requirements is not None and (not optional_mode or semantic_branch_entered):
                 # Persist a question-only contract for audit. Step 3/4 already
                 # consumed the typed value above; it is never source evidence.

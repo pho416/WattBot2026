@@ -193,19 +193,27 @@ def serialize_proof_answer_value(question, result):
     return serialized
 
 
-def serialize_explicit_boolean_answer(question, result):
-    """Normalize only an explicit Boolean verdict for the official 1/0 slot."""
-    if not re.match(r'^\s*true\s+or\s+false\b', question.question, re.IGNORECASE):
+def serialize_explicit_boolean_answer(question, result, *, allow_embedded_boolean_type=False):
+    """Normalize only an explicit Boolean verdict for the official 1/0 slot.
+
+    The default preserves the historical start-of-question classification.
+    Isolated answer-contract experiments may opt into recognizing an explicit
+    ``True or False:`` marker after a question preamble.
+    """
+    pattern = (r'\btrue\s+or\s+false\s*:' if allow_embedded_boolean_type else
+               r'^\s*true\s+or\s+false\b')
+    if not re.search(pattern, question.question, re.IGNORECASE):
         return result
     submission = result.get('submission')
     if not isinstance(submission, dict):
         return result
     value = submission.get('answer_value')
-    if not isinstance(value, str) or value.casefold() not in {'true', 'false'}:
+    if not isinstance(value, str) or value.strip().casefold() not in {'true', 'false'}:
         return result
+    normalized_value = value.strip().casefold()
     serialized = dict(result)
     serialized['submission'] = dict(submission,
-        answer_value='1' if value.casefold() == 'true' else '0')
+        answer_value='1' if normalized_value == 'true' else '0')
     serialized['lossless_task_serialization'] = [{'reason': 'Normalize explicit Boolean verdict to the official 1/0 answer slot',
         'before': value, 'after': serialized['submission']['answer_value']}]
     return serialized

@@ -1,3 +1,25 @@
+# Current STEP 05 blocker-resolution acceptance - 2026-11-18
+
+**STEP 05 BLOCKED_BY_TEST_INFRASTRUCTURE**: no usable WSL2/Linux execution environment; mandatory complete safe Linux regression remains unexecuted.
+
+The two original unresolved fixtures are source-groundedly resolved. Fresh local gates: 365 focused passed; 205 canonical/replay passed; disclosed Windows-compatible partition 841 passed, 6 skipped, 31 deferred node IDs plus 3 deferred POSIX collection modules. Original-cohort false support 0/49 and unresolved positives 0/21. A separate unreviewed semantic control stays unresolved. See [current report](local_resolution_20261118/REPORT.md), [machine acceptance](local_resolution_20261118/ACCEPTANCE.json) and [Linux handoff](local_resolution_20261118/SESSION_HANDOFF.md).
+
+No mandatory case was removed from the permanent selection. No full Linux PASS is claimed. STEP 03 PARTIAL; STEP 06 NOT STARTED. Zero provider dispatches.
+
+---
+
+Prior acceptance notices and the original GPU154 decision follow verbatim as historical provenance. They do not supersede the current local decision.
+
+# Current local STEP 05 acceptance - 2026-11-18
+
+**STEP 05 BLOCKED** - BLOCKED_BY_TEST_INFRASTRUCTURE and BLOCKED_BY_UNRESOLVED_DEFECT.
+
+Fresh Windows continuation: 794 passed, 32 failed, 6 skipped, 3 collection errors in the selected safe regression. WSL/Linux execution is unavailable; the valid efficiency percentage operand case remains unresolved. Replay-integrity, canonical lifecycle and four-mode injected evidence are recorded in [local continuation report](local_continuation_20261118/REPORT.md), with exact commands and protected-file comparisons. STEP 03 remains PARTIAL; STEP 06 remains NOT STARTED.
+
+The historical GPU154 decision below is preserved verbatim as provenance and does not describe the current local filesystem.
+
+---
+
 # Stage 05 acceptance
 
 **STEP 05 BLOCKED — BLOCKED_BY_NFS_IO**

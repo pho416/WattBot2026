@@ -1,4 +1,6 @@
 """Synthetic lossless schema conversions; no inference or gold labels."""
+import pytest
+
 from wattbot.answer_serialization import (
     serialize_answer, serialize_runtime_answer, serialize_semantic_candidate_answer,
     serialize_proof_answer_value,
@@ -29,6 +31,58 @@ def test_native_first_boolean_normalization_is_narrow_and_lossless():
     assert serialize_explicit_boolean_answer(question, original) is original
     categorical = Question('example', 'Which label is False?', 'is_blank')
     assert serialize_explicit_boolean_answer(categorical, original) is original
+
+
+@pytest.mark.parametrize(('question_text', 'value', 'expected'), [
+    ('True or False: assertion.', 'True', '1'),
+    ('True or False: assertion.', 'False', '0'),
+    ('True or False: assertion.', 'true', '1'),
+    ('True or False: assertion.', 'false', '0'),
+    ('True or False: assertion.', ' True ', '1'),
+    ('True or False: assertion.', ' False ', '0'),
+    ('True or False: assertion.', '1', '1'),
+    ('True or False: assertion.', '0', '0'),
+    ('True or False: assertion.', 'is_blank', 'is_blank'),
+    ('True or False: assertion.', 'probably false', 'probably false'),
+    ('Which label is False?', 'False', 'False'),
+])
+def test_explicit_boolean_normalizer_only_maps_unambiguous_boolean_slot(question_text, value, expected):
+    question = Question('example', question_text, 'is_blank')
+    original = {'submission': {'id': 'example', 'answer_value': value,
+        'answer_unit': 'is_blank', 'ref_id': '["source"]', 'explanation': 'unchanged explanation'}}
+    result = serialize_explicit_boolean_answer(question, original)
+    assert result['submission']['answer_value'] == expected
+    assert result['submission']['ref_id'] == original['submission']['ref_id']
+    assert result['submission']['explanation'] == original['submission']['explanation']
+
+
+def test_answer_contract_prompt_is_an_opt_in_append_and_baseline_prompt_is_byte_identical():
+    from types import SimpleNamespace
+    from wattbot.kohaku_live import (NATIVE_ANSWER_CONTRACT_CLARITY_V1,
+        native_answer_system_prompt)
+    module = SimpleNamespace(ANSWER_SYSTEM_PROMPT='frozen system prompt')
+    assert native_answer_system_prompt(module) == module.ANSWER_SYSTEM_PROMPT
+    challenger = native_answer_system_prompt(module,
+        task_contract=NATIVE_ANSWER_CONTRACT_CLARITY_V1)
+    assert challenger.startswith(module.ANSWER_SYSTEM_PROMPT + '\n\nTask serialization contract: ')
+    assert 'answer_unit specifies a measurement unit only' in challenger
+    assert 'do not treat this as abstention' in challenger
+    assert 'Use answer_value="is_blank" only when the substantive answer is unsupported' in challenger
+
+
+def test_embedded_explicit_boolean_marker_is_opt_in_and_does_not_change_default_behavior():
+    question = Question('example',
+        'The two findings may differ. True or False: the findings contradict each other.', 'is_blank')
+    original = {'submission': {'id': 'example', 'answer_value': 'False',
+        'answer_unit': 'is_blank', 'ref_id': '["source"]', 'explanation': 'frozen'}}
+    assert serialize_explicit_boolean_answer(question, original) is original
+    revised = serialize_explicit_boolean_answer(question, original, allow_embedded_boolean_type=True)
+    assert revised['submission']['answer_value'] == '0'
+    assert revised['submission']['ref_id'] == original['submission']['ref_id']
+    assert revised['submission']['explanation'] == original['submission']['explanation']
+    ambiguous = Question('example', 'The words true or false occur in this categorical question.', 'is_blank')
+    assert serialize_explicit_boolean_answer(ambiguous, original,
+        allow_embedded_boolean_type=True) is original
 
 
 def test_predicate_omits_only_question_named_object():

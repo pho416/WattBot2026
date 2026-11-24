@@ -1,4 +1,4 @@
-"""One HTTP attempt in a killable process: socket timeouts alone allow slow reads."""
+"""One HTTP attempt in a killable process with the caller's bounded deadline."""
 import json
 import multiprocessing
 import os
@@ -9,6 +9,7 @@ from wattbot.llm_io import NoRedirect, TransportError, request_json, openrouter_
 
 ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
 MODEL = 'deepseek/deepseek-v4.1-flash-1017'
+MAX_SOCKET_TIMEOUT_SECONDS = 120
 
 
 def _http_once(body, key, timeout, endpoint=ENDPOINT):
@@ -31,7 +32,8 @@ def bounded_call(body, deadline, worker=_worker, *, endpoint=ENDPOINT):
     ctx = multiprocessing.get_context('spawn')
     parent, child = ctx.Pipe(duplex=False)
     target = partial(worker, endpoint=endpoint) if worker is _worker else worker
-    process = ctx.Process(target=target, args=(child, body, min(deadline, 30)), daemon=True)
+    process = ctx.Process(target=target,
+        args=(child, body, min(deadline, MAX_SOCKET_TIMEOUT_SECONDS)), daemon=True)
     try:
         process.start()
         child.close()

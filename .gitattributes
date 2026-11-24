@@ -1,0 +1,5 @@
+# Hash-protected artifacts: stored and checked out byte-exact (no line-ending conversion on any platform) so that
+# every checkout keeps the pinned SHA256 values. Do not normalize these files.
+configs/inference/candidate.json -text
+Score.py -text
+repro/stage8f/native_multiarm_runner.py -text

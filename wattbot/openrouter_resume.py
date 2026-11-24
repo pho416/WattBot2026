@@ -25,9 +25,14 @@ from .submission_run import SubmissionKohakuWattBot, SubmissionNativeBudget, cur
 class WaferLimit(ModelLimit):
     def request(self, kwargs):
         body, reserve = super().request(kwargs)
-        old_size = len(json.dumps(body, ensure_ascii=False).encode())
+        old_size = len(json.dumps(body, ensure_ascii=False).encode('utf-8'))
         body['provider']['only'] = ['wafer']
-        new_size = len(json.dumps(body, ensure_ascii=False).encode())
+        # request_json serializes with json.dumps(body).encode('utf-8'), whose
+        # default ensure_ascii=True can expand non-ASCII text. Bound and reserve
+        # against the exact transport representation, not only UTF-8 source text.
+        source_size = len(json.dumps(body, ensure_ascii=False).encode('utf-8'))
+        wire_size = len(json.dumps(body).encode('utf-8'))
+        new_size = max(source_size, wire_size)
         if new_size > self.max_request_bytes or new_size + 8192 + body['max_tokens'] > self.context_tokens:
             raise ContractError('Pinned route exceeds conservative context/byte bounds')
         return body, reserve + Decimal(new_size - old_size) * money(self.input_per_million) / 1000000
