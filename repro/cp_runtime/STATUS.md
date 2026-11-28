@@ -1,0 +1,21 @@
+# CP GPU-independent integration and dependency review
+
+## Implementation and tests
+
+`repro/cp_runtime/mock_pipeline.py` is a network-free orchestration path with injected synthetic provider and CP builder. It invokes existing P0 planner construction/parsing and guarded planner repair; adds the prepared wafer/us route with fallback disabled and frozen price ceilings to effective bodies; uses full effective canonical and wire SHA-256 identities; and performs sequential reservations using the existing Stage 15 ledger with exact-decimal accounting and a full-context conservative input reservation. Successful mock responses settle before subsequent requests; uncertain transport retains the reservation and prevents retries. Cache and checkpoint hits require exact body identity; mismatches, ungrounded citations, absent provenance, incorrect provider/model and oversize requests stop. The separate q057 reservation can be represented as an external floor; its actual historical ledger is never read or changed.
+
+The orchestration can call the real Stage 17 CP offline builder through `stage17_builder`. The end-to-end integration test substitutes a fake Stage 17 builder and fake provider, rather than claiming a real retrieval or visual inference. Existing strict CP CSV export is called after prediction coverage, status, explicit answer and citation validation. The test suite exercises planner plus M1 mock calls, body pinning, exact cost settlement, reservation floor, failure/no-retry behavior, output/source identity, resume mismatch, builder interface and export. **39 focused tests passed.** A fresh replay confirms **60/60** canonical SHA-256 matches for the frozen exposed CP post-retrieval artifacts.
+
+This is not a live dispatch implementation: no real HTTP transport is supplied, the effective pricing/context metadata has not been revalidated for a future run, and its mocked safety tests do not establish a production-safe cross-process ledger. The live GPU-backed runner, visual integration, full request-limit accounting, durable concurrency/crash proof, and actual output contract remain open. The external reservation floor in tests is not proof that a future cap is compatible with every historical ledger. Keep Stage 19 blocked.
+
+## Frozen CP dependencies
+
+Frozen CP's evaluated path starts with B5/RAFR retrieval/packing, guarded P0 planner repair, selective R_v2 table and child-descent recovery and pre-cue placement. RAFR's selected visual path uses the existing Qwen A1-E0 reader and Qwen3-VL-Reranker-2B; CP's supplemental V1 visual observations use the frozen Qwen3.5-9B V1 prompt and existing records. The frozen CP evaluated requests consume these receipts; fresh runtime must produce equivalent receipts. Existing code also contains a separate V6 route that can call Paddle and ChartDete; the existence of that optional code and `all_live_v6_ready` failure does not make those V6 dependencies mandatory for frozen A1-E0/V1 CP. Do not install, restore, or substitute them without proving a real CP dependency. The source assets, figure rendering, pretrained visual models and visual receipt provenance still need actual CUDA-path validation.
+
+## Jina / retrieval timeout diagnosis
+
+The persistent Jina snapshot passes the existing weight verification; the restored Stage 16 builder intentionally loads Jina on CPU. Bounded synthetic probes with stack and await-chain dumps made observable progress: first through imports/model loading and then `RAGPipeline.retrieve -> KVaultNodeStore.search`, followed by `matches_to_snippets -> KVaultNodeStore.get_context`. The latter stages await executor futures, and the full build did not finish within 90 seconds (an earlier run timed out at 300 seconds). The changed await point shows progress; it does not prove a deadlock or identify a root cause. The timeout cannot be attributed specifically to Jina embedding or fixed by switching its device without further equivalence testing. See `ASYNC_RETRIEVAL_PROBE.log` (synthetic input only).
+
+## Constraints
+
+CUDA-dependent tests remain blocked by the separately documented GPU154 driver/device failure. No paid calls, reserved questions, GPU resets or Stage 19 occurred. CP behavior, accepted evidence-displacement exceptions, q004's unwaived record and q057's reservation remain unchanged.

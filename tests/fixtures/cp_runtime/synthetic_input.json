@@ -1,0 +1,5 @@
+{
+  "rows": [{"id": "synthetic_cp_fixture", "question": "What is the energy consumption reported for training a machine learning model?", "answer_unit": "kWh"}],
+  "p0_queries_by_q": {"synthetic_cp_fixture": ["machine learning model training energy consumption"]},
+  "visual_receipts_by_q": {"synthetic_cp_fixture": {}}
+}
