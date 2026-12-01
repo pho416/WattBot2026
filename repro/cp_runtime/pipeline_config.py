@@ -59,7 +59,7 @@ def validate_live_matches_registry(registry: dict | None = None, live: dict | No
         raise ConfigDriftError("live configuration differs from configs/authoritative_pipeline.json: " + "; ".join(diffs))
 
 
-def resolve_effective_config(profile: str, planner_preset: str = "P0", registry: dict | None = None) -> dict:
+def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mode: str = "historical", registry: dict | None = None) -> dict:
     reg = registry or load_registry()
     if profile not in reg["profiles"]:
         raise ConfigDriftError(f"undocumented profile {profile!r}; registry profiles: {sorted(reg['profiles'])}")
@@ -69,10 +69,23 @@ def resolve_effective_config(profile: str, planner_preset: str = "P0", registry:
         raise ConfigDriftError(f"undocumented planner preset {planner_preset!r}; registry presets: {sorted(presets)}")
     if planner_preset not in prof["allowed_planner_presets"]:
         raise ConfigDriftError(f"planner preset {planner_preset!r} is not allowed for profile {profile!r}")
+    modes = reg["repair_modes"]
+    if repair_mode not in modes:
+        raise ConfigDriftError(f"undocumented planner repair mode {repair_mode!r}; registry modes: {sorted(modes)}")
+    if repair_mode not in prof["allowed_repair_modes"]:
+        raise ConfigDriftError(f"planner repair mode {repair_mode!r} is not allowed for profile {profile!r}")
+    if repair_mode != "historical" and planner_preset != "P0":
+        raise ConfigDriftError("a live repair mode requires the historical P0 initial planner (do not combine with --planner-preset P1)")
     comps = {cid: reg["components"][cid] for cid in prof["components"]}
     eff = {"profile": profile, "planner_preset": planner_preset, "planner_preset_status": presets[planner_preset]["status"],
            "planner_preset_config": presets[planner_preset]["config"],
            "components": {cid: {"status": c["status"], "config": c["config"]} for cid, c in comps.items()}}
+    if repair_mode != "historical":
+        # added only for non-default modes so the default configuration fingerprint is unchanged
+        eff["planner_repair_mode"] = repair_mode
+        eff["planner_repair_mode_status"] = modes[repair_mode]["status"]
+        eff["components"]["planner_repair_live_p1"] = {"status": reg["components"]["planner_repair_live_p1"]["status"], "config": reg["components"]["planner_repair_live_p1"]["config"]}
+        eff["challenger_notice"] = f"planner repair mode {repair_mode} is {modes[repair_mode]['status']}, not the historical baseline"
     if presets[planner_preset]["status"] != "FROZEN_BASELINE":
         eff["challenger_notice"] = f"planner preset {planner_preset} is {presets[planner_preset]['status']}, not the historical baseline"
     blob = json.dumps(eff, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()

@@ -22,3 +22,8 @@ Everything else is identical (`effective_config_diff` is tested to return exactl
 ## Known deviations from history (documented, not hidden)
 - Planner routing: history sent the planner request unpinned (14 distinct serving providers were observed for unpinned planner calls in Stage 18B1; the Gate 3 serving providers were not recorded: UNVERIFIED); the canonical runtime pins every call, including the planner, to `wafer/us` with a price ceiling.
 - `--planner-preset P1` (reasoning explicitly disabled, same 256 tokens) is an EXPERIMENTAL opt-in challenger, not part of the baseline.
+
+## Guarded planner repair: what exists (verified in code, 2026-12-01)
+- Default (`--planner-repair historical`, FROZEN_BASELINE): eligibility by `detect_planner_failure` on the fresh P0 queries; candidates are saved P1 receipts if supplied for that question, else the deterministic clause fallback. No live P1 call exists in this mode (`repro/cp_runtime/profiles.py`, `repro/post_oracle/prv_unified.py:40-64`, `repro/post_oracle/guarded_planner.py`).
+- Opt-in (`--planner-repair live_p1`, EXPERIMENTAL, new): same eligibility; if eligible, authenticated saved receipt (question, config hash, effective request hash) else <=1 budgeted live P1 call (reasoning disabled, 256 tokens); candidates pass through the unchanged guard; malformed/rejected P1 -> deterministic fallback; transport/budget failure raises. Execution sources recorded per question: original_p0, historical_p1_receipt, live_p1_candidate, deterministic_clause_fallback. Code: `repro/cp_runtime/live_p1_repair.py`.
+- `--planner-preset P1` is different: it replaces the initial planner request globally and does not enable repair.

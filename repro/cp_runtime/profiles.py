@@ -32,13 +32,18 @@ PROFILES = {
 
 class CPProfileRun(MockCPRun):
     def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict,
-                         p1_queries_by_q: dict | None = None, planner_preset: str = 'P0', config_fingerprint: str | None = None):
+                         p1_queries_by_q: dict | None = None, planner_preset: str = 'P0', config_fingerprint: str | None = None,
+                         planner_repair: str = 'historical', p1_receipts: dict | None = None):
         """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
         v2 = PROFILES[profile]['candidate_v2']
         if planner_preset not in ('P0', 'P1'):
             raise ValueError(f'undocumented planner preset {planner_preset!r}; allowed: P0 (historical baseline), P1 (opt-in challenger)')
+        if planner_repair not in ('historical', 'live_p1'):
+            raise ValueError(f'undocumented planner repair mode {planner_repair!r}')
+        if planner_repair == 'live_p1' and (planner_preset != 'P0' or p1_queries_by_q):
+            raise ValueError('live_p1 repair requires the historical P0 planner and authenticated p1_receipts (not unauthenticated p1_queries_by_q)')
         qid, q, unit = row['id'], row['question'], row.get('answer_unit') or 'is_blank'
         if self.checkpoint.exists():
             prior = [r for r in (json.loads(l) for l in self.checkpoint.read_text().splitlines() if l.strip()) if r['question_id'] == qid]
@@ -49,6 +54,8 @@ class CPProfileRun(MockCPRun):
                     raise ValueError('checkpoint was produced by a different profile')
                 if prior[0].get('planner_preset', 'P0') != planner_preset:
                     raise ValueError('checkpoint was produced with a different planner preset')
+                if prior[0].get('planner_repair_mode', 'historical') != planner_repair:
+                    raise ValueError('checkpoint was produced with a different planner repair mode')
                 return prior[0]
         saved = {}
 
@@ -59,8 +66,17 @@ class CPProfileRun(MockCPRun):
         receipt = run_planner(qid=qid, question=q, model_id=MODEL, cfg=PLANNER_PRESETS[planner_preset], send=send_planner)
         if receipt.get('fallback_reason') == 'provider_error':
             raise RuntimeError('planner dispatch failed; no fallback after uncertain transport')
-        queries, repair = resolve_prv_planner_queries(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'],
-                                                     p1_cache_by_q=p1_queries_by_q)
+        if planner_repair == 'live_p1':
+            def send_p1(body):
+                response, effective = self._dispatch(body, qid=qid, stage='planner_p1')
+                saved['effective_p1'] = effective
+                return 200, json.dumps(response)
+            from repro.cp_runtime.live_p1_repair import resolve_conditional_p1_repair
+            queries, repair = resolve_conditional_p1_repair(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'],
+                                                           send_p1=send_p1, historical_receipts=p1_receipts)
+        else:
+            queries, repair = resolve_prv_planner_queries(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'],
+                                                         p1_cache_by_q=p1_queries_by_q)
         request, provenance = build_cp_request(queries)
         if not provenance.get('visible_ref_ids'):
             raise ValueError('missing visible source receipt')
@@ -76,7 +92,7 @@ class CPProfileRun(MockCPRun):
             parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
             serialize=lambda g: g)
         pred = out['output']
-        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'config_fingerprint': config_fingerprint,
+        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'config_fingerprint': config_fingerprint,
                   'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
                   'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
                   'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],

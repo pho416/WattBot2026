@@ -1,0 +1,62 @@
+{
+ "question_id": "q221",
+ "question": "Two documents report the pre-training energy of the BLOOM model and their figures disagree. By how many megawatt-hours do they differ?",
+ "answer_unit": "MWh",
+ "source": "recorded fresh live P0 response from canonical_candidate_v2_59q_dev_20261201 (authenticated by ledger request sha)",
+ "recorded_request_sha256": "87463ad651425303e41049d9e85efc7893dd3297d7e946604357819c3544d5db",
+ "recorded_actual_cost_usd": "0.000131636",
+ "recorded_response": {
+  "id": "gen-1796126688-XsPOeebXWEdBsBMqGSFb",
+  "object": "chat.completion",
+  "created": 1796126688,
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "provider": "Wafer",
+  "system_fingerprint": null,
+  "service_tier": null,
+  "choices": [
+   {
+    "index": 0,
+    "logprobs": null,
+    "finish_reason": "length",
+    "native_finish_reason": "length",
+    "message": {
+     "role": "assistant",
+     "content": null,
+     "refusal": null,
+     "reasoning": "We need answer. Need parse question. Need identify two documents report pre-training energy of BLOOM model figures disagree. Need difference MWh. Need search? We don't have corpus. Need infer. BLOOM model pre-training energy. Known: BLOOM 176B trained on 366B tokens? Energy consumption. Papers: BigScience BLOOM paper? \"BLOOM: A 176B-Parameter Open-Access Multilingual Language Model\" reports training energy? Also \"Estimating the Carbon Footprint of BLOOM, a 176B Parameter Language Model\" maybe reports 24.7 MWh? Let's recall.\n\nBLOOM training energy: BigScience paper says 433 MWh? Let's remember. BLOOM was trained on Jean Zay supercomputer, 384 A100 80GB GPUs, 3.5 months. Energy consumption: 433 MWh? Carbon footprint: 24.7 tonnes CO2? Hmm.\n\nThere is paper \"Estimating the Carbon Footprint of BLOOM, a 176B Parameter Language Model\" by Luccioni et al. They report BLOOM training consumed 433 MWh and emitted 24.7 tCO2eq? Wait",
+     "reasoning_details": [
+      {
+       "type": "reasoning.text",
+       "text": "We need answer. Need parse question. Need identify two documents report pre-training energy of BLOOM model figures disagree. Need difference MWh. Need search? We don't have corpus. Need infer. BLOOM model pre-training energy. Known: BLOOM 176B trained on 366B tokens? Energy consumption. Papers: BigScience BLOOM paper? \"BLOOM: A 176B-Parameter Open-Access Multilingual Language Model\" reports training energy? Also \"Estimating the Carbon Footprint of BLOOM, a 176B Parameter Language Model\" maybe reports 24.7 MWh? Let's recall.\n\nBLOOM training energy: BigScience paper says 433 MWh? Let's remember. BLOOM was trained on Jean Zay supercomputer, 384 A100 80GB GPUs, 3.5 months. Energy consumption: 433 MWh? Carbon footprint: 24.7 tonnes CO2? Hmm.\n\nThere is paper \"Estimating the Carbon Footprint of BLOOM, a 176B Parameter Language Model\" by Luccioni et al. They report BLOOM training consumed 433 MWh and emitted 24.7 tCO2eq? Wait",
+       "format": "unknown",
+       "index": 0
+      }
+     ]
+    }
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 101,
+   "completion_tokens": 256,
+   "total_tokens": 357,
+   "cost": 0.000131636,
+   "is_byok": false,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "cache_write_tokens": 0,
+    "audio_tokens": 0,
+    "video_tokens": 0
+   },
+   "cost_details": {
+    "upstream_inference_cost": 0.000131636,
+    "upstream_inference_prompt_cost": 3.636e-06,
+    "upstream_inference_completions_cost": 0.000128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 256,
+    "image_tokens": 0,
+    "audio_tokens": 0
+   }
+  }
+ }
+}

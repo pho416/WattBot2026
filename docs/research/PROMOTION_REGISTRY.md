@@ -1,6 +1,6 @@
 # Promotion registry
 
-Machine-readable source of truth: `configs/authoritative_pipeline.json` (source head `3193e62d25`, created 2026-12-01). Evidence paths and SHA-256 hashes are listed there. This table is generated from it.
+Machine-readable source of truth: `configs/authoritative_pipeline.json` (source head `a18ad9d6a5`, created 2026-12-01). Evidence paths and SHA-256 hashes are listed there. This table is generated from it.
 
 **Rule.** Implemented, tested, committed or experimentally positive does NOT mean promoted. `FROZEN_BASELINE` means: executed in the accepted lineage that produced the baseline below. `UNVERIFIED` means no execution evidence was recovered; no promotion decision documents were found for most research stages, so statuses rest on executed artifacts, not on recorded decisions.
 
@@ -28,6 +28,7 @@ Challenger measurement: candidate_v2 live evaluation = 0.917684 on 59 exposed de
 | `layer2_citation_lock` | **ACTIVE_CHALLENGER** | candidate_v2 | {"calls_per_question": "<=1", "skip": "abstention or <=1 distinct grounded citation", "answer_locked": true} | +0.1467 points (q009, q171), 9 calls, 0 violations/errors | decision KEEP as challenger component; not production-promoted |
 | `evidence_aware_representative` | **REJECTED** | none (not active) | {} | R1 ceiling +0.0011 mean (1 question) | opportunity too small |
 | `answer_adjudication` | **HOLD** | none (not active) | {} | R3 ceiling +0.0265 but 5 majority-correct pools at risk | no gold-blind discriminator |
+| `planner_repair_live_p1` | **EXPERIMENTAL** | opt-in via --planner-repair live_p1 | {"trigger": "existing detect_planner_failure on fresh P0 queries (truncation alone is not a trigger)", "candidate_sources": ["historical_p1_receipt (authenticat | new challenger (this registry entry); the historical guarded repair never generated P1 candidates live / none yet; mocked wiring tests only | extends the accepted guarded repair; effectiveness on retrieval/answers unmeasured; pilot planned |
 | `native_default_candidate` | **PROMOTED** | none (not active) | {"cli": "wattbot inference --profile candidate (default)"} |  | current production default; not the Frozen CP contract |
 
 ## Planner presets
@@ -37,10 +38,17 @@ Challenger measurement: candidate_v2 live evaluation = 0.917684 on 59 exposed de
 | P0 | **FROZEN_BASELINE** | {"reasoning": "omitted", "max_tokens": 256, "temperature": 0.0} |
 | P1 | **EXPERIMENTAL** | {"reasoning": {"enabled": false}, "max_tokens": 256, "temperature": 0.0} |
 
+## Planner repair modes (`--planner-repair`)
+
+| mode | status | meaning |
+|---|---|---|
+| historical | **FROZEN_BASELINE** | {"p1_candidates": "saved receipts if supplied else deterministic fallback; no live P1"} |
+| live_p1 | **EXPERIMENTAL** | {"live_p1": "one budgeted P1 call per repair-eligible question"} |
+
 ## Profiles
 
-- **frozen_cp**: Frozen CP + Original M1 + Exact Adaptive E5; allowed planner presets ['P0', 'P1']; components 11
-- **candidate_v2**: frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 (only these three differ); allowed planner presets ['P0', 'P1']; components 14
+- **frozen_cp**: Frozen CP + Original M1 + Exact Adaptive E5; planner presets ['P0', 'P1']; repair modes ['historical', 'live_p1']; components 11
+- **candidate_v2**: frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 (only these three differ); planner presets ['P0', 'P1']; repair modes ['historical', 'live_p1']; components 14
 
 ## Evidence artifacts
 

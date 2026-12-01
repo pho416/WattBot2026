@@ -1,7 +1,7 @@
 {
  "schema": "wattbot-authoritative-pipeline-v1",
  "created_utc": "2026-12-01",
- "source_head": "3193e62d258c80961d19f79ba7cd6a3394a63efd",
+ "source_head": "a18ad9d6a525e9f4027e22fd340c757345ef4ed3",
  "baseline": {
   "name": "Frozen CP + Original M1 + Exact Adaptive E5",
   "score": "0.942897498 (offline replay of 295 saved responses on 59 pinned requests)",
@@ -331,12 +331,51 @@
    "measured": "R3 ceiling +0.0265 but 5 majority-correct pools at risk",
    "rationale": "no gold-blind discriminator"
   },
+  "planner_repair_live_p1": {
+   "status": "EXPERIMENTAL",
+   "config": {
+    "trigger": "existing detect_planner_failure on fresh P0 queries (truncation alone is not a trigger)",
+    "candidate_sources": [
+     "historical_p1_receipt (authenticated: question, config hash, effective request hash)",
+     "live_p1_candidate (<=1 budgeted call, P1 spec: reasoning disabled, max_tokens 256)"
+    ],
+    "guard": "unchanged repro/post_oracle/guarded_planner.py incl. deterministic fallback",
+    "fail_closed": "transport/budget failure raises; malformed P1 -> deterministic fallback; no retries",
+    "execution_sources": [
+     "original_p0",
+     "historical_p1_receipt",
+     "live_p1_candidate",
+     "deterministic_clause_fallback"
+    ],
+    "activation": "--planner-repair live_p1 (default historical)"
+   },
+   "evidence": [
+    "planner_receipts_18b1"
+   ],
+   "experiment": "new challenger (this registry entry); the historical guarded repair never generated P1 candidates live",
+   "measured": "none yet; mocked wiring tests only",
+   "rationale": "extends the accepted guarded repair; effectiveness on retrieval/answers unmeasured; pilot planned"
+  },
   "native_default_candidate": {
    "status": "PROMOTED",
    "config": {
     "cli": "wattbot inference --profile candidate (default)"
    },
    "rationale": "current production default; not the Frozen CP contract"
+  }
+ },
+ "repair_modes": {
+  "historical": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "p1_candidates": "saved receipts if supplied else deterministic fallback; no live P1"
+   }
+  },
+  "live_p1": {
+   "status": "EXPERIMENTAL",
+   "config": {
+    "live_p1": "one budgeted P1 call per repair-eligible question"
+   }
   }
  },
  "profiles": {
@@ -358,6 +397,10 @@
    "allowed_planner_presets": [
     "P0",
     "P1"
+   ],
+   "allowed_repair_modes": [
+    "historical",
+    "live_p1"
    ]
   },
   "candidate_v2": {
@@ -381,6 +424,10 @@
    "allowed_planner_presets": [
     "P0",
     "P1"
+   ],
+   "allowed_repair_modes": [
+    "historical",
+    "live_p1"
    ]
   }
  },
