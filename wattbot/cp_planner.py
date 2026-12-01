@@ -191,3 +191,32 @@ def apply_guarded_planner_repair(
         "added_queries": added,
         "final_queries": merged,
     }
+
+
+def resolve_cp_planner(*, qid, question, answer_unit, model_id, dispatch,
+                       candidate_repaired_queries=None):
+    """Generate a P0 plan via an injected budgeted dispatch, then guard it.
+
+    Transport and budget errors propagate. This function does not provide a
+    provider or a live runtime profile.
+    """
+    from wattbot.cp_p0_contract import PLANNER_PRESETS, build_planner_request, parse_planner_content
+
+    cfg = PLANNER_PRESETS['P0']
+    request = build_planner_request(model_id, question, cfg)
+    response = dispatch(request)
+    if not isinstance(response, dict):
+        raise ValueError('planner response must be an object')
+    choices = response.get('choices') or []
+    if choices:
+        choice = choices[0] or {}
+        message = choice.get('message') or {}
+        parsed = parse_planner_content(message.get('content') or '', question,
+                                       choice.get('finish_reason'), cfg)
+    else:
+        parsed = parse_planner_content('', question, None, cfg)
+    queries, receipt = apply_guarded_planner_repair(
+        qid=qid, question=question, answer_unit=answer_unit,
+        p0_queries=parsed['queries'], candidate_repaired_queries=candidate_repaired_queries,
+        planner_status=parsed['planner_status'], fallback_used=parsed['fallback_used'])
+    return queries, {'p0': parsed, 'repair': receipt}

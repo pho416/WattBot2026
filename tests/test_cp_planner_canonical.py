@@ -12,3 +12,21 @@ def test_guarded_planner_matches_historical(queries, candidates):
 
 def test_rejects_unanchored_numbers():
     assert validate_repaired_query('Alpha 27 units', 'How much for Alpha?')[0] is False
+
+
+def test_p0_dispatch_and_guarded_repair_are_connected():
+    from wattbot.cp_planner import resolve_cp_planner
+    seen=[]
+    def dispatch(body):
+        seen.append(body)
+        return {'choices':[{'message':{'content':'["Alpha energy usage"]'},'finish_reason':'stop'}]}
+    queries,receipt=resolve_cp_planner(qid='synthetic',question='What is Alpha energy?',answer_unit='units',model_id='test/model',dispatch=dispatch)
+    assert queries==['Alpha energy usage'] and not receipt['repair']['repair_triggered']
+    assert seen[0]['max_tokens']==256 and 'reasoning' not in seen[0]
+
+
+def test_planner_dispatch_errors_propagate():
+    from wattbot.cp_planner import resolve_cp_planner
+    def dispatch(_): raise RuntimeError('budget failure')
+    with pytest.raises(RuntimeError,match='budget failure'):
+        resolve_cp_planner(qid='synthetic',question='Question?',answer_unit='',model_id='test/model',dispatch=dispatch)
