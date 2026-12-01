@@ -39,17 +39,22 @@ def load_arm_b(build_dir: Path) -> tuple[dict, dict]:
 
 
 def run_question(*, qid: str, row: dict, build_b: Path, build_a: Path, arm_a_request_sha256: str, out_dir: Path, transport,
-                 cap: str, floor: str, metadata_index: dict) -> dict:
+                 cap: str, floor: str, metadata_index: dict, scope_version: str = 'v2') -> dict:
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     request, receipt = load_arm_b(build_b)
     _, receipt_a = load_arm_b(build_a)
     if receipt_a['final_request_sha256'] != arm_a_request_sha256:
         raise ValueError('Arm A context identity differs from the completed 59-question evaluation')
     run = CPProfileRun(out_dir=out_dir, cap=Decimal(cap), transport=transport, existing_reservation=Decimal(floor))
+    if scope_version == 'v2.1':
+        from wattbot.cp_scope_v2 import make_scope_v21_request
+        request = make_scope_v21_request(request, enabled=True)      # v2 + addendum; run_cp_answer_stage then leaves it as is
+    elif scope_version != 'v2':
+        raise ValueError(f'unknown scope version {scope_version!r}')
     out = answer_stage(run, request, row, metadata_index)
     entries = [e for e in run.ledger._read()['entries'] if e['question_id'] == qid]
     rec = {'question_id': qid, 'arm': 'B', 'arm_B_request_sha256': receipt['final_request_sha256'], 'arm_A_request_sha256': receipt_a['final_request_sha256'],
-           'arm_A_identity_verified': True, 'wire_bytes': receipt['final_wire_bytes'], 'selected_index': out['selected_index'], 'selection': out['selection'],
+           'arm_A_identity_verified': True, 'scope_version': scope_version, 'wire_bytes': receipt['final_wire_bytes'], 'selected_index': out['selected_index'], 'selection': out['selection'],
            'layer2': out['layer2'], 'sample_count': len(out['samples']), 'prediction': out['output'], 'final_grounding': out['final_grounding'],
            'calls': len(entries), 'm1_calls': sum(e['arm_id'].startswith('m1') for e in entries), 'layer2_calls': sum(e['arm_id'].startswith('layer2') for e in entries),
            'actual_cost_usd': str(sum(Decimal(str(e['actual_cost_usd'])) for e in entries if e['status'] == 'completed'))}
@@ -62,7 +67,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--qid', required=True); ap.add_argument('--pilot-dir', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--cap-usd', default='1.000'); ap.add_argument('--existing-reservation-usd', required=True); ap.add_argument('--arm-a-identity', required=True, help='JSON {qid: Arm A final request sha256 from the completed 59-question evaluation}')
-    ap.add_argument('--live', action='store_true'); ap.add_argument('--i-authorize-paid-calls', action='store_true')
+    ap.add_argument('--scope-version', choices=['v2', 'v2.1'], default='v2'); ap.add_argument('--live', action='store_true'); ap.add_argument('--i-authorize-paid-calls', action='store_true')
     a = ap.parse_args(argv)
     if not (a.live and a.i_authorize_paid_calls):
         raise SystemExit('refusing: paid dispatch needs both --live and --i-authorize-paid-calls')
@@ -80,7 +85,7 @@ def main(argv=None) -> int:
     a_sha = json.loads(Path(a.arm_a_identity).read_text())[a.qid]
     try:
         rec = run_question(qid=a.qid, row=row, build_b=pilot / f'build_IN_{a.qid}_B', build_a=pilot / f'build_IN_{a.qid}_A', arm_a_request_sha256=a_sha, out_dir=out,
-                           transport=http_transport(key), cap=a.cap_usd, floor=a.existing_reservation_usd, metadata_index=load_metadata_index())
+                           transport=http_transport(key), cap=a.cap_usd, floor=a.existing_reservation_usd, metadata_index=load_metadata_index(), scope_version=a.scope_version)
     except BaseException as exc:  # noqa: BLE001
         print('STOP: execution/integrity/budget failure:', repr(exc)); return 5
     print(json.dumps({k: rec[k] for k in ('question_id', 'sample_count', 'm1_calls', 'layer2_calls', 'actual_cost_usd')}), '| answer:', rec['prediction'].get('answer_value'))

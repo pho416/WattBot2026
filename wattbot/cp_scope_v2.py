@@ -19,3 +19,26 @@ def make_scope_v2_request(request, *, enabled=False):
         return out
     out['messages'][0]['content'] += '\n\n' + SCOPE_V2_INSTRUCTIONS
     return out
+
+
+# Scope v2.1 (opt-in challenger): Scope v2 unchanged + one concise evidence-binding addendum.
+SCOPE_V21_ADDENDUM = (
+    "Evidence binding:\n"
+    "- Answer with the statistic the question asks for. If it asks for an endpoint of a reported range, give the endpoint as printed, "
+    "not a mean or a more precise figure of a different statistic.\n"
+    "- When spans disagree on a value, compare entity, measurement scope, units, qualifiers, reference basis and requested statistic, and bind the "
+    "operand that is compatible with the question. Do not silently swap an upper bound, range or differently scoped value for a requested point "
+    "estimate, or the reverse.\n"
+    "- Operands may also be derived from explicitly stated quantities (for example a total divided by a count). Check that numerator, denominator "
+    "and reference basis come from compatible evidence before combining sources."
+)
+
+
+def make_scope_v21_request(request, *, enabled=False):
+    """Scope v2 text followed by the v2.1 addendum (idempotent). The v2 prompt itself is untouched."""
+    if not enabled:
+        return request
+    out = make_scope_v2_request(request, enabled=True)
+    if 'Evidence binding:' not in out['messages'][0]['content']:
+        out['messages'][0]['content'] += '\n\n' + SCOPE_V21_ADDENDUM
+    return out
