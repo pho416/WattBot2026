@@ -1,0 +1,24 @@
+# Authoritative pipeline (restored, verified offline)
+
+Authoritative configuration: `configs/authoritative_pipeline.json`; resolved per run by `repro/cp_runtime/pipeline_config.py` (fingerprint written to `EFFECTIVE_CONFIG.json` before any dispatch; the run refuses to continue in a directory started with a different fingerprint, and refuses when live code constants differ from the registry).
+
+## What the accepted baseline actually is
+Frozen CP + Original M1 + Exact Adaptive E5 = **0.942897498**, an offline replay of 295 saved responses on 59 pinned requests (47 selected samples reused from earlier runs of identical requests, 12 fresh). It is not a unified live run. The upstream planner outputs it used came from the Stage 17 Gate 3 live P0 planner: reasoning omitted, temperature 0, **max_tokens 256**, no provider field. All 60 Gate 3 planner request hashes are reproduced by the current P0 builder; 13-14 of 60 historical calls used exactly 256 completion tokens (truncated), the same order as the 16/59 fresh Wafer-pinned truncations (p=0.68). 256 was executed and is retained; it was never accidental drift.
+
+## Pipeline (both profiles share it)
+P0 planner (256 tokens) -> guarded repair (saved P1 candidates for the 4 eligible questions, else deterministic clause fallback) -> B5 retrieval (depth-192 fusion, R1-C, Packer V2, protected expansion 4 KB) -> BD_C2 -> conditional RAFR/A1-E0 (+ saved/fresh V1 for 4 questions) -> R-v2 table + child recovery -> placement -> pinned M1 request (Wafer) -> parse/ground -> selector.
+
+| | frozen_cp | candidate_v2 |
+|---|---|---|
+| M1 prompt | original | + Scope v2 (ACTIVE_CHALLENGER) |
+| selector | Exact Adaptive E5 (FROZEN_BASELINE) | tolerance E5, complete-link 0.002 (ACTIVE_CHALLENGER) |
+| citations | grounding only | + Layer 2 answer-locked citation, <=1 call (ACTIVE_CHALLENGER) |
+Everything else is identical (`effective_config_diff` is tested to return exactly those three components).
+
+## Verified offline reproducibility (59 exposed fixtures, zero paid calls)
+- Replay with saved Gate 3 P0 plans + saved P1 receipts: **49/59** CP requests byte-identical to the historical requests; **49/59** effective M1 requests identical to the historical pinned canonical requests. The 10 mismatches (q015, q052, q061, q108, q183, q190, q266, q272, q471, q541) differ only in recovery-selected nodes: planner outputs, base requests, RAFR status and V1 are identical. The canonical recovery selector reproduces the historical selections 59/59 given the historical saved inputs, so these are historical recovery-input gaps (visible node IDs not recorded for 9; q266's recorded IDs belong to the B5 base while the final base is P-rebuilt), not configuration drift.
+- A fresh live run is stochastic (P0 truncation, M1 samples): it can reproduce the distribution, not the realization, of the replay.
+
+## Known deviations from history (documented, not hidden)
+- Planner routing: history sent the planner request unpinned (14 distinct serving providers were observed for unpinned planner calls in Stage 18B1; the Gate 3 serving providers were not recorded: UNVERIFIED); the canonical runtime pins every call, including the planner, to `wafer/us` with a price ceiling.
+- `--planner-preset P1` (reasoning explicitly disabled, same 256 tokens) is an EXPERIMENTAL opt-in challenger, not part of the baseline.

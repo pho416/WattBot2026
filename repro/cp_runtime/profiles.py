@@ -32,11 +32,13 @@ PROFILES = {
 
 class CPProfileRun(MockCPRun):
     def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict,
-                         p1_queries_by_q: dict | None = None):
+                         p1_queries_by_q: dict | None = None, planner_preset: str = 'P0', config_fingerprint: str | None = None):
         """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
         v2 = PROFILES[profile]['candidate_v2']
+        if planner_preset not in ('P0', 'P1'):
+            raise ValueError(f'undocumented planner preset {planner_preset!r}; allowed: P0 (historical baseline), P1 (opt-in challenger)')
         qid, q, unit = row['id'], row['question'], row.get('answer_unit') or 'is_blank'
         if self.checkpoint.exists():
             prior = [r for r in (json.loads(l) for l in self.checkpoint.read_text().splitlines() if l.strip()) if r['question_id'] == qid]
@@ -45,6 +47,8 @@ class CPProfileRun(MockCPRun):
             if prior:
                 if prior[0].get('profile') != profile:
                     raise ValueError('checkpoint was produced by a different profile')
+                if prior[0].get('planner_preset', 'P0') != planner_preset:
+                    raise ValueError('checkpoint was produced with a different planner preset')
                 return prior[0]
         saved = {}
 
@@ -52,7 +56,7 @@ class CPProfileRun(MockCPRun):
             response, effective = self._dispatch(body, qid=qid, stage='planner')
             saved['effective'] = effective
             return 200, json.dumps(response)
-        receipt = run_planner(qid=qid, question=q, model_id=MODEL, cfg=PLANNER_PRESETS['P0'], send=send_planner)
+        receipt = run_planner(qid=qid, question=q, model_id=MODEL, cfg=PLANNER_PRESETS[planner_preset], send=send_planner)
         if receipt.get('fallback_reason') == 'provider_error':
             raise RuntimeError('planner dispatch failed; no fallback after uncertain transport')
         queries, repair = resolve_prv_planner_queries(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'],
@@ -72,7 +76,7 @@ class CPProfileRun(MockCPRun):
             parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
             serialize=lambda g: g)
         pred = out['output']
-        record = {'question_id': qid, 'status': 'completed', 'profile': profile,
+        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'config_fingerprint': config_fingerprint,
                   'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
                   'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
                   'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],

@@ -1,0 +1,92 @@
+"""Single authoritative configuration source for the canonical CP profiles.
+
+``configs/authoritative_pipeline.json`` records what was historically executed/promoted and what each profile may use.
+``resolve_effective_config`` returns the fully resolved configuration plus a fingerprint; ``validate_live_matches_registry``
+fails explicitly when the live code constants differ from the registry (undocumented override / drift). Nothing here dispatches
+requests or alters pipeline behaviour.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+REGISTRY_PATH = REPO / "configs" / "authoritative_pipeline.json"
+
+
+class ConfigDriftError(RuntimeError):
+    pass
+
+
+def load_registry(path: Path = REGISTRY_PATH) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def live_values() -> dict:
+    """Values actually used by the code on the canonical path (read from the code, not from the registry)."""
+    from repro.cp_runtime.frozen_b5 import EXPANSION_BYTES, FUSION_DEPTH
+    from repro.cp_runtime.mock_pipeline import CONTEXT, MODEL, PROVIDER
+    from repro.stage18b.planner_controls import PLANNER_PRESETS, build_planner_request
+    from wattbot.cp_scope_v2 import SCOPE_V2_INSTRUCTIONS
+    from wattbot.cp_tolerance import DEFAULT_NUMERIC_TOL
+    out = {"model": MODEL, "m1_provider": PROVIDER, "context_reservation_tokens": CONTEXT,
+           "b5_fusion_depth": FUSION_DEPTH, "b5_protected_expansion_bytes": EXPANSION_BYTES,
+           "tolerance_e5": DEFAULT_NUMERIC_TOL,
+           "scope_v2_instructions_sha256": hashlib.sha256(SCOPE_V2_INSTRUCTIONS.encode()).hexdigest(), "planner_presets": {}}
+    for name, cfg in PLANNER_PRESETS.items():
+        body = build_planner_request(MODEL, "x", cfg)
+        out["planner_presets"][name] = {"reasoning_param": cfg.reasoning_param, "max_tokens": cfg.max_tokens,
+                                        "temperature": body.get("temperature"), "request_has_reasoning_field": "reasoning" in body,
+                                        "request_has_provider_field": "provider" in body}
+    return out
+
+
+def validate_live_matches_registry(registry: dict | None = None, live: dict | None = None) -> None:
+    reg = registry or load_registry()
+    live = live or live_values()
+    exp = reg["expected_live"]
+    diffs = []
+    for k, v in exp.items():
+        if k == "planner_presets":
+            for name, want in v.items():
+                got = live["planner_presets"].get(name)
+                if got != want:
+                    diffs.append(f"planner preset {name}: registry={want} live={got}")
+        elif live.get(k) != v:
+            diffs.append(f"{k}: registry={v!r} live={live.get(k)!r}")
+    if diffs:
+        raise ConfigDriftError("live configuration differs from configs/authoritative_pipeline.json: " + "; ".join(diffs))
+
+
+def resolve_effective_config(profile: str, planner_preset: str = "P0", registry: dict | None = None) -> dict:
+    reg = registry or load_registry()
+    if profile not in reg["profiles"]:
+        raise ConfigDriftError(f"undocumented profile {profile!r}; registry profiles: {sorted(reg['profiles'])}")
+    prof = reg["profiles"][profile]
+    presets = reg["planner_presets"]
+    if planner_preset not in presets:
+        raise ConfigDriftError(f"undocumented planner preset {planner_preset!r}; registry presets: {sorted(presets)}")
+    if planner_preset not in prof["allowed_planner_presets"]:
+        raise ConfigDriftError(f"planner preset {planner_preset!r} is not allowed for profile {profile!r}")
+    comps = {cid: reg["components"][cid] for cid in prof["components"]}
+    eff = {"profile": profile, "planner_preset": planner_preset, "planner_preset_status": presets[planner_preset]["status"],
+           "planner_preset_config": presets[planner_preset]["config"],
+           "components": {cid: {"status": c["status"], "config": c["config"]} for cid, c in comps.items()}}
+    if presets[planner_preset]["status"] != "FROZEN_BASELINE":
+        eff["challenger_notice"] = f"planner preset {planner_preset} is {presets[planner_preset]['status']}, not the historical baseline"
+    blob = json.dumps(eff, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    eff["fingerprint"] = hashlib.sha256(blob).hexdigest()
+    return eff
+
+
+def effective_config_diff(a: dict, b: dict) -> dict:
+    """Component-level differences between two resolved effective configurations."""
+    out = {}
+    for cid in sorted(set(a["components"]) | set(b["components"])):
+        ca, cb = a["components"].get(cid), b["components"].get(cid)
+        if ca != cb:
+            out[cid] = {a["profile"]: ca, b["profile"]: cb}
+    if a["planner_preset"] != b["planner_preset"]:
+        out["planner_preset"] = {a["profile"]: a["planner_preset"], b["profile"]: b["planner_preset"]}
+    return out

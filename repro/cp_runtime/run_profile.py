@@ -90,6 +90,17 @@ def run(a) -> int:
     key = os.environ.get('OPENROUTER_API_KEY')
     if not key:
         raise SystemExit('OPENROUTER_API_KEY is not set')
+    from repro.cp_runtime.pipeline_config import resolve_effective_config, validate_live_matches_registry
+    validate_live_matches_registry()
+    eff = resolve_effective_config(a.profile, a.planner_preset)
+    out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True)
+    eff_path = out_dir / 'EFFECTIVE_CONFIG.json'
+    if eff_path.exists():
+        if json.loads(eff_path.read_text())['fingerprint'] != eff['fingerprint']:
+            raise SystemExit('refusing: this output directory was started with a different effective configuration')
+    else:
+        eff_path.write_text(json.dumps(eff, indent=1, ensure_ascii=False) + '\n')
+    print('effective config fingerprint', eff['fingerprint'], '|', a.profile, '| planner preset', a.planner_preset, eff.get('challenger_notice', ''))
     inp = json.loads(Path(a.input).read_text())
     meta = load_metadata_index()
     runner = CPProfileRun(out_dir=Path(a.out), cap=Decimal(a.cap_usd), transport=http_transport(key),
@@ -98,7 +109,8 @@ def run(a) -> int:
         p1 = inp.get('p1_queries_by_q') or {}
         build_cp = stage17_builder_with_inputs(row, visual_record=inp['visual_receipts_by_q'][row['id']], build_dir=Path(a.out) / 'build',
                                                p1_queries_by_q=p1, rafr_cache_seed_dir=a.rafr_cache_seed)
-        rec = runner.run_profile_case(row, profile=a.profile, build_cp_request=build_cp, metadata_index=meta, p1_queries_by_q=p1)
+        rec = runner.run_profile_case(row, profile=a.profile, build_cp_request=build_cp, metadata_index=meta, p1_queries_by_q=p1,
+                                      planner_preset=a.planner_preset, config_fingerprint=eff['fingerprint'])
         print(row['id'], rec['status'], rec['prediction'].get('answer_value'))
     print(json.dumps(runner.ledger.summary()))
     return 0
@@ -116,7 +128,7 @@ def main(argv=None) -> int:
     r = sub.add_parser('run'); r.add_argument('--profile', choices=['frozen_cp', 'candidate_v2'], required=True)
     r.add_argument('--input', required=True); r.add_argument('--out', required=True)
     r.add_argument('--cap-usd', required=True); r.add_argument('--existing-reservation-usd', default='0')
-    r.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir copied into each build\'s run-local cache'); r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
+    r.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir copied into each build\'s run-local cache'); r.add_argument('--planner-preset', choices=['P0', 'P1'], default='P0', help='P0 = historical baseline (default); P1 = opt-in EXPERIMENTAL reasoning-disabled planner challenger'); r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
     a = ap.parse_args(argv)
     if a.cmd == 'assemble-input':
         out = assemble_input(json.loads(Path(a.rows).read_text()), json.loads(Path(a.p0_queries).read_text()) if a.p0_queries else {},

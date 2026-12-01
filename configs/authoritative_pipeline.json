@@ -1,0 +1,478 @@
+{
+ "schema": "wattbot-authoritative-pipeline-v1",
+ "created_utc": "2026-12-01",
+ "source_head": "3193e62d258c80961d19f79ba7cd6a3394a63efd",
+ "baseline": {
+  "name": "Frozen CP + Original M1 + Exact Adaptive E5",
+  "score": "0.942897498 (offline replay of 295 saved responses on 59 pinned requests)",
+  "nature": "offline replay on pinned requests; not a unified live run"
+ },
+ "challenger_measurement": {
+  "name": "candidate_v2 live evaluation",
+  "score": "0.917684 on 59 exposed dev questions (fresh P0 plans, one run)",
+  "delta_vs_baseline": -0.025214
+ },
+ "status_vocabulary": [
+  "PROMOTED",
+  "FROZEN_BASELINE",
+  "ACTIVE_CHALLENGER",
+  "EXPERIMENTAL",
+  "HOLD",
+  "REJECTED",
+  "SUPERSEDED",
+  "UNVERIFIED"
+ ],
+ "rule": "implemented, tested, committed or experimentally positive never implies promoted; UNVERIFIED when no execution evidence exists",
+ "planner_presets": {
+  "P0": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "reasoning": "omitted",
+    "max_tokens": 256,
+    "temperature": 0.0
+   }
+  },
+  "P1": {
+   "status": "EXPERIMENTAL",
+   "config": {
+    "reasoning": {
+     "enabled": false
+    },
+    "max_tokens": 256,
+    "temperature": 0.0
+   }
+  }
+ },
+ "components": {
+  "planner_p0": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "temperature": 0.0,
+    "max_tokens": 256,
+    "reasoning": "omitted (provider default)",
+    "coerce_nonstring_items": true,
+    "request_fields": "model,temperature,max_tokens,messages (no provider field)"
+   },
+   "evidence": [
+    "gate3_planner_ledger",
+    "gate3_planner_cache"
+   ],
+   "experiment": "Stage 17 Gate 3 live planner (2026-11-26), 60 calls, all max_tokens=256; request sha256 reproduced 60/60 by current build_planner_request",
+   "measured": "13-14/60 historical calls used exactly 256 completion tokens (truncation); fresh Wafer-pinned rate 16/59 (two-sided Fisher p=0.68)",
+   "rationale": "executed configuration of all 59 saved plans; NOT changed. Truncation is an inherent property of this configuration, not drift."
+  },
+  "planner_routing_historical": {
+   "status": "UNVERIFIED",
+   "config": {
+    "historical": "no provider field in the planner request: serving provider not recorded in Gate 3 artifacts",
+    "observed_unpinned_serving_providers_18b1": "14 distinct providers across 20 unpinned planner calls (Wafer 3/20)"
+   },
+   "evidence": [
+    "planner_receipts_18b1",
+    "gate3_planner_ledger"
+   ],
+   "rationale": "payload parity verified, routing parity cannot be verified for Gate 3"
+  },
+  "planner_routing_canonical": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "provider": {
+     "allow_fallbacks": false,
+     "only": [
+      "wafer/us"
+     ],
+     "max_price": {
+      "prompt": 0.036,
+      "completion": 0.5,
+      "request": 0
+     }
+    },
+    "applied_to": "every dispatched call incl. planner by CPProfileRun._dispatch"
+   },
+   "rationale": "safety/budget pin added by canonical runtime; deviates from the unpinned historical planner; effect on truncation not significant (p=0.68) but unmeasured on plan quality",
+   "superseded": "historical unpinned planner routing"
+  },
+  "planner_guarded_repair": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "trigger": "verbatim_fallback / invalid P0",
+    "p1_candidates": "saved STAGE18B1-style P1 receipts when eligible, else deterministic clause fallback",
+    "eligible_p1": [
+     "q149",
+     "q156",
+     "q451",
+     "q515"
+    ]
+   },
+   "evidence": [
+    "lineage_59q",
+    "replay_59"
+   ],
+   "experiment": "post_oracle guarded planner (P-arm), 20 P-rebuilt bases",
+   "rationale": "activated on exactly the 4 eligible questions in the fresh run; replay reproduces 49/59 requests"
+  },
+  "planner_p1_live_preset": {
+   "status": "EXPERIMENTAL",
+   "config": {
+    "reasoning_param": {
+     "enabled": false
+    },
+    "max_tokens": 256,
+    "temperature": 0.0
+   },
+   "evidence": [
+    "planner_receipts_18b1"
+   ],
+   "experiment": "Stage 18B1 planner diagnostic (10 questions, P1 and P2)",
+   "measured": "P1: 10/10 finish=stop, 0 reasoning tokens, max 43 completion tokens; includes 3 questions P0-truncated in Gate 3",
+   "rationale": "never promoted as a P0 replacement; available only as an explicit opt-in reliability challenger (--planner-preset P1); its plan quality on retrieval/answers is unmeasured"
+  },
+  "planner_p2_preset": {
+   "status": "HOLD",
+   "config": {
+    "reasoning_param": {
+     "enabled": false
+    },
+    "max_tokens": 512
+   },
+   "evidence": [
+    "planner_receipts_18b1"
+   ],
+   "rationale": "diagnostic only; no evidence it is needed (P1 max 43 tokens); not selectable"
+  },
+  "retrieval_b5": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "fusion_list_depth": 192,
+    "r1_c_unit_regex": "BASELINE|PUE_WUE",
+    "packer": "V2 fusion-preserving",
+    "protected_expansion_bytes": 4000,
+    "dense_dedup": true
+   },
+   "evidence": [
+    "lineage_59q",
+    "replay_59"
+   ],
+   "experiment": "Stage 18F B5 / Stage 17 unified builder",
+   "measured": "fresh offline replay: 49/59 CP requests byte-identical (10 mismatches = recovery-input metadata only)",
+   "rationale": "exact request parity with saved planner outputs"
+  },
+  "c2_bd_c2": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "render": "BD_C2",
+    "dedup_validation": "C2 receipt validated against deduped body when pre-dedup >250000 B (commit 3193e62)"
+   },
+   "evidence": [
+    "lineage_59q"
+   ],
+   "rationale": "integration fix for oversized bodies is a canonical runtime change, not a research promotion"
+  },
+  "recovery_rv2": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "table_header_v2": true,
+    "child_descent_v2": true,
+    "byte_budget": 4500,
+    "max_spans": 3,
+    "placement_correction": true
+   },
+   "evidence": [
+    "recovery_parity_59",
+    "lineage_59q"
+   ],
+   "measured": "selector reproduces historical selections 59/59 given the historical saved inputs",
+   "rationale": "the 10 replay mismatches come from historical recovery inputs (visible node IDs) not recorded, not selector drift"
+  },
+  "visual_rafr_a1e0": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "trigger": "conditional RAFR-v1",
+    "reranker": "Qwen3-VL-Reranker-2B 4bd860ac4f15ad1897a214615cccc700f8f71818",
+    "perception": "A1-E0 Qwen3.5-9B c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "vl_min_prob": 0.0,
+    "cache": "stage18_rafr_reconciliation_20261127/v6_live_cache (copied seed)"
+   },
+   "evidence": [
+    "lineage_59q"
+   ],
+   "rationale": "q334/q149 enrichment reproduced; fresh A1-E0 receipts identical"
+  },
+  "visual_v1": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "prompt": "A1_E0_PROMPT_V1",
+    "model": "Qwen3.5-9B c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "questions": [
+     "q219",
+     "q264",
+     "q410",
+     "q515"
+    ]
+   },
+   "evidence": [
+    "lineage_59q"
+   ],
+   "measured": "fresh V1 evidence JSON byte-identical to historical for 4/4",
+   "rationale": "conditional visual evidence"
+  },
+  "m1_original": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "reasoning": {
+     "effort": "medium"
+    },
+    "stream": false,
+    "usage": {
+     "include": true
+    },
+    "provider": {
+     "allow_fallbacks": false,
+     "only": [
+      "wafer/us"
+     ],
+     "max_price": {
+      "prompt": 0.036,
+      "completion": 0.5,
+      "request": 0
+     }
+    }
+   },
+   "evidence": [
+    "pinned_frozen_requests"
+   ],
+   "measured": "frozen_cp M1 request sha equals historical pinned canonical sha where CP context matches (49/59)",
+   "rationale": "verified identical non-message fields"
+  },
+  "e5_exact_adaptive": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "quorum": 3,
+    "max_samples": 5,
+    "match": "exact answer_value string",
+    "fallback": "first sample",
+    "representative": "earliest matching intact response"
+   },
+   "evidence": [
+    "lineage_59q"
+   ],
+   "measured": "0.942897498 (offline replay of 295 saved responses on 59 pinned requests)",
+   "rationale": "accepted historical selector"
+  },
+  "serialization_grounding": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "parser": "parse_native_answer(deterministic_v2=True)",
+    "grounding": "validate_and_ground_citations against visible refs"
+   },
+   "evidence": [
+    "lineage_59q"
+   ],
+   "rationale": "unchanged"
+  },
+  "scope_v2": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "instructions_sha256": "c70c81099a06bde7e69a79641212c53004a24568bf907232380c29866460f5ca",
+    "placement": "appended to system message"
+   },
+   "evidence": [
+    "dev59_results"
+   ],
+   "experiment": "experiments/m1_scope_and_citation_v1/scope_prompt_v2.py (text identical)",
+   "measured": "candidate_v2 59q 0.917684 vs baseline 0.942897; effect not separable from sampling noise",
+   "rationale": "not promoted"
+  },
+  "e5_tolerance": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "tol": 0.002,
+    "clustering": "complete-link",
+    "scalar_only": true
+   },
+   "evidence": [
+    "component_isolation"
+   ],
+   "measured": "0 changed selections vs exact E5 on fresh pools (1 censored case q023)",
+   "rationale": "not promoted; no measured benefit in the fresh run"
+  },
+  "layer2_citation_lock": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "calls_per_question": "<=1",
+    "skip": "abstention or <=1 distinct grounded citation",
+    "answer_locked": true
+   },
+   "evidence": [
+    "component_isolation"
+   ],
+   "measured": "+0.1467 points (q009, q171), 9 calls, 0 violations/errors",
+   "rationale": "decision KEEP as challenger component; not production-promoted"
+  },
+  "evidence_aware_representative": {
+   "status": "REJECTED",
+   "config": {},
+   "evidence": [
+    "representative_oracles"
+   ],
+   "measured": "R1 ceiling +0.0011 mean (1 question)",
+   "rationale": "opportunity too small"
+  },
+  "answer_adjudication": {
+   "status": "HOLD",
+   "config": {},
+   "evidence": [
+    "representative_oracles"
+   ],
+   "measured": "R3 ceiling +0.0265 but 5 majority-correct pools at risk",
+   "rationale": "no gold-blind discriminator"
+  },
+  "native_default_candidate": {
+   "status": "PROMOTED",
+   "config": {
+    "cli": "wattbot inference --profile candidate (default)"
+   },
+   "rationale": "current production default; not the Frozen CP contract"
+  }
+ },
+ "profiles": {
+  "frozen_cp": {
+   "description": "Frozen CP + Original M1 + Exact Adaptive E5",
+   "components": [
+    "planner_p0",
+    "planner_routing_canonical",
+    "planner_guarded_repair",
+    "retrieval_b5",
+    "c2_bd_c2",
+    "recovery_rv2",
+    "visual_rafr_a1e0",
+    "visual_v1",
+    "m1_original",
+    "e5_exact_adaptive",
+    "serialization_grounding"
+   ],
+   "allowed_planner_presets": [
+    "P0",
+    "P1"
+   ]
+  },
+  "candidate_v2": {
+   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 (only these three differ)",
+   "components": [
+    "planner_p0",
+    "planner_routing_canonical",
+    "planner_guarded_repair",
+    "retrieval_b5",
+    "c2_bd_c2",
+    "recovery_rv2",
+    "visual_rafr_a1e0",
+    "visual_v1",
+    "m1_original",
+    "e5_exact_adaptive",
+    "serialization_grounding",
+    "scope_v2",
+    "e5_tolerance",
+    "layer2_citation_lock"
+   ],
+   "allowed_planner_presets": [
+    "P0",
+    "P1"
+   ]
+  }
+ },
+ "expected_live": {
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "m1_provider": {
+   "allow_fallbacks": false,
+   "only": [
+    "wafer/us"
+   ],
+   "max_price": {
+    "prompt": 0.036,
+    "completion": 0.5,
+    "request": 0
+   }
+  },
+  "context_reservation_tokens": 1048576,
+  "b5_fusion_depth": 192,
+  "b5_protected_expansion_bytes": 4000,
+  "tolerance_e5": 0.002,
+  "scope_v2_instructions_sha256": "c70c81099a06bde7e69a79641212c53004a24568bf907232380c29866460f5ca",
+  "planner_presets": {
+   "P0": {
+    "reasoning_param": null,
+    "max_tokens": 256,
+    "temperature": 0.0,
+    "request_has_reasoning_field": false,
+    "request_has_provider_field": false
+   },
+   "P1": {
+    "reasoning_param": {
+     "enabled": false
+    },
+    "max_tokens": 256,
+    "temperature": 0.0,
+    "request_has_reasoning_field": true,
+    "request_has_provider_field": false
+   }
+  }
+ },
+ "evidence": {
+  "gate3_planner_ledger": {
+   "path": "outputs/research/stage17_finalization/stage17_20261126/gate3_ind_val_60q/ledger_validate.json",
+   "sha256": "6466dff69d328815fca44a95d55bdb8987fca9e50a7a2eaaab14b4a9a7bb92d3"
+  },
+  "gate3_planner_cache": {
+   "path": "outputs/research/stage17_finalization/stage17_20261126/gate3_ind_val_60q/planner_cache_validate.jsonl",
+   "sha256": "dfbb00642c8e6ffdd00196f56829c00328aa06b1fa3beee9174f98437fbc740d"
+  },
+  "lineage_59q": {
+   "path": "outputs/research/authoritative_pipeline_lineage_20261201/REQUEST_LINEAGE_59Q.json",
+   "sha256": "5a751c0f903a4656902c0c132b11a71ca3ceb9f4569dc4181f789d3b2e7db7af"
+  },
+  "pinned_frozen_requests": {
+   "path": "outputs/research/cp_full60_stability_prep_20261128/FROZEN_60_PINNED_REQUESTS.jsonl.gz",
+   "sha256": "f4bea97d37088d2db3fe55b4767774c7dba2f094fed3131e666b876a75f20956"
+  },
+  "planner_receipts_18b1": {
+   "path": "outputs/research/stage18b1_20261127/STAGE18B1_PLANNER_RECEIPTS.jsonl",
+   "sha256": "4823a38d5bb5a4250ae8f83d7718aae52ec73066b24be8069c57bb4de9111522"
+  },
+  "recovery_parity_59": {
+   "path": "outputs/research/canonical_cp_integration_20261201/CP_CANONICAL_RECOVERY_PARITY.json",
+   "sha256": "e13a2de01521e84dea30912d5f76e2c9173131fc155615a278f1e56adbad968e"
+  },
+  "replay_59": {
+   "path": "outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/REPLAY_59_RESULTS.json",
+   "sha256": "ca93b0a9e45fc400954846257cbc2f075624148e875ff6b2853b8ff14e66406d"
+  },
+  "truncation_overlap": {
+   "path": "outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/TRUNCATION_OVERLAP.json",
+   "sha256": "d51e74ed7a13756b4c2be7d0d1f10bb0c2682c24bc900967bcdb1fdc563d07b1"
+  },
+  "representative_oracles": {
+   "path": "outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/REPRESENTATIVE_ORACLE_RESULTS.json",
+   "sha256": "90fc854f7ce041f3c76e04cb7e378cdf90811acbcedd842ef8ac90350074ccc6"
+  },
+  "component_isolation": {
+   "path": "outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/COMPONENT_ISOLATION_RESULTS.json",
+   "sha256": "c37cae2acf81e57dfb28537702b947ff3a1c31d05f04005b4eb7ab325d16ade7"
+  },
+  "dev59_results": {
+   "path": "outputs/research/canonical_candidate_v2_59q_dev_20261201/DEV_59Q_RESULTS.json",
+   "sha256": "a8e83a7fce67fb09fa5e728804fa73fd78d0a865817f8d8a5fddd060678d3eb7"
+  },
+  "dev59_ledger": {
+   "path": "outputs/research/canonical_candidate_v2_59q_dev_20261201/EXECUTION_LEDGER.json",
+   "sha256": "8832d48aba46b16400a4e7774c73f81c62186111919f4033018b8fefd5742224"
+  },
+  "freeze_manifest": {
+   "path": "outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/FREEZE_MANIFEST.json",
+   "sha256": "2ed2c1af886ed61f23aa57061e57ee9f345b386e0bb349b687d8390ee3776add"
+  }
+ }
+}

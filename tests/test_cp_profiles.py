@@ -107,3 +107,17 @@ def test_p1_queries_reach_guarded_repair_and_default_is_none(tmp_path, monkeypat
     run2 = CPProfileRun(out_dir=tmp_path / 'b', cap=Decimal('.2'), transport=transport_factory([]))
     run2.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META)
     assert seen == [p1, None]
+
+
+def test_planner_preset_default_is_historical_p0_and_p1_is_explicit(tmp_path):
+    base_log, chal_log = [], []
+    a = CPProfileRun(out_dir=tmp_path / 'a', cap=Decimal('.2'), transport=transport_factory(base_log))
+    ra = a.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META)
+    b = CPProfileRun(out_dir=tmp_path / 'b', cap=Decimal('.2'), transport=transport_factory(chal_log))
+    rb = b.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META, planner_preset='P1', config_fingerprint='fp')
+    assert 'reasoning' not in base_log[0] and base_log[0]['max_tokens'] == 256 and base_log[0]['temperature'] == 0.0 and ra['planner_preset'] == 'P0'
+    assert chal_log[0]['reasoning'] == {'enabled': False} and chal_log[0]['max_tokens'] == 256 and rb['planner_preset'] == 'P1' and rb['config_fingerprint'] == 'fp'
+    with pytest.raises(ValueError, match='different planner preset'):
+        b.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META, planner_preset='P0')
+    with pytest.raises(ValueError, match='undocumented planner preset'):
+        a.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META, planner_preset='P2')
