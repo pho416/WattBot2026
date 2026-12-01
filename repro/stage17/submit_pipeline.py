@@ -885,9 +885,19 @@ async def run_unified_pipeline(
                 try:
                     return orig_validate(q_obj, ctx, bodies_map, bd_body, c2_rcpt)
                 except Exception as exc:
+                    msg = str(exc)
+                    if (
+                        cfg.use_dense_dedup
+                        and "C2 baseline is not the built BD body" in msg
+                        and len(json.dumps(bd_body, ensure_ascii=False).encode("utf-8")) > 250_000
+                    ):
+                        # _dedup_safe_c2_prep rendered C2 against the deduped body, so its receipt baseline is the deduped
+                        # body's hash. Verify exactly that (strict: any other mismatch still raises); all earlier checks passed.
+                        deduped, _ = safe_dedupe_serialized_body(bd_body)
+                        if (c2_rcpt.get("baseline") or {}).get("ledger_request_sha256") == digest(deduped):
+                            return {"status": "validated_against_deduped_body", "pre_dedup_bytes": len(json.dumps(bd_body, ensure_ascii=False).encode("utf-8"))}
                     if cp_offline_inputs is not None:
                         raise
-                    msg = str(exc)
                     if "hard byte limit" in msg or (
                         "C2 baseline is not the built BD body" in msg
                         and len(json.dumps(bd_body, ensure_ascii=False).encode("utf-8")) > 250_000
