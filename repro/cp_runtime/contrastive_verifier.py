@@ -37,7 +37,7 @@ Q_RANGE = re.compile(r'(?i)\b(range|spectrum|interval)\b')
 Q_UPPER = re.compile(r'(?i)\b(top|upper|highest|high end|maximum|largest)\b')
 Q_LOWER = re.compile(r'(?i)\b(bottom|lower|lowest|low end|minimum|smallest)\b')
 RANGE = re.compile(rf'({NUM})\s*(?:-|–|—|to)\s*({NUM})\s*({UNITS})?')
-COMPARATIVE = re.compile(r'(?i)(lower than|higher than|greater than|less than|smaller than|larger than|compared (?:to|with)|versus|vs\.?|relative to|instead of)\s*[^.;]{0,60}$')
+COMPARATIVE = re.compile(r'(?i)(lower than|higher than|greater than|less than|smaller than|larger than|compared (?:to|with)|versus|vs\.?|relative to|instead of)\s*[^.;\d]{0,110}$')
 YEAR = re.compile(r'^(19|20)\d\d$')
 STOP = set('the a an of in on for to and or by with from at as is are was were be been this that these those its it their which what how many much per than then into over under about also more less most each both any all other such can could would should may might will shall do does did using used reported report reports estimated estimate approximately around roughly nearly while whereas when where who whom whose same one two three'.split())
 
@@ -70,7 +70,7 @@ def _mentions(text):
         if YEAR.match(m.group(1)) and not m.group(3):
             continue
         out.append({'raw': m.group(0).strip(), 'value': v * mult, 'printed': m.group(1), 'unit': (m.group(3) or '').lower(), 'start': m.start(), 'end': m.end(),
-                    'comparative': bool(COMPARATIVE.search(text[max(0, m.start() - 80):m.start()])) or bool(re.match(r'\s*(?:\w+\s*){0,3}reported by', text[m.end():m.end() + 30]))})
+                    'comparative': bool(COMPARATIVE.search(text[max(0, m.start() - 130):m.start()])) or bool(re.match(r'\s*(?:\w+\s*){0,3}reported by', text[m.end():m.end() + 30]))})
     return out
 
 
@@ -86,20 +86,61 @@ def _requirement(question):
             'upper': bool(Q_UPPER.search(question)), 'lower': bool(Q_LOWER.search(question))}
 
 
-def _respectively(sentence, m_target, unit):
-    """'A and B ... x U and y U, respectively' -> noun aligned with this mention; None if not such a sentence."""
+UNIT_WORDS = {'kwh', 'mwh', 'gwh', 'twh', 'wh', 'mw', 'gw', 'kw', 'l', 'liters', 'litres', 'kg', 'tco2e', 'tco2', 'percent', 'times'}
+
+
+def _words(t):
+    return [w.lower() for w in re.findall(r'[A-Za-z][A-Za-z-]+', re.sub(r'\[[^\]]*\]', ' ', t)) if w.lower() not in UNIT_WORDS]
+
+
+def _parallel_roles(sentence, unit):
+    """Ordered descriptor-value binding for explicit '..., respectively' constructions.
+    Returns None if the sentence is not such a construction, {} if it is but the alignment is not structurally unambiguous,
+    else {mention start: descriptor head}. (i) 'A and B ... x U and y U, respectively' -> coordinated pair;
+    (ii) 'A ... x U, and B ... y U, respectively' -> the word right before the segments' shared suffix."""
     if 'respectively' not in sentence.lower():
         return None
     nums = [x for x in _mentions(sentence) if x['unit'] == unit]
-    pre = sentence[:nums[0]['start']] if nums else ''
-    mm = list(re.finditer(r'([A-Za-z][\w-]*)\s+and\s+([A-Za-z][\w-]*)', pre))
-    if not mm or len(nums) != 2:
+    if len(nums) < 2:
         return None
-    nouns = [mm[-1].group(1).lower(), mm[-1].group(2).lower()]
-    for i, x in enumerate(nums):
-        if x['start'] == m_target['start']:
-            return nouns[i]
-    return None
+    segs, prev = [], 0
+    for x in nums:
+        segs.append(sentence[prev:x['start']]); prev = x['end']
+    later = [[w for w in _words(t) if w not in STOP] for t in segs[1:]]
+    if all(not w for w in later):                                  # (i)
+        mm = list(re.finditer(r'([A-Za-z][\w-]*)\s+and\s+([A-Za-z][\w-]*)', segs[0]))
+        if not mm or len(nums) != 2:
+            return {}
+        heads = [mm[-1].group(1).lower(), mm[-1].group(2).lower()]
+    else:                                                          # (ii)
+        toks = [[w for w in _words(t) if w not in STOP] for t in segs]
+        if any(not t for t in toks):
+            return {}
+        k = 0
+        while all(len(t) > k + 1 for t in toks) and len({t[-1 - k] for t in toks}) == 1:
+            k += 1
+        heads = [t[-1 - k] for t in toks]
+    if len({_stem(h) for h in heads}) != len(heads):
+        return {}
+    return {x['start']: h for x, h in zip(nums, heads)}
+
+
+def _decimals(printed):
+    return len(printed.split('.', 1)[1]) if '.' in printed else 0
+
+
+def _group(cands):
+    """Measurement groups: same descriptor role, unit and statistical signature, and rounding-consistent (the coarser printed
+    value equals the most precise one rounded to the coarser precision). Numeric closeness alone never merges values."""
+    groups = []
+    for c in sorted(cands, key=lambda c: -_decimals(c['printed'])):
+        for g in groups:
+            r = g[0]
+            if r['key'] == c['key'] and abs(round(r['value'], _decimals(c['printed'])) - c['value']) < 1e-9:
+                g.append(c); break
+        else:
+            groups.append([c])
+    return groups
 
 
 def _bind(p, mention_raw, value, unit, cited):
@@ -176,7 +217,7 @@ def verify(request, raw_response, question, unit, *, parse_native_answer):
                     for a, bnum, u in RANGE.findall(s):
                         pick = _f(bnum) if req['upper'] else _f(a)
                         if m['printed'] == (bnum if req['upper'] else a) and (u or '').lower() == eff_unit and _close(pick, d['value'], 0.02) and len(_terms(s) & qterms) >= 2:
-                            cands.append({'value': pick, 'printed': m['printed'], 'source_id': o['source_id'], 'occurrence': o['occurrence'], 'sha256': o['sha256'], 'sentence': s})
+                            cands.append({'value': pick, 'printed': m['printed'], 'head': None, 'sig': ('range_endpoint',), 'window': s, 'source_id': o['source_id'], 'occurrence': o['occurrence'], 'sha256': o['sha256'], 'sentence': s})
                     continue
                 if m['unit'] != d['unit'] or _close(m['value'], d['value'], 1e-9):
                     continue
@@ -187,17 +228,34 @@ def verify(request, raw_response, question, unit, *, parse_native_answer):
                     continue
                 if not desc <= (_terms(s) | {_stem(d['unit'])}):
                     continue
-                noun = _respectively(s, m, m['unit'])
-                if noun is not None and _stem(noun) not in desc:
-                    continue
-                cands.append({'value': m['value'], 'printed': m['printed'], 'source_id': o['source_id'], 'occurrence': o['occurrence'], 'sha256': o['sha256'], 'sentence': s})
+                roles = _parallel_roles(s, m['unit'])
+                if roles == {}:
+                    continue                                       # parallel construction without unambiguous alignment
+                head = roles.get(m['start']) if roles else None
+                sig = (qq['bound'], qq['exclusion'], qq['range_endpoint'], len(_mentions(s)) >= 8)
+                cands.append({'value': m['value'], 'printed': m['printed'], 'head': head, 'sig': sig, 'window': s[max(0, m['start'] - 80):m['end'] + 80],
+                              'source_id': o['source_id'], 'occurrence': o['occurrence'], 'sha256': o['sha256'], 'sentence': s})
     out = {'diagnosis': d, 'descriptor_terms': sorted(desc), 'requirement': req, 'replacement_candidates': cands}
     if not cands:
         return out | {'decision': 'UNRESOLVED', 'reason': 'mismatch diagnosed but no compatible replacement evidence'}
-    vals = [c['value'] for c in cands]
-    if not all(_close(v, vals[0], 0.02) for v in vals):
-        return out | {'decision': 'UNRESOLVED', 'reason': 'mismatch diagnosed but compatible evidence disagrees (ambiguous)'}
-    rep = max(cands, key=lambda c: (len(_terms(c['sentence']) & qterms), -c['occurrence']))
+    vocab = {c['head'] for c in cands if c['head']}
+    if vocab:
+        op_roles = {h for h in vocab if _stem(h) in _terms(bound_sentence)}
+        if len({_stem(h) for h in op_roles}) != 1:
+            return out | {'decision': 'UNRESOLVED', 'reason': 'operand descriptor role is ambiguous among parallel descriptors'}
+        role = _stem(next(iter(op_roles)))
+        others = {_stem(h) for h in vocab} - {role}
+        cands = [c for c in cands if (c['head'] and _stem(c['head']) == role) or (not c['head'] and not (_terms(c['window']) & others))]
+        out['operand_role'] = role; out['role_vocabulary'] = sorted(vocab)
+    for c in cands:
+        c['key'] = (c['sig'], 'role')
+    groups = _group(cands)
+    out['measurement_groups'] = [[(c['printed'], c['source_id'], c['occurrence'], c['head']) for c in g] for g in groups]
+    if not groups:
+        return out | {'decision': 'UNRESOLVED', 'reason': 'no replacement compatible with the operand role'}
+    if len(groups) > 1:
+        return out | {'decision': 'UNRESOLVED', 'reason': 'mismatch diagnosed but several distinct compatible measurements remain'}
+    rep = max(groups[0], key=lambda c: (_decimals(c['printed']), len(_terms(c['sentence']) & qterms), -c['occurrence']))
     if ans is not None and _close(d['value'], ans, 0.02):
         new = rep['printed']
     else:
