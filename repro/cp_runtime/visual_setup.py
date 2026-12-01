@@ -81,9 +81,9 @@ def install(python: str, skip_venv: bool, skip_models: bool) -> None:
         print("[setup] creating venv-vlm", va.venv_dir(), flush=True)
         subprocess.run([python, "-m", "venv", str(va.venv_dir())], check=True)
         pip = [str(va.vlm_python()), "-m", "pip"]
-        subprocess.run(pip + ["install", "--upgrade", "pip"], check=True, env=env)
-        subprocess.run(pip + ["install", f"torch=={pk['torch']}", f"torchvision=={pk['torchvision']}", "--index-url", pk["index_url_torch"]], check=True, env=env)
-        subprocess.run(pip + ["install", f"transformers=={pk['transformers']}"] + pk["unpinned_by_history"], check=True, env=env)
+        subprocess.run(pip + ["install", "--no-cache-dir", "--upgrade", "pip"], check=True, env=env)
+        subprocess.run(pip + ["install", "--no-cache-dir", f"torch=={pk['torch']}", f"torchvision=={pk['torchvision']}", "--index-url", pk["index_url_torch"]], check=True, env=env)
+        subprocess.run(pip + ["install", "--no-cache-dir", f"transformers=={pk['transformers']}"] + pk["unpinned_by_history"], check=True, env=env)
         if not venv_status()["ok"]:
             raise SystemExit(f"venv-vlm version mismatch after install: {venv_status()}")
     if not skip_models:

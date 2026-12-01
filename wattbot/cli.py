@@ -39,6 +39,8 @@ def main(argv=None):
         s.add_argument('--deadline', type=int, default=120)
         s.add_argument('--retrieval', choices=['bm25', 'hybrid', 'hybrid-rerank'], default='hybrid-rerank')
         s.add_argument('--resume', action='store_true')
+    s = sub.add_parser('cp', help='Opt-in canonical Frozen CP profiles (frozen_cp, candidate_v2): build | run; paid dispatch fails closed')
+    s.add_argument('rest', nargs=argparse.REMAINDER, help='arguments of repro.cp_runtime.run_profile')
     s = sub.add_parser('evaluate', help='Official Score.py grading of a completed development run')
     s.add_argument('--benchmark', type=Path, default=Path('outputs/core_v2/working_v1'))
     s.add_argument('--run', type=Path, required=True)
@@ -147,6 +149,9 @@ def main(argv=None):
     elif args.command == 'scientific-evaluate':
         from .scientific_run import evaluate
         result = evaluate(root, args.protocol.resolve(), args.output.resolve())
+    elif args.command == 'cp':
+        from repro.cp_runtime.run_profile import main as cp_main
+        raise SystemExit(cp_main(args.rest))
     elif args.command == 'backbone-run':
         from .backbone_live import run
         result = [run(root, args.protocol.resolve(), candidate, args.reference_root.resolve()) for candidate in args.candidate]

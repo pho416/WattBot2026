@@ -62,3 +62,32 @@ def test_unknown_profile(tmp_path):
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.2'), transport=lambda b: None)
     with pytest.raises(ValueError):
         run.run_profile_case(ROW, profile='native', build_cp_request=builder, metadata_index=META)
+
+
+def test_settlement_releases_reservation_before_next_call(tmp_path):
+    # Each call reserves ~USD 0.038-0.042 (full context). Cap 0.06 (minus the 0.0088 floor) admits one reservation at a time, so a candidate_v2 case
+    # (P0 + M1 samples + optional Layer 2) only completes if each settled reservation is replaced by its tiny actual cost.
+    log = []
+    run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.06'), transport=transport_factory(log), existing_reservation=Decimal('.008842312'))
+    rec = run.run_profile_case(ROW, profile='candidate_v2', build_cp_request=builder, metadata_index=META)
+    entries = run.ledger._read()['entries']
+    assert len(entries) == len(log) >= 3 and all(e['status'] == 'completed' for e in entries)
+    assert all(Decimal(e['reserved_usd']) > Decimal('.037') for e in entries)
+    s = run.ledger.summary()
+    assert Decimal(s['total_committed_usd']) == Decimal('0.0000012345') * len(entries) and Decimal(s['unresolved_reservations_usd']) == 0
+
+
+def test_unsettled_call_blocks_next_and_cap_still_enforced(tmp_path):
+    n = []
+    def send(body):
+        n.append(body)
+        if len(n) == 1:
+            return resp('["model name"]')
+        raise TimeoutError()
+    run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.05'), transport=send)
+    with pytest.raises(TimeoutError):
+        run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META)
+    assert run.ledger._read()['entries'][-1]['status'] == 'uncertain'
+    with pytest.raises(RuntimeError, match='planner dispatch failed'):
+        run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META)
+    assert len(n) == 2
