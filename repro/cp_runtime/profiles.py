@@ -1,0 +1,81 @@
+"""Opt-in canonical CP profiles sharing one upstream runtime (P0 -> guarded repair -> Stage 17 CP build -> answer stage).
+
+  frozen_cp    = Frozen CP + original M1 + Exact Adaptive E5
+  candidate_v2 = Frozen CP + M1-Scope v2 + Tolerance-Aware Adaptive E5 + Layer 2 Answer-Locked Citation
+
+Every provider call (P0, each M1 sample, Layer 2) goes through ``MockCPRun._dispatch``: pinned provider/model, full-context
+reservation, hard cap, settle-or-uncertain, no retry. The transport is injected; this module never creates a network client.
+The existing native default candidate is untouched (nothing here is imported by it).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Callable
+
+from repro.cp_runtime.assembly import wire_bytes
+from repro.cp_runtime.mock_pipeline import MockCPRun, PROVIDER
+from repro.stage15.stage15_runner import parse_native_answer
+from repro.stage17.submit_pipeline import validate_and_ground_citations
+from repro.stage18b.planner_controls import PLANNER_PRESETS, run_planner
+from repro.post_oracle.prv_unified import resolve_prv_planner_queries
+from repro.cp_runtime.mock_pipeline import MODEL
+from wattbot.common import digest
+from wattbot.cp_api_verifier import CITATION_VERIFIER_SYSTEM
+from wattbot.cp_inference import run_cp_answer_stage
+
+PROFILES = {
+    'frozen_cp': {'candidate_v2': False},
+    'candidate_v2': {'candidate_v2': True},
+}
+
+
+class CPProfileRun(MockCPRun):
+    def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict):
+        if profile not in PROFILES:
+            raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
+        v2 = PROFILES[profile]['candidate_v2']
+        qid, q, unit = row['id'], row['question'], row.get('answer_unit') or 'is_blank'
+        if self.checkpoint.exists():
+            prior = [r for r in (json.loads(l) for l in self.checkpoint.read_text().splitlines() if l.strip()) if r['question_id'] == qid]
+            if len(prior) > 1:
+                raise RuntimeError('duplicate checkpoint')
+            if prior:
+                if prior[0].get('profile') != profile:
+                    raise ValueError('checkpoint was produced by a different profile')
+                return prior[0]
+        saved = {}
+
+        def send_planner(body):
+            response, effective = self._dispatch(body, qid=qid, stage='planner')
+            saved['effective'] = effective
+            return 200, json.dumps(response)
+        receipt = run_planner(qid=qid, question=q, model_id=MODEL, cfg=PLANNER_PRESETS['P0'], send=send_planner)
+        if receipt.get('fallback_reason') == 'provider_error':
+            raise RuntimeError('planner dispatch failed; no fallback after uncertain transport')
+        queries, repair = resolve_prv_planner_queries(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'])
+        request, provenance = build_cp_request(queries)
+        if not provenance.get('visible_ref_ids'):
+            raise ValueError('missing visible source receipt')
+        counter = {'n': 0}
+
+        def dispatch(body):
+            counter['n'] += 1
+            is_l2 = body['messages'][0]['content'] == CITATION_VERIFIER_SYSTEM
+            response, _ = self._dispatch(body, qid=qid, stage=f"{'layer2' if is_l2 else 'm1'}:{counter['n']}")
+            return response
+        out = run_cp_answer_stage(
+            request, q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
+            parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
+            serialize=lambda g: g)
+        pred = out['output']
+        record = {'question_id': qid, 'status': 'completed', 'profile': profile,
+                  'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
+                  'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
+                  'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],
+                  'sample_count': len(out['samples']), 'raw_content': out['samples'][out['selected_index']]['raw'],
+                  'prediction': pred}
+        with self.checkpoint.open('a', encoding='utf8') as f:
+            f.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
+            f.flush()
+        return record
