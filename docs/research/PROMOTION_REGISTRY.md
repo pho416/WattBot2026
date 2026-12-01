@@ -1,6 +1,6 @@
 # Promotion registry
 
-Machine-readable source of truth: `configs/authoritative_pipeline.json` (source head `a18ad9d6a5`, created 2026-12-01). Evidence paths and SHA-256 hashes are listed there. This table is generated from it.
+Machine-readable source of truth: `configs/authoritative_pipeline.json` (source head `673693d653`, created 2026-12-01). Evidence paths and SHA-256 hashes are listed there. This table is generated from it.
 
 **Rule.** Implemented, tested, committed or experimentally positive does NOT mean promoted. `FROZEN_BASELINE` means: executed in the accepted lineage that produced the baseline below. `UNVERIFIED` means no execution evidence was recovered; no promotion decision documents were found for most research stages, so statuses rest on executed artifacts, not on recorded decisions.
 
@@ -9,7 +9,7 @@ Challenger measurement: candidate_v2 live evaluation = 0.917684 on 59 exposed de
 
 | component | status | profiles | configuration | experiment / measured | rationale |
 |---|---|---|---|---|---|
-| `planner_p0` | **FROZEN_BASELINE** | frozen_cp, candidate_v2 | {"model": "deepseek/deepseek-v4.1-flash-1017", "temperature": 0.0, "max_tokens": 256, "reasoning": "omitted (provider default)", "coerce_nonstring_items": true, | Stage 17 Gate 3 live planner (2026-11-26), 60 calls, all max_tokens=256; request sha256 reproduced 60/60 by current build_planner_request / 13-14/60 historical calls used exactly 256 completion tokens (truncation); fresh Wafer-pinned rate 1 | executed configuration of all 59 saved plans; NOT changed. Truncation is an inherent property of this configuration, not drift. |
+| `planner_p0` | **FROZEN_BASELINE** | frozen_cp, candidate_v2 | {"model": "deepseek/deepseek-v4.1-flash-1017", "temperature": 0.0, "max_tokens": 256, "reasoning": "omitted (provider default)", "coerce_nonstring_items": true, | Stage 17 Gate 3 live planner (2026-11-26), 60 calls, all max_tokens=256; request sha256 reproduced 60/60 by current build_planner_request / 13-14/60 historical calls used exactly 256 completion tokens (truncation); fresh Wafer-pinned rate 16/59 (two-sided Fisher p=0.68) | executed configuration of all 59 saved plans; NOT changed. Truncation is an inherent property of this configuration, not drift. |
 | `planner_routing_historical` | **UNVERIFIED** | none (not active) | {"historical": "no provider field in the planner request: serving provider not recorded in Gate 3 artifacts", "observed_unpinned_serving_providers_18b1": "14 di |  | payload parity verified, routing parity cannot be verified for Gate 3 |
 | `planner_routing_canonical` | **ACTIVE_CHALLENGER** | frozen_cp, candidate_v2 | {"provider": {"allow_fallbacks": false, "only": ["wafer/us"], "max_price": {"prompt": 0.036, "completion": 0.5, "request": 0}}, "applied_to": "every dispatched  |  | safety/budget pin added by canonical runtime; deviates from the unpinned historical planner; effect on truncation not significant (p=0.68) but unmeasured on plan quality |
 | `planner_guarded_repair` | **FROZEN_BASELINE** | frozen_cp, candidate_v2 | {"trigger": "verbatim_fallback / invalid P0", "p1_candidates": "saved STAGE18B1-style P1 receipts when eligible, else deterministic clause fallback", "eligible_ | post_oracle guarded planner (P-arm), 20 P-rebuilt bases | activated on exactly the 4 eligible questions in the fresh run; replay reproduces 49/59 requests |
@@ -28,7 +28,7 @@ Challenger measurement: candidate_v2 live evaluation = 0.917684 on 59 exposed de
 | `layer2_citation_lock` | **ACTIVE_CHALLENGER** | candidate_v2 | {"calls_per_question": "<=1", "skip": "abstention or <=1 distinct grounded citation", "answer_locked": true} | +0.1467 points (q009, q171), 9 calls, 0 violations/errors | decision KEEP as challenger component; not production-promoted |
 | `evidence_aware_representative` | **REJECTED** | none (not active) | {} | R1 ceiling +0.0011 mean (1 question) | opportunity too small |
 | `answer_adjudication` | **HOLD** | none (not active) | {} | R3 ceiling +0.0265 but 5 majority-correct pools at risk | no gold-blind discriminator |
-| `planner_repair_live_p1` | **EXPERIMENTAL** | opt-in via --planner-repair live_p1 | {"trigger": "existing detect_planner_failure on fresh P0 queries (truncation alone is not a trigger)", "candidate_sources": ["historical_p1_receipt (authenticat | new challenger (this registry entry); the historical guarded repair never generated P1 candidates live / 6-question evidence pilot (2026-12-01): 6/6 valid P1 plans, 0 guard rejections, USD 0.0000934; q221 recovers both operand rows; q056 unrecovered; no coverage regression; contexts up to +109%; no answer-level measurement | extends the accepted guarded repair; effectiveness on retrieval/answers unmeasured; pilot planned |
+| `planner_repair_live_p1` | **ACTIVE_CHALLENGER** | candidate_v2 | {"trigger": "existing detect_planner_failure on fresh P0 queries (truncation alone is not a trigger)", "candidate_sources": ["historical_p1_receipt (authenticat | new challenger (this registry entry); the historical guarded repair never generated P1 candidates live / 6-question pilot (2026-12-01): evidence pilot 6/6 valid P1, 0 guard rejections, q221 recovers both operand rows; paired candidate_v2 answer evaluation Arm A 0.8306 -> Arm B 0.9833 (q221 0.05 -> 1 | integrated as the default repair mode of candidate_v2 only; n=6, not a broad validation; frozen_cp keeps the historical repair |
 | `native_default_candidate` | **PROMOTED** | none (not active) | {"cli": "wattbot inference --profile candidate (default)"} |  | current production default; not the Frozen CP contract |
 
 ## Planner presets
@@ -38,17 +38,17 @@ Challenger measurement: candidate_v2 live evaluation = 0.917684 on 59 exposed de
 | P0 | **FROZEN_BASELINE** | {"reasoning": "omitted", "max_tokens": 256, "temperature": 0.0} |
 | P1 | **EXPERIMENTAL** | {"reasoning": {"enabled": false}, "max_tokens": 256, "temperature": 0.0} |
 
-## Planner repair modes (`--planner-repair`)
+## Planner repair modes (`--planner-repair`; default per profile)
 
 | mode | status | meaning |
 |---|---|---|
 | historical | **FROZEN_BASELINE** | {"p1_candidates": "saved receipts if supplied else deterministic fallback; no live P1"} |
-| live_p1 | **EXPERIMENTAL** | {"live_p1": "one budgeted P1 call per repair-eligible question"} |
+| live_p1 | **ACTIVE_CHALLENGER** | {"live_p1": "one budgeted P1 call per repair-eligible question"} |
 
 ## Profiles
 
-- **frozen_cp**: Frozen CP + Original M1 + Exact Adaptive E5; planner presets ['P0', 'P1']; repair modes ['historical', 'live_p1']; components 11
-- **candidate_v2**: frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 (only these three differ); planner presets ['P0', 'P1']; repair modes ['historical', 'live_p1']; components 14
+- **frozen_cp**: Frozen CP + Original M1 + Exact Adaptive E5; default repair mode **historical**; planner presets ['P0', 'P1']; allowed repair modes ['historical', 'live_p1']; components 11
+- **candidate_v2**: frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ); default repair mode **live_p1**; planner presets ['P0', 'P1']; allowed repair modes ['historical', 'live_p1']; components 15
 
 ## Evidence artifacts
 

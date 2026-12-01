@@ -20,10 +20,13 @@ def test_p0_request_matches_historical_gate3_planner_requests():
     assert all(digest(build_planner_request(e['model_id'], tr[e['question_id']]['question'], PLANNER_PRESETS['P0'])) == e['request_sha256'] for e in entries)
 
 
-def test_frozen_cp_and_candidate_v2_differ_only_by_the_three_challenger_components():
+def test_frozen_cp_and_candidate_v2_differ_only_by_the_four_challenger_components():
     a, b = pc.resolve_effective_config('frozen_cp'), pc.resolve_effective_config('candidate_v2')
-    assert set(pc.effective_config_diff(a, b)) == {'scope_v2', 'e5_tolerance', 'layer2_citation_lock'}
-    assert all(b['components'][c]['status'] == 'ACTIVE_CHALLENGER' for c in ('scope_v2', 'e5_tolerance', 'layer2_citation_lock'))
+    assert set(pc.effective_config_diff(a, b)) == {'scope_v2', 'e5_tolerance', 'layer2_citation_lock', 'planner_repair_live_p1'}
+    assert all(b['components'][c]['status'] == 'ACTIVE_CHALLENGER' for c in ('scope_v2', 'e5_tolerance', 'layer2_citation_lock', 'planner_repair_live_p1'))
+    assert a.get('planner_repair_mode', 'historical') == 'historical' and b['planner_repair_mode'] == 'live_p1' and a['fingerprint'][:8] == '96e80359'
+    # explicit override reproduces the previous candidate_v2 configuration; frozen_cp stays on the historical repair
+    assert pc.resolve_effective_config('candidate_v2', repair_mode='historical')['fingerprint'][:8] == '2f811e3f'
     assert a['fingerprint'] != b['fingerprint'] and a['planner_preset'] == b['planner_preset'] == 'P0'
 
 
@@ -52,4 +55,5 @@ def test_registry_statuses_are_from_the_vocabulary_and_promotion_is_never_implic
     assert reg['components']['planner_p0']['status'] == 'FROZEN_BASELINE'
     assert reg['components']['planner_p1_live_preset']['status'] == 'EXPERIMENTAL'
     assert reg['components']['planner_routing_historical']['status'] == 'UNVERIFIED'
+    assert reg['profiles']['frozen_cp']['default_repair_mode'] == 'historical' and reg['profiles']['candidate_v2']['default_repair_mode'] == 'live_p1'
     assert all(reg['components'][c]['status'] != 'PROMOTED' for c in reg['profiles']['candidate_v2']['components'])

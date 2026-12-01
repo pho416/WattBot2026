@@ -93,6 +93,7 @@ def run(a) -> int:
     from repro.cp_runtime.pipeline_config import resolve_effective_config, validate_live_matches_registry
     validate_live_matches_registry()
     eff = resolve_effective_config(a.profile, a.planner_preset, a.planner_repair)
+    a.planner_repair = eff.get('planner_repair_mode', 'historical')
     if a.historical_p1_receipts and a.planner_repair != 'live_p1':
         raise SystemExit('--historical-p1-receipts is only used with --planner-repair live_p1 (historical mode reads p1_queries_by_q from the input)')
     out_dir = Path(a.out); out_dir.mkdir(parents=True, exist_ok=True)
@@ -136,7 +137,7 @@ def main(argv=None) -> int:
     r = sub.add_parser('run'); r.add_argument('--profile', choices=['frozen_cp', 'candidate_v2'], required=True)
     r.add_argument('--input', required=True); r.add_argument('--out', required=True)
     r.add_argument('--cap-usd', required=True); r.add_argument('--existing-reservation-usd', default='0')
-    r.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir copied into each build\'s run-local cache'); r.add_argument('--planner-preset', choices=['P0', 'P1'], default='P0', help='P0 = historical baseline (default); P1 = opt-in EXPERIMENTAL reasoning-disabled planner challenger'); r.add_argument('--planner-repair', choices=['historical', 'live_p1'], default='historical', help='historical (default) = saved P1 receipts or deterministic fallback; live_p1 = EXPERIMENTAL conditional live P1 candidate (<=1 budgeted call per repair-eligible question)'); r.add_argument('--historical-p1-receipts', help='live_p1 only: saved P1 receipts JSONL, reused only when authenticated (question, config hash, effective request)'); r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
+    r.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir copied into each build\'s run-local cache'); r.add_argument('--planner-preset', choices=['P0', 'P1'], default='P0', help='P0 = historical baseline (default); P1 = opt-in EXPERIMENTAL reasoning-disabled planner challenger'); r.add_argument('--planner-repair', choices=['historical', 'live_p1'], default=None, help='default per profile from the registry (frozen_cp: historical; candidate_v2: live_p1). historical = saved P1 receipts or deterministic fallback; live_p1 = conditional live P1 candidate (<=1 budgeted call per repair-eligible question)'); r.add_argument('--historical-p1-receipts', help='live_p1 only: saved P1 receipts JSONL, reused only when authenticated (question, config hash, effective request)'); r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
     a = ap.parse_args(argv)
     if a.cmd == 'assemble-input':
         out = assemble_input(json.loads(Path(a.rows).read_text()), json.loads(Path(a.p0_queries).read_text()) if a.p0_queries else {},

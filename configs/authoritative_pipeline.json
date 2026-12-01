@@ -1,7 +1,7 @@
 {
  "schema": "wattbot-authoritative-pipeline-v1",
  "created_utc": "2026-12-01",
- "source_head": "a18ad9d6a525e9f4027e22fd340c757345ef4ed3",
+ "source_head": "673693d6530262a0209b995b1e1e1f67d85475de",
  "baseline": {
   "name": "Frozen CP + Original M1 + Exact Adaptive E5",
   "score": "0.942897498 (offline replay of 295 saved responses on 59 pinned requests)",
@@ -332,7 +332,7 @@
    "rationale": "no gold-blind discriminator"
   },
   "planner_repair_live_p1": {
-   "status": "EXPERIMENTAL",
+   "status": "ACTIVE_CHALLENGER",
    "config": {
     "trigger": "existing detect_planner_failure on fresh P0 queries (truncation alone is not a trigger)",
     "candidate_sources": [
@@ -353,8 +353,8 @@
     "planner_receipts_18b1"
    ],
    "experiment": "new challenger (this registry entry); the historical guarded repair never generated P1 candidates live",
-   "measured": "6-question evidence pilot (2026-12-01): 6/6 valid P1 plans, 0 guard rejections, USD 0.0000934; q221 recovers both operand rows (luccioni2025c 520 MWh, gao2025 433.2 MWh); q056 unrecovered; no coverage regression; contexts up to +109%; no answer-level measurement",
-   "rationale": "extends the accepted guarded repair; effectiveness on retrieval/answers unmeasured; pilot planned"
+   "measured": "6-question pilot (2026-12-01): evidence pilot 6/6 valid P1, 0 guard rejections, q221 recovers both operand rows; paired candidate_v2 answer evaluation Arm A 0.8306 -> Arm B 0.9833 (q221 0.05 -> 1.0, q056 0.9333 -> 0.9, 4 ties), answer-correct 5 -> 6, 0 answer regressions, USD 0.0147 for Arm B answers",
+   "rationale": "integrated as the default repair mode of candidate_v2 only; n=6, not a broad validation; frozen_cp keeps the historical repair"
   },
   "native_default_candidate": {
    "status": "PROMOTED",
@@ -372,7 +372,7 @@
    }
   },
   "live_p1": {
-   "status": "EXPERIMENTAL",
+   "status": "ACTIVE_CHALLENGER",
    "config": {
     "live_p1": "one budgeted P1 call per repair-eligible question"
    }
@@ -401,10 +401,11 @@
    "allowed_repair_modes": [
     "historical",
     "live_p1"
-   ]
+   ],
+   "default_repair_mode": "historical"
   },
   "candidate_v2": {
-   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 (only these three differ)",
+   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ)",
    "components": [
     "planner_p0",
     "planner_routing_canonical",
@@ -419,7 +420,8 @@
     "serialization_grounding",
     "scope_v2",
     "e5_tolerance",
-    "layer2_citation_lock"
+    "layer2_citation_lock",
+    "planner_repair_live_p1"
    ],
    "allowed_planner_presets": [
     "P0",
@@ -428,7 +430,8 @@
    "allowed_repair_modes": [
     "historical",
     "live_p1"
-   ]
+   ],
+   "default_repair_mode": "live_p1"
   }
  },
  "expected_live": {

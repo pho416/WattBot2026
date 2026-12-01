@@ -13,7 +13,8 @@ P0 planner (256 tokens) -> guarded repair (saved P1 candidates for the 4 eligibl
 | M1 prompt | original | + Scope v2 (ACTIVE_CHALLENGER) |
 | selector | Exact Adaptive E5 (FROZEN_BASELINE) | tolerance E5, complete-link 0.002 (ACTIVE_CHALLENGER) |
 | citations | grounding only | + Layer 2 answer-locked citation, <=1 call (ACTIVE_CHALLENGER) |
-Everything else is identical (`effective_config_diff` is tested to return exactly those three components).
+| planner repair | historical (saved P1 receipts else deterministic fallback) | conditional live P1 repair, default for this profile (ACTIVE_CHALLENGER; `--planner-repair historical` overrides) |
+Everything else is identical (`effective_config_diff` is tested to return exactly these four components).
 
 ## Verified offline reproducibility (59 exposed fixtures, zero paid calls)
 - Replay with saved Gate 3 P0 plans + saved P1 receipts: **49/59** CP requests byte-identical to the historical requests; **49/59** effective M1 requests identical to the historical pinned canonical requests. The 10 mismatches (q015, q052, q061, q108, q183, q190, q266, q272, q471, q541) differ only in recovery-selected nodes: planner outputs, base requests, RAFR status and V1 are identical. The canonical recovery selector reproduces the historical selections 59/59 given the historical saved inputs, so these are historical recovery-input gaps (visible node IDs not recorded for 9; q266's recorded IDs belong to the B5 base while the final base is P-rebuilt), not configuration drift.
@@ -25,5 +26,5 @@ Everything else is identical (`effective_config_diff` is tested to return exactl
 
 ## Guarded planner repair: what exists (verified in code, 2026-12-01)
 - Default (`--planner-repair historical`, FROZEN_BASELINE): eligibility by `detect_planner_failure` on the fresh P0 queries; candidates are saved P1 receipts if supplied for that question, else the deterministic clause fallback. No live P1 call exists in this mode (`repro/cp_runtime/profiles.py`, `repro/post_oracle/prv_unified.py:40-64`, `repro/post_oracle/guarded_planner.py`).
-- Opt-in (`--planner-repair live_p1`, EXPERIMENTAL, new): same eligibility; if eligible, authenticated saved receipt (question, config hash, effective request hash) else <=1 budgeted live P1 call (reasoning disabled, 256 tokens); candidates pass through the unchanged guard; malformed/rejected P1 -> deterministic fallback; transport/budget failure raises. Execution sources recorded per question: original_p0, historical_p1_receipt, live_p1_candidate, deterministic_clause_fallback. Code: `repro/cp_runtime/live_p1_repair.py`.
+- `--planner-repair live_p1` (ACTIVE_CHALLENGER; the default of candidate_v2 only, never of frozen_cp): same eligibility; if eligible, authenticated saved receipt (question, config hash, effective request hash) else <=1 budgeted live P1 call (reasoning disabled, 256 tokens); candidates pass through the unchanged guard; malformed/rejected P1 -> deterministic fallback; transport/budget failure raises. Execution sources recorded per question: original_p0, historical_p1_receipt, live_p1_candidate, deterministic_clause_fallback. Code: `repro/cp_runtime/live_p1_repair.py`.
 - `--planner-preset P1` is different: it replaces the initial planner request globally and does not enable repair.
