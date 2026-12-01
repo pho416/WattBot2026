@@ -1,0 +1,14 @@
+"""Guarded planner compatibility without inference."""
+import pytest
+from wattbot.cp_planner import apply_guarded_planner_repair, validate_repaired_query
+from repro.post_oracle.guarded_planner import apply_guarded_planner_repair as historical
+
+
+@pytest.mark.parametrize('queries,candidates', [(['synthetic entity energy'], None), (['How do Alpha and Beta compare?'], None), (['How do Alpha and Beta compare?'], ['Alpha energy 9999', 'Alpha Beta energy']), ([], None)])
+def test_guarded_planner_matches_historical(queries, candidates):
+    args = dict(qid='synthetic', question='How do Alpha and Beta compare?', answer_unit='units', p0_queries=queries, candidate_repaired_queries=candidates)
+    assert apply_guarded_planner_repair(**args) == historical(**args)
+
+
+def test_rejects_unanchored_numbers():
+    assert validate_repaired_query('Alpha 27 units', 'How much for Alpha?')[0] is False
