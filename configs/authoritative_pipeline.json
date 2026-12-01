@@ -362,6 +362,30 @@
     "cli": "wattbot inference --profile candidate (default)"
    },
    "rationale": "current production default; not the Frozen CP contract"
+  },
+  "deterministic_verifier": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "position": "after E5 selection, before Layer 2 citation lock (candidate_v2 only)",
+    "module": "repro/cp_runtime/contrastive_verifier.py (decision) + repro/cp_runtime/verifier_stage.py (application)",
+    "llm_calls": 0,
+    "apply": "CORRECT only; KEEP/UNRESOLVED/ERROR/failed correction validation preserve the selected answer",
+    "correction_checks": [
+     "only answer_value/answer/explanation/ref_id changed",
+     "new value in answer and explanation",
+     "mismatched operand removed",
+     "arithmetic reproduces",
+     "grounding+serialization pass on corrected response",
+     "re-verification of corrected response is KEEP"
+    ],
+    "persisted": "verifier receipt: original_raw, corrected_raw, diagnosis, replacement evidence (source, occurrence, sha256), checks",
+    "activation": "--verifier on|off (candidate_v2 default: on; frozen_cp: off only)"
+   },
+   "evidence": [
+    "contrastive_verifier_prototype_20261201",
+    "final_verifier_integration_20261201"
+   ],
+   "measured": "offline only (no live evaluation): 57/59 authenticated production contexts replayed through E5->verifier->Layer 2 with zero calls; 2 corrections (q029 0.15->1.0, q052 0.25->1.0), 2 UNRESOLVED preserved (q015, q444), 0 regressions, replay-off parity 57/57; q029 Layer 2 on the corrected answer not replayable (1 live call). Offline mixed 0.933219 -> 0.960338; fresh live evaluation pending."
   }
  },
  "repair_modes": {
@@ -402,10 +426,14 @@
     "historical",
     "live_p1"
    ],
-   "default_repair_mode": "historical"
+   "default_repair_mode": "historical",
+   "allowed_verifier_modes": [
+    "off"
+   ],
+   "default_verifier_mode": "off"
   },
   "candidate_v2": {
-   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ)",
+   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ) + deterministic contrastive verifier (post-E5, pre-Layer 2; default on, --verifier off to disable)",
    "components": [
     "planner_p0",
     "planner_routing_canonical",
@@ -431,7 +459,12 @@
     "historical",
     "live_p1"
    ],
-   "default_repair_mode": "live_p1"
+   "default_repair_mode": "live_p1",
+   "allowed_verifier_modes": [
+    "off",
+    "on"
+   ],
+   "default_verifier_mode": "on"
   }
  },
  "expected_live": {
@@ -523,6 +556,20 @@
   "freeze_manifest": {
    "path": "outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/FREEZE_MANIFEST.json",
    "sha256": "2ed2c1af886ed61f23aa57061e57ee9f345b386e0bb349b687d8390ee3776add"
+  }
+ },
+ "verifier_modes": {
+  "off": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "verifier": "disabled (selected answer goes to Layer 2 unchanged)"
+   }
+  },
+  "on": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "verifier": "deterministic_contrastive"
+   }
   }
  }
 }

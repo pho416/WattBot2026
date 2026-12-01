@@ -67,3 +67,10 @@ Challenger measurement: candidate_v2 live evaluation = 0.917684 on 59 exposed de
 | dev59_results | `outputs/research/canonical_candidate_v2_59q_dev_20261201/DEV_59Q_RESULTS.json` | `a8e83a7fce67fb09...` |
 | dev59_ledger | `outputs/research/canonical_candidate_v2_59q_dev_20261201/EXECUTION_LEDGER.json` | `8832d48aba46b164...` |
 | freeze_manifest | `outputs/research/canonical_candidate_v2_post_eval_diagnosis_20261201/FREEZE_MANIFEST.json` | `2ed2c1af886ed61f...` |
+
+## Deterministic verifier (added 2026-12-01)
+| Component | Status | Profile | Evidence |
+|---|---|---|---|
+| `deterministic_verifier` | **ACTIVE_CHALLENGER** (default ON in candidate_v2 only; frozen_cp: off only) | candidate_v2 | offline replay on 57/59 authenticated production contexts, 0 LLM calls: q029, q052 corrected, 0 regressions; no fresh live evaluation yet |
+
+Placement: after E5 selection, before Layer 2 (Layer 2 runs on the corrected response). Verifier modes: `off` (FROZEN_BASELINE; fingerprint 33cff655 = candidate_v2 before this change), `on` (candidate_v2 default, fingerprint f3f26fd1). Source: `configs/authoritative_pipeline.json` (`verifier_modes`, `components.deterministic_verifier`).

@@ -33,13 +33,15 @@ PROFILES = {
 class CPProfileRun(MockCPRun):
     def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict,
                          p1_queries_by_q: dict | None = None, planner_preset: str = 'P0', config_fingerprint: str | None = None,
-                         planner_repair: str = 'historical', p1_receipts: dict | None = None, scope_policy: str = 'v2'):
+                         planner_repair: str = 'historical', p1_receipts: dict | None = None, scope_policy: str = 'v2', verifier: bool = False):
         """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
         v2 = PROFILES[profile]['candidate_v2']
         if planner_preset not in ('P0', 'P1'):
             raise ValueError(f'undocumented planner preset {planner_preset!r}; allowed: P0 (historical baseline), P1 (opt-in challenger)')
+        if verifier and not v2:
+            raise ValueError('the deterministic verifier is a candidate_v2 component; frozen_cp must not enable it')
         if scope_policy not in ('v2', 'conditional_v21'):
             raise ValueError(f'undocumented scope policy {scope_policy!r}')
         if planner_repair not in ('historical', 'live_p1'):
@@ -60,6 +62,8 @@ class CPProfileRun(MockCPRun):
                     raise ValueError('checkpoint was produced with a different scope policy')
                 if prior[0].get('planner_repair_mode', 'historical') != planner_repair:
                     raise ValueError('checkpoint was produced with a different planner repair mode')
+                if bool(prior[0].get('verifier_enabled', False)) != bool(verifier):
+                    raise ValueError('checkpoint was produced with a different verifier setting')
                 return prior[0]
         saved = {}
 
@@ -91,10 +95,19 @@ class CPProfileRun(MockCPRun):
             is_l2 = body['messages'][0]['content'] == CITATION_VERIFIER_SYSTEM
             response, _ = self._dispatch(body, qid=qid, stage=f"{'layer2' if is_l2 else 'm1'}:{counter['n']}")
             return response
+        verifier_fn = None
+        if verifier:
+            from repro.cp_runtime.verifier_stage import apply_verifier
+
+            def verifier_fn(effective, raw):
+                import re as _re
+                return apply_verifier(effective, raw, q, unit, parse_native_answer=parse_native_answer,
+                                      validate_and_ground_citations=validate_and_ground_citations,
+                                      visible=set(_re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', effective['messages'][1]['content'])), metadata_index=metadata_index)
         out = run_cp_answer_stage(
             request, q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
             parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
-            serialize=lambda g: g)
+            serialize=lambda g: g, verifier=verifier_fn)
         scope_routing = None
         if scope_policy == 'conditional_v21' and v2:
             from repro.cp_runtime.conditional_scope import routing, stage1_summary
@@ -104,12 +117,12 @@ class CPProfileRun(MockCPRun):
                 scope_routing['stage1'] = stage1_summary(out)
                 out = run_cp_answer_stage(
                     make_scope_v21_request(request, enabled=True), q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
-                    parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations, serialize=lambda g: g)
+                    parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations, serialize=lambda g: g, verifier=verifier_fn)
                 scope_routing['final_stage'] = 'scope_v2.1'
             else:
                 scope_routing['final_stage'] = 'scope_v2'
         pred = out['output']
-        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'scope_policy': scope_policy, 'scope_routing': scope_routing, 'config_fingerprint': config_fingerprint,
+        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'scope_policy': scope_policy, 'verifier_enabled': bool(verifier), 'verifier': out.get('verifier'), 'scope_routing': scope_routing, 'config_fingerprint': config_fingerprint,
                   'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
                   'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
                   'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],
