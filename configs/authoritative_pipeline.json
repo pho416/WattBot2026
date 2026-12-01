@@ -353,7 +353,7 @@
     "planner_receipts_18b1"
    ],
    "experiment": "new challenger (this registry entry); the historical guarded repair never generated P1 candidates live",
-   "measured": "none yet; mocked wiring tests only",
+   "measured": "6-question evidence pilot (2026-12-01): 6/6 valid P1 plans, 0 guard rejections, USD 0.0000934; q221 recovers both operand rows (luccioni2025c 520 MWh, gao2025 433.2 MWh); q056 unrecovered; no coverage regression; contexts up to +109%; no answer-level measurement",
    "rationale": "extends the accepted guarded repair; effectiveness on retrieval/answers unmeasured; pilot planned"
   },
   "native_default_candidate": {
