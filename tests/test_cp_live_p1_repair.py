@@ -222,3 +222,22 @@ def test_partial_resume_after_paid_planner_calls_does_not_repay(tmp_path):
     rec = run2.run_profile_case(ROW, profile='frozen_cp', build_cp_request=ok, metadata_index=META, planner_repair='live_p1')
     assert not any('reasoning' not in b or b.get('reasoning') == {'enabled': False} for b in more if b.get('max_tokens') == 256)   # no planner request repeated
     assert built[0] == [Q] + P1_VALID and rec['planner_repair']['execution_source'] == 'live_p1_candidate'
+
+
+def test_pilot_generate_replays_recorded_p0_and_makes_one_live_p1_call(tmp_path):
+    from repro.cp_runtime import p1_pilot
+    fx = json.loads(FIXTURE.read_text())
+    row = {'id': fx['question_id'], 'question': fx['question'], 'answer_unit': fx['answer_unit']}
+    bodies = []
+
+    def send(body):
+        bodies.append(body)
+        return listj(["BLOOM pre-training energy megawatt-hours estimate", "BLOOM energy consumption two documents"])
+    res = p1_pilot.generate([row], {'q221': fx}, out_dir=tmp_path, transport=send, cap='.2', floor='.0')
+    assert len(bodies) == 1 and bodies[0]['reasoning'] == {'enabled': False}          # P0 was replayed from the recording, never re-sent
+    r = res['q221']
+    assert r['p1_calls'] == 1 and r['arm_A_repair']['source'] == 'deterministic_clause_fallback' and r['arm_B_repair']['execution_source'] == 'live_p1_candidate'
+    assert r['arm_A_queries'] != r['arm_B_queries'] and (tmp_path / 'pilot_q221.json').exists()
+    tampered = dict(fx, recorded_request_sha256='bad')
+    with pytest.raises(ValueError, match='not authenticated'):
+        p1_pilot.generate([row], {'q221': tampered}, out_dir=tmp_path / 't', transport=send, cap='.2', floor='.0')
