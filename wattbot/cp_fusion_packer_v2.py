@@ -410,3 +410,24 @@ def fusion_preserving_select_and_pack_v2(
         "dedup_stats": dedup_stats,
         "audit": audit,
     }
+
+
+def select_protected_fusion(dense_snippets, candidates, queries, *, request_bytes,
+                            supplemental_byte_budget, max_supplemental_spans,
+                            rank_tracker, c2_requirement_terms, node_lookup):
+    """Apply the historical B5 selection and protected expansion in order.
+
+    Inputs must come from the actual retrieval and node stores. This function
+    does not render a request or provide RAFR/visual decisions.
+    """
+    from wattbot.cp_protected_expansion import apply_protected_post_pack_expansion
+
+    selected, packing = fusion_preserving_select_and_pack_v2(
+        dense_snippets, candidates, queries, request_bytes=request_bytes,
+        supplemental_byte_budget=supplemental_byte_budget,
+        max_supplemental_spans=max_supplemental_spans, rank_tracker=rank_tracker,
+        c2_requirement_terms=c2_requirement_terms)
+    expanded, expansion = apply_protected_post_pack_expansion(
+        selected, dense_count=len(dense_snippets), node_lookup=node_lookup,
+        expansion_byte_budget=4000)
+    return expanded, {'packing': packing, 'protected_expansion': expansion}

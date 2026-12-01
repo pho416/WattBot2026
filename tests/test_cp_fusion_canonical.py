@@ -25,3 +25,14 @@ def test_fusion_differential_for_budgets_and_overlaps():
         a, ar = historical(dense, candidates, ['synthetic measurement units'], **kwargs)
         b, br = fusion_preserving_select_and_pack_v2(dense, candidates, ['synthetic measurement units'], **kwargs)
         assert ([x.node_id for x in a], ar) == ([x.node_id for x in b], br)
+
+
+def test_protected_fusion_connects_selection_and_expansion():
+    from wattbot.cp_fusion_packer_v2 import select_protected_fusion
+    s = SimpleNamespace(node_id='d:p1:s1', text='middle evidence passage contains 42 units', metadata={'document_id': 'd'})
+    lookup = {f'd:p1:s{i}': {'document_id': 'd', 'page': 1, 'kind': 'sentence', 'text': text} for i, text in enumerate(('before evidence', s.text, 'after evidence'))}
+    args = dict(request_bytes=lambda seq: sum(len(x.text)+40 for x in seq), supplemental_byte_budget=500, max_supplemental_spans=16, rank_tracker=None, c2_requirement_terms=None, node_lookup=lookup)
+    selected, receipt = select_protected_fusion([], [s], ['middle evidence units'], **args)
+    assert len(selected) == 1 and selected[0].node_id == s.node_id
+    assert selected[0].text == 'before evidence ' + s.text + ' after evidence'
+    assert receipt['protected_expansion']['original_selected_ids_preserved']
