@@ -135,8 +135,10 @@ def stage17_builder(row: dict, *, visual_record: dict, build_dir: Path, cfg=None
                 'visual_receipts_by_q':{row['id']:visual_record}}
         build_dir.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='cp-build-',dir=build_dir) as td:
-            result=asyncio.run(run_unified_pipeline(mode='validate',out_dir=Path(td),cfg=cfg,
-                                                    dry_run=True,cp_offline_inputs=inputs))
+            from repro.cp_runtime.frozen_b5 import frozen_b5_config
+            with frozen_b5_config():
+                result=asyncio.run(run_unified_pipeline(mode='validate',out_dir=Path(td),cfg=cfg,
+                                                        dry_run=True,cp_offline_inputs=inputs))
             records=[json.loads(l) for l in Path(result['checkpoint']).read_text().splitlines() if l.strip()]
         if len(records)!=1 or records[0]['question_id']!=row['id']: raise RuntimeError('invalid Stage 17 build result')
         built=records[0]; actual=built['receipt']['prv_planner'].get('final_queries')

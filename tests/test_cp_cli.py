@@ -28,3 +28,14 @@ def test_assemble_input_validates_pinned_visual_revision():
         assemble_input(rows, {}, [dict(ok[0], model_revision='other'), ok[1]])
     with pytest.raises(ValueError, match='no explicit visual-stage receipt'):
         assemble_input(rows, {}, ok[:1])
+
+
+def test_frozen_b5_config_applies_and_restores():
+    from repro.cp_runtime.frozen_b5 import frozen_b5_config
+    from repro.stage13 import lexical_e2e as le
+    from repro.stage17 import submit_pipeline as s17
+    from wattbot import stage10a_evidence_recovery as s10a
+    before = (le.FUSION_LIST_DEPTH, s10a.UNIT_RE, s17.fusion_preserving_select_and_pack_v2)
+    with frozen_b5_config():
+        assert le.FUSION_LIST_DEPTH == 192 and s17.fusion_preserving_select_and_pack_v2 is not before[2]
+    assert (le.FUSION_LIST_DEPTH, s10a.UNIT_RE, s17.fusion_preserving_select_and_pack_v2) == before

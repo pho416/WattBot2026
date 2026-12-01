@@ -28,7 +28,9 @@ def build(inp: dict, out: Path, cfg=None) -> list[dict]:
     for k in ('rows', 'p0_queries_by_q', 'visual_receipts_by_q'):
         if k not in inp:
             raise SystemExit(f'input missing {k!r}')
-    result = asyncio.run(run_unified_pipeline(mode='validate', out_dir=out, cfg=cfg, dry_run=True, cp_offline_inputs=inp))
+    from repro.cp_runtime.frozen_b5 import frozen_b5_config
+    with frozen_b5_config():
+        result = asyncio.run(run_unified_pipeline(mode='validate', out_dir=out, cfg=cfg, dry_run=True, cp_offline_inputs=inp))
     return [json.loads(l) for l in Path(result['checkpoint']).read_text().splitlines() if l.strip()]
 
 
