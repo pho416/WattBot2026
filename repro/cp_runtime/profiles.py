@@ -31,7 +31,9 @@ PROFILES = {
 
 
 class CPProfileRun(MockCPRun):
-    def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict):
+    def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict,
+                         p1_queries_by_q: dict | None = None):
+        """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
         v2 = PROFILES[profile]['candidate_v2']
@@ -53,7 +55,8 @@ class CPProfileRun(MockCPRun):
         receipt = run_planner(qid=qid, question=q, model_id=MODEL, cfg=PLANNER_PRESETS['P0'], send=send_planner)
         if receipt.get('fallback_reason') == 'provider_error':
             raise RuntimeError('planner dispatch failed; no fallback after uncertain transport')
-        queries, repair = resolve_prv_planner_queries(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'])
+        queries, repair = resolve_prv_planner_queries(qid=qid, question=q, answer_unit=unit, p0_queries=receipt['queries'],
+                                                     p1_cache_by_q=p1_queries_by_q)
         request, provenance = build_cp_request(queries)
         if not provenance.get('visible_ref_ids'):
             raise ValueError('missing visible source receipt')
@@ -79,3 +82,33 @@ class CPProfileRun(MockCPRun):
             f.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
             f.flush()
         return record
+
+
+def stage17_builder_with_inputs(row: dict, *, visual_record: dict, build_dir, p1_queries_by_q: dict | None = None,
+                                rafr_cache_seed_dir=None, cfg=None):
+    """Like mock_pipeline.stage17_builder, plus optional saved P1 queries and RAFR cache seed (both default off)."""
+    import asyncio
+    import tempfile
+    from pathlib import Path
+    from repro.cp_runtime.frozen_b5 import frozen_b5_config
+    from repro.stage17.submit_pipeline import SubmissionPipelineConfig, run_unified_pipeline
+    build_dir = Path(build_dir)
+    if cfg is None:
+        cfg = SubmissionPipelineConfig(enable_rafr_visual=True, enable_vl_reranker=True)
+
+    def build(queries):
+        inputs = {'rows': [row], 'p0_queries_by_q': {row['id']: queries}, 'visual_receipts_by_q': {row['id']: visual_record},
+                  'p1_queries_by_q': dict(p1_queries_by_q or {})}
+        build_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='cp-build-', dir=build_dir) as td:
+            with frozen_b5_config():
+                result = asyncio.run(run_unified_pipeline(mode='validate', out_dir=Path(td) / 'o', cfg=cfg, dry_run=True,
+                                                          cp_offline_inputs=inputs, rafr_cache_seed_dir=rafr_cache_seed_dir))
+            records = [json.loads(l) for l in Path(result['checkpoint']).read_text().splitlines() if l.strip()]
+        if len(records) != 1 or records[0]['question_id'] != row['id']:
+            raise RuntimeError('invalid Stage 17 build result')
+        built = records[0]
+        if built['receipt']['prv_planner'].get('final_queries') != queries:
+            raise RuntimeError('Stage 17 guarded plan changed during reconstruction')
+        return built['final_request'], built['receipt']
+    return build

@@ -22,7 +22,7 @@ from pathlib import Path
 OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
 
-def build(inp: dict, out: Path, cfg=None) -> list[dict]:
+def build(inp: dict, out: Path, cfg=None, rafr_cache_seed=None) -> list[dict]:
     from repro.stage17.submit_pipeline import SubmissionPipelineConfig, run_unified_pipeline
     cfg = cfg or SubmissionPipelineConfig(enable_rafr_visual=True, enable_vl_reranker=True)
     for k in ('rows', 'p0_queries_by_q', 'visual_receipts_by_q'):
@@ -30,11 +30,12 @@ def build(inp: dict, out: Path, cfg=None) -> list[dict]:
             raise SystemExit(f'input missing {k!r}')
     from repro.cp_runtime.frozen_b5 import frozen_b5_config
     with frozen_b5_config():
-        result = asyncio.run(run_unified_pipeline(mode='validate', out_dir=out, cfg=cfg, dry_run=True, cp_offline_inputs=inp))
+        result = asyncio.run(run_unified_pipeline(mode='validate', out_dir=out, cfg=cfg, dry_run=True, cp_offline_inputs=inp,
+                                                  rafr_cache_seed_dir=rafr_cache_seed))
     return [json.loads(l) for l in Path(result['checkpoint']).read_text().splitlines() if l.strip()]
 
 
-def assemble_input(rows: list, p0_queries: dict, visual_outputs: list) -> dict:
+def assemble_input(rows: list, p0_queries: dict, visual_outputs: list, p1_queries: dict | None = None) -> dict:
     """Validated run input. Visual receipts must come from the pinned Qwen3.5-9B revision; a question without V1
     evidence needs an explicit entry ({"question_id":..,"v1_evidence":null}) which becomes an empty receipt.
     Saved P0 queries are only needed by the zero-inference ``build`` command (``run`` dispatches P0 itself)."""
@@ -56,7 +57,19 @@ def assemble_input(rows: list, p0_queries: dict, visual_outputs: list) -> dict:
     missing = [i for i in ids if i not in receipts]
     if missing:
         raise ValueError(f'no explicit visual-stage receipt for {missing}; fabricating an empty one is refused')
-    return {'rows': rows, 'p0_queries_by_q': {k: v for k, v in p0_queries.items() if k in ids}, 'visual_receipts_by_q': receipts}
+    return {'rows': rows, 'p0_queries_by_q': {k: v for k, v in p0_queries.items() if k in ids}, 'visual_receipts_by_q': {k: receipts[k] for k in ids},
+            'p1_queries_by_q': {k: v for k, v in (p1_queries or {}).items() if k in ids}}
+
+
+def load_p1_queries(path) -> dict:
+    """Saved P1 planner receipts (JSONL, e.g. outputs/research/stage18b1_20261127/STAGE18B1_PLANNER_RECEIPTS.jsonl) -> {qid: queries}."""
+    out = {}
+    for line in Path(path).read_text().splitlines():
+        if line.strip():
+            r = json.loads(line)
+            if (r.get('planner_config') or {}).get('name') == 'P1':
+                out[r['question_id']] = r['queries']
+    return out
 
 
 def http_transport(api_key: str):
@@ -69,7 +82,7 @@ def http_transport(api_key: str):
 
 
 def run(a) -> int:
-    from repro.cp_runtime.mock_pipeline import stage17_builder
+    from repro.cp_runtime.profiles import stage17_builder_with_inputs
     from repro.cp_runtime.profiles import CPProfileRun
     from repro.stage17.submit_pipeline import load_metadata_index
     if not (a.live and a.i_authorize_paid_calls):
@@ -82,8 +95,10 @@ def run(a) -> int:
     runner = CPProfileRun(out_dir=Path(a.out), cap=Decimal(a.cap_usd), transport=http_transport(key),
                           existing_reservation=Decimal(a.existing_reservation_usd))
     for row in inp['rows']:
-        build_cp = stage17_builder(row, visual_record=inp['visual_receipts_by_q'][row['id']], build_dir=Path(a.out) / 'build')
-        rec = runner.run_profile_case(row, profile=a.profile, build_cp_request=build_cp, metadata_index=meta)
+        p1 = inp.get('p1_queries_by_q') or {}
+        build_cp = stage17_builder_with_inputs(row, visual_record=inp['visual_receipts_by_q'][row['id']], build_dir=Path(a.out) / 'build',
+                                               p1_queries_by_q=p1, rafr_cache_seed_dir=a.rafr_cache_seed)
+        rec = runner.run_profile_case(row, profile=a.profile, build_cp_request=build_cp, metadata_index=meta, p1_queries_by_q=p1)
         print(row['id'], rec['status'], rec['prediction'].get('answer_value'))
     print(json.dumps(runner.ledger.summary()))
     return 0
@@ -95,20 +110,23 @@ def main(argv=None) -> int:
     b = sub.add_parser('build'); b.add_argument('--input', required=True); b.add_argument('--out', required=True)
     c = sub.add_parser('assemble-input', help='Validate rows + visual outputs (+ optional saved P0 queries) into run input')
     c.add_argument('--rows', required=True); c.add_argument('--visual-outputs', required=True); c.add_argument('--out', required=True)
+    c.add_argument('--p1-receipts', help='Saved P1 planner receipts JSONL; stored as p1_queries_by_q for the guarded repair')
     c.add_argument('--p0-queries', help='JSON {qid:[queries]}; required only for the zero-inference build command')
+    b.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir (a1_e0_receipts/vl_reranker/images) copied into the run-local cache')
     r = sub.add_parser('run'); r.add_argument('--profile', choices=['frozen_cp', 'candidate_v2'], required=True)
     r.add_argument('--input', required=True); r.add_argument('--out', required=True)
     r.add_argument('--cap-usd', required=True); r.add_argument('--existing-reservation-usd', default='0')
-    r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
+    r.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir copied into each build\'s run-local cache'); r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
     a = ap.parse_args(argv)
     if a.cmd == 'assemble-input':
         out = assemble_input(json.loads(Path(a.rows).read_text()), json.loads(Path(a.p0_queries).read_text()) if a.p0_queries else {},
-                             json.loads(Path(a.visual_outputs).read_text()))
+                             json.loads(Path(a.visual_outputs).read_text()),
+                             load_p1_queries(a.p1_receipts) if a.p1_receipts else None)
         Path(a.out).write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n')
         print(f"wrote {a.out}: {len(out['rows'])} rows, {sum(1 for v in out['visual_receipts_by_q'].values() if v)} with V1 evidence")
         return 0
     if a.cmd == 'build':
-        recs = build(json.loads(Path(a.input).read_text()), Path(a.out))
+        recs = build(json.loads(Path(a.input).read_text()), Path(a.out), rafr_cache_seed=a.rafr_cache_seed)
         print(json.dumps([{k: r['receipt'].get(k) for k in ('final_request_sha256', 'final_wire_bytes')} | {'qid': r['question_id']} for r in recs], indent=1))
         return 0
     return run(a)

@@ -39,3 +39,31 @@ def test_frozen_b5_config_applies_and_restores():
     with frozen_b5_config():
         assert le.FUSION_LIST_DEPTH == 192 and s17.fusion_preserving_select_and_pack_v2 is not before[2]
     assert (le.FUSION_LIST_DEPTH, s10a.UNIT_RE, s17.fusion_preserving_select_and_pack_v2) == before
+
+
+def test_p1_receipts_loader_and_assemble_input_carries_p1(tmp_path):
+    import json
+    from repro.cp_runtime.run_profile import assemble_input, load_p1_queries
+    from repro.cp_runtime import visual_assets as va
+    f = tmp_path / 'p1.jsonl'
+    f.write_text('\n'.join(json.dumps(x) for x in [
+        {'question_id': 'q1', 'planner_config': {'name': 'P1'}, 'queries': ['a', 'b']},
+        {'question_id': 'q1', 'planner_config': {'name': 'P0'}, 'queries': ['zz']},
+        {'question_id': 'q9', 'planner_config': {'name': 'P1'}, 'queries': ['c']}]) + '\n')
+    p1 = load_p1_queries(f)
+    assert p1 == {'q1': ['a', 'b'], 'q9': ['c']}
+    out = assemble_input([{'id': 'q1', 'question': 'x', 'answer_unit': 'u'}], {}, [{'question_id': 'q1', 'v1_evidence': None},
+                         {'question_id': 'q9', 'v1_evidence': None}], p1)
+    assert out['p1_queries_by_q'] == {'q1': ['a', 'b']} and set(out['visual_receipts_by_q']) == {'q1'}
+
+
+def test_rafr_cache_seed_is_validated_and_default_off(tmp_path):
+    import asyncio, pytest
+    from decimal import Decimal
+    from repro.stage17.submit_pipeline import SubmissionPipelineConfig, run_unified_pipeline
+    bad = tmp_path / 'not_a_cache'; bad.mkdir()
+    with pytest.raises(RuntimeError, match='invalid RAFR cache seed'):
+        asyncio.run(run_unified_pipeline(mode='validate', out_dir=tmp_path / 'o', cfg=SubmissionPipelineConfig(), dry_run=True,
+                                         qids_filter={'q_does_not_exist'}, rafr_cache_seed_dir=bad))
+    import inspect
+    assert inspect.signature(run_unified_pipeline).parameters['rafr_cache_seed_dir'].default is None

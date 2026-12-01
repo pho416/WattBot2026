@@ -680,6 +680,7 @@ async def run_unified_pipeline(
     v6_receipt_dirs: Sequence[Path] = (),
     planner_config: PlannerConfig | None = None,
     cp_offline_inputs: Mapping[str, Any] | None = None,
+    rafr_cache_seed_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute the complete experimental pipeline end-to-end (supports offline --dry-run and live resume)."""
     # Opt-in CP integration is deliberately offline until the live provider,
@@ -719,6 +720,14 @@ async def run_unified_pipeline(
     )
     done_ids: set[str] = set(existing_records.keys())
     v6_live_cache_dir = out_dir / "v6_live_cache"
+    if rafr_cache_seed_dir is not None:
+        # Optional, explicit and validated: seed the run-local RAFR/V6 live cache from an existing persistent cache so cache
+        # hits are reused and misses fall through to live perception. Copied (never linked): the source is not modified.
+        import shutil
+        seed = Path(rafr_cache_seed_dir)
+        if not seed.is_dir() or not any((seed / sub).is_dir() for sub in ("a1_e0_receipts", "vl_reranker", "images")):
+            raise RuntimeError(f"invalid RAFR cache seed (expected a1_e0_receipts/vl_reranker/images subdirectories): {seed}")
+        shutil.copytree(seed, v6_live_cache_dir, dirs_exist_ok=True)
 
     # Load frozen planner caches + durable per-run planner cache (scoped by effective planner config)
     eff_pcfg = planner_config or PLANNER_PRESETS["P0"]

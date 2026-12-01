@@ -91,3 +91,19 @@ def test_unsettled_call_blocks_next_and_cap_still_enforced(tmp_path):
     with pytest.raises(RuntimeError, match='planner dispatch failed'):
         run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META)
     assert len(n) == 2
+
+
+def test_p1_queries_reach_guarded_repair_and_default_is_none(tmp_path, monkeypatch):
+    import repro.cp_runtime.profiles as prof
+    seen = []
+    real = prof.resolve_prv_planner_queries
+    def spy(**kw):
+        seen.append(kw.get('p1_cache_by_q'))
+        return real(**kw)
+    monkeypatch.setattr(prof, 'resolve_prv_planner_queries', spy)
+    p1 = {'synthetic': ['saved p1 query']}
+    run = CPProfileRun(out_dir=tmp_path / 'a', cap=Decimal('.2'), transport=transport_factory([]))
+    run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META, p1_queries_by_q=p1)
+    run2 = CPProfileRun(out_dir=tmp_path / 'b', cap=Decimal('.2'), transport=transport_factory([]))
+    run2.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META)
+    assert seen == [p1, None]
