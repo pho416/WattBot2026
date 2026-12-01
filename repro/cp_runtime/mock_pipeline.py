@@ -68,6 +68,7 @@ class MockCPRun:
         reserve=(Decimal(CONTEXT)*IN_RATE+Decimal(body['max_tokens'])*OUT_RATE).quantize(Decimal('.000000001'),rounding=ROUND_CEILING)
         n=self.ledger.reserve(arm_id=stage,cohort='synthetic',question_id=qid,model_id=MODEL,
             request_sha256=sha,wire_bytes=len(wire),max_tokens=int(body['max_tokens']),reserved_usd=reserve,reserve_floor_usd=self.floor)
+        import time as _t; _t0=_t.time()
         try:
             response=self.transport(json.loads(json.dumps(body)))
             usage=response['usage']; cost=Decimal(str(usage['cost']))
@@ -75,6 +76,8 @@ class MockCPRun:
             if not cost.is_finite() or cost<0 or cost>reserve: raise ValueError('invalid or above-reservation cost')
             cache[key]=response; self._save_cache(cache)
             self.ledger.settle(n,status='completed',actual_cost_usd=cost,meta={'wire_sha256':hashlib.sha256(wire).hexdigest()})
+            with (self.out/'requests.jsonl').open('a',encoding='utf8') as _f:   # persistence only: exact effective request + full response
+                _f.write(json.dumps({'stage':stage,'question_id':qid,'request_sha256':sha,'wire_sha256':hashlib.sha256(wire).hexdigest(),'latency_s':round(_t.time()-_t0,3),'cost_usd':str(cost),'usage':usage,'request':body,'response':response},ensure_ascii=False)+'\n')
         except BaseException:
             self.ledger.settle(n,status='uncertain'); raise
         return response,body

@@ -126,7 +126,7 @@ class CPProfileRun(MockCPRun):
                   'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
                   'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
                   'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],
-                  'sample_count': len(out['samples']), 'raw_content': out['samples'][out['selected_index']]['raw'],
+                  'sample_count': len(out['samples']), 'samples': out['samples'], 'final_grounding': out.get('final_grounding'), 'raw_content': out['samples'][out['selected_index']]['raw'],
                   'prediction': pred}
         with self.checkpoint.open('a', encoding='utf8') as f:
             f.write(json.dumps(record, ensure_ascii=False, default=str) + '\n')
