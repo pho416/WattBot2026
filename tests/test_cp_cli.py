@@ -12,3 +12,19 @@ def test_default_native_inference_profiles_unchanged():
     import argparse
     src = open(cli.__file__).read()
     assert "default='candidate'" in src and 'frozen_cp' not in src.split("sub.add_parser('inference'")[1].split("for name in ('run'")[0]
+
+
+def test_assemble_input_validates_pinned_visual_revision():
+    import json, pytest
+    from repro.cp_runtime.run_profile import assemble_input
+    from repro.cp_runtime import visual_assets as va
+    rev = va.manifest()['models']['qwen_v1_a1e0']['revision']
+    rows = [{'id': 'q1', 'question': 'x', 'answer_unit': 'u'}, {'id': 'q2', 'question': 'y', 'answer_unit': 'u'}]
+    ok = [{'question_id': 'q1', 'figure_id': 'f', 'model_revision': rev, 'v1_evidence': {'observations': []}},
+          {'question_id': 'q2', 'v1_evidence': None}]
+    out = assemble_input(rows, {'q1': ['a'], 'zz': ['b']}, ok)
+    assert out['visual_receipts_by_q']['q2'] == {} and out['p0_queries_by_q'] == {'q1': ['a']}
+    with pytest.raises(ValueError, match='unpinned'):
+        assemble_input(rows, {}, [dict(ok[0], model_revision='other'), ok[1]])
+    with pytest.raises(ValueError, match='no explicit visual-stage receipt'):
+        assemble_input(rows, {}, ok[:1])
