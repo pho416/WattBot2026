@@ -33,13 +33,15 @@ PROFILES = {
 class CPProfileRun(MockCPRun):
     def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict,
                          p1_queries_by_q: dict | None = None, planner_preset: str = 'P0', config_fingerprint: str | None = None,
-                         planner_repair: str = 'historical', p1_receipts: dict | None = None):
+                         planner_repair: str = 'historical', p1_receipts: dict | None = None, scope_policy: str = 'v2'):
         """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
         v2 = PROFILES[profile]['candidate_v2']
         if planner_preset not in ('P0', 'P1'):
             raise ValueError(f'undocumented planner preset {planner_preset!r}; allowed: P0 (historical baseline), P1 (opt-in challenger)')
+        if scope_policy not in ('v2', 'conditional_v21'):
+            raise ValueError(f'undocumented scope policy {scope_policy!r}')
         if planner_repair not in ('historical', 'live_p1'):
             raise ValueError(f'undocumented planner repair mode {planner_repair!r}')
         if planner_repair == 'live_p1' and (planner_preset != 'P0' or p1_queries_by_q):
@@ -54,6 +56,8 @@ class CPProfileRun(MockCPRun):
                     raise ValueError('checkpoint was produced by a different profile')
                 if prior[0].get('planner_preset', 'P0') != planner_preset:
                     raise ValueError('checkpoint was produced with a different planner preset')
+                if prior[0].get('scope_policy', 'v2') != scope_policy:
+                    raise ValueError('checkpoint was produced with a different scope policy')
                 if prior[0].get('planner_repair_mode', 'historical') != planner_repair:
                     raise ValueError('checkpoint was produced with a different planner repair mode')
                 return prior[0]
@@ -91,8 +95,21 @@ class CPProfileRun(MockCPRun):
             request, q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
             parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
             serialize=lambda g: g)
+        scope_routing = None
+        if scope_policy == 'conditional_v21' and v2:
+            from repro.cp_runtime.conditional_scope import routing, stage1_summary
+            scope_routing = routing(unit, out['selection'])
+            if scope_routing['eligible']:
+                from wattbot.cp_scope_v2 import make_scope_v21_request
+                scope_routing['stage1'] = stage1_summary(out)
+                out = run_cp_answer_stage(
+                    make_scope_v21_request(request, enabled=True), q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
+                    parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations, serialize=lambda g: g)
+                scope_routing['final_stage'] = 'scope_v2.1'
+            else:
+                scope_routing['final_stage'] = 'scope_v2'
         pred = out['output']
-        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'config_fingerprint': config_fingerprint,
+        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'scope_policy': scope_policy, 'scope_routing': scope_routing, 'config_fingerprint': config_fingerprint,
                   'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
                   'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
                   'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],
