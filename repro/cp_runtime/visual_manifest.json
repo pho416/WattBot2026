@@ -1,0 +1,30 @@
+{
+  "schema": "wattbot-visual-runtime-manifest-v1",
+  "provenance": "revisions/versions recovered from repro/stage14/models.json, repro/stage18f/preflight_b5_rafr.py, repro/stage18f/restore_vlm_runtime.sh",
+  "python": "3.11",
+  "packages": {
+    "index_url_torch": "https://download.pytorch.org/whl/cu118",
+    "torch": "2.7.1",
+    "torchvision": "0.22.1",
+    "expected_torch_version": "2.7.1+cu118",
+    "transformers": "5.3.0",
+    "unpinned_by_history": ["accelerate", "safetensors", "pillow", "huggingface_hub", "qwen-vl-utils", "sentencepiece"]
+  },
+  "models": {
+    "qwen_v1_a1e0": {
+      "repo_id": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "layout": "local_dir",
+      "subdir": "models/R1/c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "published_weight_bytes": 19306310880,
+      "required_files": ["config.json", "model.safetensors.index.json"]
+    },
+    "vl_reranker": {
+      "repo_id": "Qwen/Qwen3-VL-Reranker-2B",
+      "revision": "4bd860ac4f15ad1897a214615cccc700f8f71818",
+      "layout": "hf_hub_cache",
+      "subdir": "hf_cache",
+      "required_files": ["config.json", "model.safetensors", "tokenizer.json", "preprocessor_config.json"]
+    }
+  }
+}

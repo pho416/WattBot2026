@@ -25,10 +25,12 @@ import subprocess
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+from repro.cp_runtime import visual_assets as _va
+
 ROOT = Path(__file__).resolve().parents[2]
 STAGE14_TMP = Path("/tmp/wattbot-stage14.VJejE4")
 PADDLE_PYTHON = STAGE14_TMP / "venv-paddle/bin/python"
-VLM_PYTHON = STAGE14_TMP / "venv-vlm/bin/python"
+VLM_PYTHON = _va.vlm_python()
 CHARTDETE_PYTHON = Path("/tmp/wattbot-chartdete-env/bin/python")
 CHARTDETE_UPSTREAM = Path("/tmp/wattbot-chartdete-upstream")
 CHARTDETE_DIR = (
@@ -39,8 +41,8 @@ CHARTDETE_CFG = CHARTDETE_DIR / "cascade_rcnn_swin-t_fpn_LGF_VCE_PCE_coco_focals
 CHARTDETE_CKPT = CHARTDETE_DIR / "checkpoint.pth"
 CHARTDETE_BAR_CFG = CHARTDETE_DIR / "cascade_rcnn_swin-t_fpn_LGF_VCE_PCE_coco_focalsmoothloss_bar.py"
 CHARTDETE_BAR_CKPT = CHARTDETE_DIR / "bar_checkpoint.pth"
-QWEN_V6_MODEL_DIR = STAGE14_TMP / "models/R1/c202236235762e1c871ad0ccb60c8ee5ba337b9a"
-VL_RERANKER_CACHE = ROOT.parent / "wattbot_external/stage14_rafr/hf_cache/hub/models--Qwen--Qwen3-VL-Reranker-2B"
+QWEN_V6_MODEL_DIR = _va.qwen_dir()  # pinned revision dir; see repro/cp_runtime/visual_manifest.json
+VL_RERANKER_CACHE = _va.reranker_cache()
 V6_PROMPT_TEMPLATE = (
     ROOT
     / "outputs/research/stage14_raster_visual_understanding/evidence_reasoning_20261126/frozen/pilot_h1_v2/A1_E0_PROMPT.txt"
