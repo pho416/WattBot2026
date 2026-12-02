@@ -402,6 +402,25 @@
    "experiment": "Phase 2 targeted diagnosis (q281: decisive sentence at fused rank 5 dropped by supplemental_span_limit after same-document damping)",
    "measured": "packer-level on 18 captured pools + 40 offline builds: invariants hold (0 duplicates, <=16 spans, <=20 KB); live planner-controlled A/B on the 6 changed-context questions: q281 0.05->1.00, 5 exact ties, 0 losses (USD 0.0490 total A/B incl. a planner-confounded first run)",
    "rationale": "same-document damping treated source representation as evidence coverage. Note: config.default is the component-level switch default; the candidate_v2 profile default_packer_mode is on (frozen_cp: off only)"
+  },
+  "source_local_recovery": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "position": "post-build, before the M1 answer stage (candidate_v2 only, opt-in)",
+    "module": "wattbot/cp_source_local.py (source_local_recover)",
+    "rule": "top-2 most-represented context sources; each planner query as BM25 over that source's sentence nodes (read-only FTS5); append up to 3 not-yet-visible hits, round-robin by within-source rank, 3000 B budget; existing context unchanged",
+    "top_docs": 2,
+    "per_query": 2,
+    "max_spans": 3,
+    "byte_budget": 3000,
+    "llm_calls": 0
+   },
+   "evidence": [
+    "phase2_failure_analysis_20261202"
+   ],
+   "experiment": "matched answer-stage A/B on 40 Phase 2 questions (14 imperfect + 26 hash-ordered controls); identical hash-verified production M1 requests and saved planner queries, variant = request + recovered snippets",
+   "measured": "mean 0.8432->0.9117 (net +2.7367), wins 5 (q011 0.05->1.0, q281 0.05->1.0, q045 0.25->1.0, q418, q507 citation), losses 2 citation-only (q424 -0.033, q055 -0.067), value accuracy 33/40->36/40, citation F1 0.873->0.933; USD 0.097075",
+   "rationale": "decisive sentences of already-represented sources rank just below the global per-query cut-off (q011, q281)"
   }
  },
  "repair_modes": {
@@ -450,10 +469,14 @@
    "allowed_packer_modes": [
     "off"
    ],
-   "default_packer_mode": "off"
+   "default_packer_mode": "off",
+   "allowed_source_local_modes": [
+    "off"
+   ],
+   "default_source_local_mode": "off"
   },
   "candidate_v2": {
-   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ) + deterministic contrastive verifier (post-E5, pre-Layer 2; default on, --verifier off to disable); Packer V2 query top-1 protection (default on, --packer-top1 off to disable)",
+   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ) + deterministic contrastive verifier (post-E5, pre-Layer 2; default on, --verifier off to disable); Packer V2 query top-1 protection (default on, --packer-top1 off to disable) + source-local query recovery (post-build, default on)",
    "components": [
     "planner_p0",
     "planner_routing_canonical",
@@ -489,7 +512,12 @@
     "off",
     "on"
    ],
-   "default_packer_mode": "on"
+   "default_packer_mode": "on",
+   "allowed_source_local_modes": [
+    "off",
+    "on"
+   ],
+   "default_source_local_mode": "on"
   }
  },
  "expected_live": {
@@ -608,6 +636,20 @@
    "status": "ACTIVE_CHALLENGER",
    "config": {
     "packer": "V2 fusion-preserving + query top-1 admission"
+   }
+  }
+ },
+ "source_local_modes": {
+  "off": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "source_local": "none"
+   }
+  },
+  "on": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "source_local": "top-2 sources, 3 spans, 3000 B"
    }
   }
  }

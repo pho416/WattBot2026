@@ -34,3 +34,6 @@ Everything else is identical (`effective_config_diff` is tested to return exactl
 
 ## Packer query top-1 protection (candidate_v2 default)
 `--packer-top1 on|off` (default per registry: candidate_v2 on, frozen_cp off only). Inside Packer V2 supplemental selection; no LLM call. Output is unchanged unless a planner query's rank-1 lexical hit is missing from the selected supplemental spans; then that hit is appended (displacing the last-picked unprotected span at the 16-span cap) subject to the existing dedup, containment and 20 KB byte budget. Effective configuration fingerprints: candidate_v2 default 3d8eeab7; `--packer-top1 off` f3f26fd1; frozen_cp 96e80359.
+
+## Source-local query recovery (candidate_v2 default)
+`--source-local on|off` (default per registry: candidate_v2 on, frozen_cp off only). After the Stage 17 build and before the M1 answer stage; no LLM call (`wattbot/cp_source_local.py`). The two sources with the most context snippets are searched with every planner query (BM25 over their sentence nodes, read-only FTS5); up to 3 hits not already visible (3000 B) are appended with the same `[ref_id=...]` rendering. Existing context is never removed or reordered. Fingerprints: candidate_v2 default 7c9078d4; `--source-local off` 3d8eeab7. Full submission: `python -m repro.cp_runtime.submission` (sharded, one ledger per shard).

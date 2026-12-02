@@ -137,12 +137,12 @@ def test_shared_top1_hit_is_not_duplicated_across_queries():
 def test_registry_switch_is_candidate_v2_only_and_off_restores_the_previous_fingerprint():
     import pytest
     from repro.cp_runtime.pipeline_config import ConfigDriftError, resolve_effective_config as rec
-    default = rec('candidate_v2'); off = rec('candidate_v2', packer_mode='off')
+    default = rec('candidate_v2', source_local_mode='off'); off = rec('candidate_v2', packer_mode='off', source_local_mode='off')
     assert default['packer_mode'] == 'on' and default['fingerprint'].startswith('3d8eeab7')   # identical to the live A/B-tested configuration
     assert default['packer_mode'] == 'on' and default['components']['packer_query_top1']['config']['llm_calls'] == 0
     assert off['fingerprint'].startswith('f3f26fd1') and 'packer_mode' not in off and 'packer_query_top1' not in off['components']
-    assert rec('candidate_v2', packer_mode='off', verifier_mode='off')['fingerprint'].startswith('33cff655')
-    assert rec('frozen_cp')['fingerprint'].startswith('96e80359')
+    assert rec('candidate_v2', packer_mode='off', verifier_mode='off', source_local_mode='off')['fingerprint'].startswith('33cff655')
+    assert rec('frozen_cp')['fingerprint'].startswith('96e80359') and rec('candidate_v2')['fingerprint'].startswith('7c9078d4')   # default adds source-local recovery
     with pytest.raises(ConfigDriftError):
         rec('frozen_cp', packer_mode='on')
 

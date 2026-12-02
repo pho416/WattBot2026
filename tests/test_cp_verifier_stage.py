@@ -111,10 +111,10 @@ def test_blank_answer_is_not_verified():
 
 
 def test_verifier_disabled_default_and_config_isolation():
-    off = resolve_effective_config('candidate_v2', verifier_mode='off', packer_mode='off')
+    off = resolve_effective_config('candidate_v2', verifier_mode='off', packer_mode='off', source_local_mode='off')
     assert 'verifier_mode' not in off and 'deterministic_verifier' not in off['components']
     assert off['fingerprint'].startswith('33cff655') and resolve_effective_config('frozen_cp')['fingerprint'].startswith('96e80359')
-    on = resolve_effective_config('candidate_v2', verifier_mode='on', packer_mode='off')
+    on = resolve_effective_config('candidate_v2', verifier_mode='on', packer_mode='off', source_local_mode='off')
     assert on['fingerprint'] != off['fingerprint'] and on['components']['deterministic_verifier']['config']['llm_calls'] == 0
     with pytest.raises(ConfigDriftError):
         resolve_effective_config('frozen_cp', verifier_mode='on')

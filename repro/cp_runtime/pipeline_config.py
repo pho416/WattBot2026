@@ -59,7 +59,7 @@ def validate_live_matches_registry(registry: dict | None = None, live: dict | No
         raise ConfigDriftError("live configuration differs from configs/authoritative_pipeline.json: " + "; ".join(diffs))
 
 
-def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mode: str | None = None, registry: dict | None = None, verifier_mode: str | None = None, packer_mode: str | None = None) -> dict:
+def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mode: str | None = None, registry: dict | None = None, verifier_mode: str | None = None, packer_mode: str | None = None, source_local_mode: str | None = None) -> dict:
     """repair_mode / verifier_mode None -> the profile's registered default (frozen_cp: historical/off, candidate_v2: live_p1/registry)."""
     reg = registry or load_registry()
     if profile not in reg["profiles"]:
@@ -88,6 +88,11 @@ def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mo
         raise ConfigDriftError(f"undocumented packer mode {packer_mode!r}")
     if packer_mode not in prof.get("allowed_packer_modes", ["off"]):
         raise ConfigDriftError(f"packer mode {packer_mode!r} is not allowed for profile {profile!r}")
+    source_local_mode = source_local_mode or prof.get("default_source_local_mode", "off")
+    if source_local_mode not in reg.get("source_local_modes", {"off": 0}):
+        raise ConfigDriftError(f"undocumented source-local mode {source_local_mode!r}")
+    if source_local_mode not in prof.get("allowed_source_local_modes", ["off"]):
+        raise ConfigDriftError(f"source-local mode {source_local_mode!r} is not allowed for profile {profile!r}")
     comps = {cid: reg["components"][cid] for cid in prof["components"] if cid != "planner_repair_live_p1"}
     eff = {"profile": profile, "planner_preset": planner_preset, "planner_preset_status": presets[planner_preset]["status"],
            "planner_preset_config": presets[planner_preset]["config"],
@@ -106,6 +111,10 @@ def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mo
         # packer keys only when enabled, so packer-off fingerprints equal the pre-packer-rule ones
         eff["packer_mode"] = packer_mode
         eff["components"]["packer_query_top1"] = {"status": reg["components"]["packer_query_top1"]["status"], "config": reg["components"]["packer_query_top1"]["config"]}
+    if source_local_mode != "off":
+        # keys only when enabled, so source-local-off fingerprints equal the earlier ones
+        eff["source_local_mode"] = source_local_mode
+        eff["components"]["source_local_recovery"] = {"status": reg["components"]["source_local_recovery"]["status"], "config": reg["components"]["source_local_recovery"]["config"]}
     if presets[planner_preset]["status"] != "FROZEN_BASELINE":
         eff["challenger_notice"] = f"planner preset {planner_preset} is {presets[planner_preset]['status']}, not the historical baseline"
     blob = json.dumps(eff, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
