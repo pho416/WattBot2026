@@ -55,10 +55,10 @@ def plan(a):
     items = []
     for r in rows:
         q = r['id']; req = reqs[q]
-        new, rc = relocate_trailing_evidence(req)
-        if rc['status'] == 'moved':
+        new, rc = (req, {'status': 'not_applied'}) if a.no_relocation else relocate_trailing_evidence(req)
+        if rc['status'] == 'moved' or a.all:
             items.append({'qid': q, 'question': r['question'], 'answer_unit': (r.get('answer_unit') or 'is_blank').strip() or 'is_blank',
-                          'original_request_sha256': digest(req), 'request': new, 'request_sha256': digest(new), 'placement': rc})
+                          'original_request_sha256': digest(req), 'request': new, 'request_sha256': digest(new), 'placement': rc, 'stage': a.stage})
     (out / 'PLAN.jsonl').write_text(''.join(json.dumps(i, ensure_ascii=False) + '\n' for i in items))
     print(f'{len(items)} of {len(rows)} questions need the answer stage re-run; others keep their predictions')
 
@@ -92,11 +92,17 @@ def run(a):
             return apply_verifier(eff, raw, it['question'], it['answer_unit'], parse_native_answer=parse_native_answer,
                                   validate_and_ground_citations=validate_and_ground_citations,
                                   visible=set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', eff['messages'][1]['content'])), metadata_index=meta)
-        res = run_cp_answer_stage(it['request'], it['question'], unit, candidate_v2=True, metadata_index=meta, dispatch=dispatch,
-                                  parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
-                                  serialize=lambda x: x, verifier=vfn)
+        if it.get('stage') == 'evirag':
+            from wattbot.cp_evirag_e5 import run_evirag_answer_stage
+            res = run_evirag_answer_stage(it['request'], it['question'], unit, metadata_index=meta, dispatch=dispatch,
+                                          parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
+                                          serialize=lambda x: x, verifier=vfn)
+        else:
+            res = run_cp_answer_stage(it['request'], it['question'], unit, candidate_v2=True, metadata_index=meta, dispatch=dispatch,
+                                      parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
+                                      serialize=lambda x: x, verifier=vfn)
         visible = sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', it['request']['messages'][1]['content'])))
-        rec = {'question_id': q, 'status': 'completed', 'prediction': res['output'], 'request_sha256': it['request_sha256'],
+        rec = {'question_id': q, 'status': 'completed', 'prediction': res['output'], 'request_sha256': it['request_sha256'], 'stage': it.get('stage', 'production'),
                'original_request_sha256': it['original_request_sha256'], 'placement': it['placement'], 'selection': res['selection'],
                'layer2': res['layer2'], 'verifier': res.get('verifier'), 'samples': res['samples'], 'receipt': {'visible_ref_ids': visible}}
         with ck.open('a') as f:
@@ -143,6 +149,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = ap.add_subparsers(dest='cmd', required=True)
     p = s.add_parser('plan'); p.add_argument('--submission-dir', required=True); p.add_argument('--out', required=True)
+    p.add_argument('--all', action='store_true', help='plan every question (saved request unchanged unless placement relocation applies)')
+    p.add_argument('--stage', choices=['production', 'evirag'], default='production', help='answer stage used by run')
+    p.add_argument('--no-relocation', action='store_true', help='keep the saved request byte-identical (no evidence relocation)')
     r = s.add_parser('run'); r.add_argument('--out', required=True); r.add_argument('--worker', type=int, required=True)
     r.add_argument('--workers', type=int, required=True); r.add_argument('--budget-usd', required=True)
     t = s.add_parser('status'); t.add_argument('--out', required=True)
