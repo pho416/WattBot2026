@@ -7,7 +7,7 @@ import copy
 import re
 
 _CONTRACT = '\n\nReturn STRICT JSON'
-_BLOCK = re.compile(r'\[ref_id=[A-Za-z0-9_.-]+\].*?(?=\n*\[ref_id=[A-Za-z0-9_.-]+\]|\n*JSON Answer:\s*$|\Z)', re.S)
+_BLOCK = re.compile(r'\[ref_id=[A-Za-z0-9_.-]+(?:;[^\]\n]*)?\].*?(?=\n*\[ref_id=[A-Za-z0-9_.-]+(?:;[^\]\n]*)?\]|\n*JSON Answer:\s*$|\Z)', re.S)
 
 
 def relocate_trailing_evidence(request: dict):
