@@ -92,17 +92,22 @@ def run(a):
             return apply_verifier(eff, raw, it['question'], it['answer_unit'], parse_native_answer=parse_native_answer,
                                   validate_and_ground_citations=validate_and_ground_citations,
                                   visible=set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', eff['messages'][1]['content'])), metadata_index=meta)
-        if it.get('stage') == 'evirag':
+        if it.get('stage') in ('evirag', 'evirag_graph'):
             from wattbot.cp_evirag_e5 import run_evirag_answer_stage
+            graph = it.get('stage') == 'evirag_graph'
+            if graph and '_EMBED' not in globals():
+                import importlib.util
+                spec = importlib.util.spec_from_file_location('graph_embedder', a.embedder); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+                globals()['_EMBED'] = mod.get_embed(Path(a.asset_root))
             res = run_evirag_answer_stage(it['request'], it['question'], unit, metadata_index=meta, dispatch=dispatch,
                                           parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
-                                          serialize=lambda x: x, verifier=vfn)
+                                          serialize=lambda x: x, verifier=vfn, graph_lite=graph, embed=globals().get('_EMBED') if graph else None)
         else:
             res = run_cp_answer_stage(it['request'], it['question'], unit, candidate_v2=True, metadata_index=meta, dispatch=dispatch,
                                       parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
                                       serialize=lambda x: x, verifier=vfn)
         visible = sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', it['request']['messages'][1]['content'])))
-        rec = {'question_id': q, 'status': 'completed', 'prediction': res['output'], 'request_sha256': it['request_sha256'], 'stage': it.get('stage', 'production'),
+        rec = {'question_id': q, 'status': 'completed', 'prediction': res['output'], 'request_sha256': it['request_sha256'], 'stage': it.get('stage', 'production'), 'graph': res.get('graph_lite'),
                'original_request_sha256': it['original_request_sha256'], 'placement': it['placement'], 'selection': res['selection'],
                'layer2': res['layer2'], 'verifier': res.get('verifier'), 'samples': res['samples'], 'receipt': {'visible_ref_ids': visible}}
         with ck.open('a') as f:
@@ -154,6 +159,7 @@ def main(argv=None):
     p.add_argument('--no-relocation', action='store_true', help='keep the saved request byte-identical (no evidence relocation)')
     r = s.add_parser('run'); r.add_argument('--out', required=True); r.add_argument('--worker', type=int, required=True)
     r.add_argument('--workers', type=int, required=True); r.add_argument('--budget-usd', required=True)
+    r.add_argument('--embedder', help='python file with get_embed(root) (evirag_graph stage)'); r.add_argument('--asset-root', help='repo root holding the model assets')
     t = s.add_parser('status'); t.add_argument('--out', required=True)
     e = s.add_parser('export'); e.add_argument('--submission-dir', required=True); e.add_argument('--out', required=True)
     a = ap.parse_args(argv)

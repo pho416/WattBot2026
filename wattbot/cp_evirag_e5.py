@@ -49,13 +49,29 @@ def _with_strategy(effective: dict, addendum: str | None) -> dict:
 
 
 def run_evirag_answer_stage(request, question, unit, *, metadata_index, dispatch, parse_native_answer, validate_and_ground_citations,
-                            serialize, verifier=None):
+                            serialize, verifier=None, graph_lite=False, embed=None):
     """Drop-in for wattbot.cp_inference.run_cp_answer_stage(candidate_v2=True) with strategy-diverse samples."""
     effective = make_scope_v2_request(request, enabled=True)
     visible = set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', effective['messages'][1]['content']))
     samples, decision, selected = [], None, None
+    graph_receipt = None
     for k, addendum in enumerate(STRATEGIES):
-        response = dispatch(_with_strategy(effective, addendum))
+        body = _with_strategy(effective, addendum)
+        if k == 1 and graph_lite:
+            # graph-lite (EviRAG graph.rs, question-conditioned) REPLACES the evidence-centric sample for gated questions
+            # EviRAG claim graph (graph.rs port) REPLACES the evidence-centric sample for gated questions
+            from wattbot import cp_evirag_graph as eg
+            if eg.applies(question, unit) and embed is not None:
+                try:
+                    g = eg.build_graph(effective, question, dispatch=dispatch, embed=embed)
+                    rendered = eg.render(g)
+                    graph_receipt = {'passages': [(p['chunk_id'], p['ref_id']) for p in g['passages']], 'claims': len(g['claims']),
+                                     'pairs': g['pairs'], 'edges': g['edges'], 'communities': g['communities'], 'used': bool(rendered)}
+                    if rendered:
+                        body = copy.deepcopy(effective); body['messages'][0]['content'] += '\n\n' + rendered
+                except Exception as ex:                        # graph failure -> keep the evidence-centric strategy
+                    graph_receipt = {'error': f'{type(ex).__name__}: {ex}', 'used': False}
+        response = dispatch(body)
         choices = response.get('choices') or []
         if len(choices) != 1 or choices[0].get('finish_reason') != 'stop':
             if k == 0:
@@ -68,7 +84,10 @@ def run_evirag_answer_stage(request, question, unit, *, metadata_index, dispatch
             continue
         parsed = parse_native_answer(raw, question, unit, deterministic_v2=True)
         grounded, receipt = validate_and_ground_citations(parsed, visible_refs=visible, metadata_index=metadata_index)
-        samples.append({'raw': raw, 'parsed': grounded, 'grounding': receipt, 'strategy': ('production', 'evidence_centric', 'skeptic')[k]})
+        strategy = ('production', 'evidence_centric', 'skeptic')[k]
+        if k == 1 and graph_receipt and graph_receipt.get('used'):
+            strategy = 'evirag_graph'
+        samples.append({'raw': raw, 'parsed': grounded, 'grounding': receipt, 'strategy': strategy})
         decision = select_e5_vote(samples, quorum=2, max_samples=3)
         selected = decision['selected_index']
         if selected is not None:
@@ -92,4 +111,4 @@ def run_evirag_answer_stage(request, question, unit, *, metadata_index, dispatch
     final_parsed = parse_native_answer(final_raw, question, unit, deterministic_v2=True)
     final_grounded, final_receipt = validate_and_ground_citations(final_parsed, visible_refs=visible, metadata_index=metadata_index)
     return {'output': serialize(final_grounded), 'samples': samples, 'selected_index': selected, 'selection': decision,
-            'layer2': layer2, 'final_grounding': final_receipt, 'verifier': vreceipt}
+            'layer2': layer2, 'final_grounding': final_receipt, 'verifier': vreceipt, 'graph_lite': graph_receipt}
