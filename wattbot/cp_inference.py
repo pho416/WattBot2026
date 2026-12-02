@@ -8,7 +8,7 @@ from wattbot.cp_layer2 import run_layer2_citation_lock
 
 def run_cp_answer_stage(request, question, unit, *, candidate_v2, metadata_index,
                         dispatch, parse_native_answer, validate_and_ground_citations,
-                        serialize, verifier=None, answer_term=False):
+                        serialize, verifier=None, answer_term=False, slot_verifier=None):
     """Sequentially select intact responses; optionally run the citation lock once.
 
     ``dispatch`` must enforce the caller's actual budget. This function is not
@@ -51,7 +51,10 @@ def run_cp_answer_stage(request, question, unit, *, candidate_v2, metadata_index
         final_raw,layer2=run_layer2_citation_lock(effective,final_raw,question,unit,
             metadata_index=metadata_index,transport=dispatch,parse_native_answer=parse_native_answer,
             validate_and_ground_citations=validate_and_ground_citations)
+    sreceipt=None
+    if candidate_v2 and slot_verifier is not None:      # opt-in answer-slot boundary check (after Layer 2: citations are already final)
+        final_raw,sreceipt=slot_verifier(effective,final_raw)
     final_parsed=parse_native_answer(final_raw,question,unit,deterministic_v2=True)
     final_grounded,final_receipt=validate_and_ground_citations(final_parsed,visible_refs=visible,metadata_index=metadata_index)
     return {'output':serialize(final_grounded), 'samples':samples,'selected_index':selected,
-            'selection':decision,'layer2':layer2,'final_grounding':final_receipt,'verifier':vreceipt}
+            'selection':decision,'layer2':layer2,'final_grounding':final_receipt,'verifier':vreceipt,'slot_verifier':sreceipt}

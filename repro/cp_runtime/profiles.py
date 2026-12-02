@@ -33,7 +33,7 @@ PROFILES = {
 class CPProfileRun(MockCPRun):
     def run_profile_case(self, row: dict, *, profile: str, build_cp_request: Callable, metadata_index: dict,
                          p1_queries_by_q: dict | None = None, planner_preset: str = 'P0', config_fingerprint: str | None = None,
-                         planner_repair: str = 'historical', p1_receipts: dict | None = None, scope_policy: str = 'v2', verifier: bool = False, source_local: bool = False):
+                         planner_repair: str = 'historical', p1_receipts: dict | None = None, scope_policy: str = 'v2', verifier: bool = False, source_local: bool = False, slot_verifier: bool = False):
         """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
@@ -64,6 +64,8 @@ class CPProfileRun(MockCPRun):
                     raise ValueError('checkpoint was produced with a different planner repair mode')
                 if bool(prior[0].get('verifier_enabled', False)) != bool(verifier):
                     raise ValueError('checkpoint was produced with a different verifier setting')
+                if bool(prior[0].get('slot_verifier_enabled', False)) != bool(slot_verifier):
+                    raise ValueError('checkpoint was produced with a different slot-verifier setting')
                 if bool(prior[0].get('source_local_enabled', False)) != bool(source_local):
                     raise ValueError('checkpoint was produced with a different source-local recovery setting')
                 return prior[0]
@@ -113,10 +115,18 @@ class CPProfileRun(MockCPRun):
                 return apply_verifier(effective, raw, q, unit, parse_native_answer=parse_native_answer,
                                       validate_and_ground_citations=validate_and_ground_citations,
                                       visible=set(_re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', effective['messages'][1]['content'])), metadata_index=metadata_index)
+        slot_fn = None
+        if slot_verifier:
+            if not v2:
+                raise ValueError('the slot verifier is a candidate_v2 component; frozen_cp must not enable it')
+            from wattbot.cp_slot_verifier import apply_slot_verifier
+
+            def slot_fn(effective, raw):
+                return apply_slot_verifier(effective, raw, q, unit, dispatch=dispatch)
         out = run_cp_answer_stage(
             request, q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
             parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
-            serialize=lambda g: g, verifier=verifier_fn)
+            serialize=lambda g: g, verifier=verifier_fn, slot_verifier=slot_fn)
         scope_routing = None
         if scope_policy == 'conditional_v21' and v2:
             from repro.cp_runtime.conditional_scope import routing, stage1_summary
@@ -131,7 +141,7 @@ class CPProfileRun(MockCPRun):
             else:
                 scope_routing['final_stage'] = 'scope_v2'
         pred = out['output']
-        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'scope_policy': scope_policy, 'verifier_enabled': bool(verifier), 'verifier': out.get('verifier'), 'source_local_enabled': bool(source_local), 'source_local': source_local_receipt, 'scope_routing': scope_routing, 'config_fingerprint': config_fingerprint,
+        record = {'question_id': qid, 'status': 'completed', 'profile': profile, 'planner_preset': planner_preset, 'planner_repair_mode': planner_repair, 'scope_policy': scope_policy, 'verifier_enabled': bool(verifier), 'verifier': out.get('verifier'), 'source_local_enabled': bool(source_local), 'slot_verifier_enabled': bool(slot_verifier), 'slot_verifier': out.get('slot_verifier'), 'source_local': source_local_receipt, 'scope_routing': scope_routing, 'config_fingerprint': config_fingerprint,
                   'request_sha256': digest(request), 'wire_sha256': hashlib.sha256(wire_bytes({**request, 'provider': PROVIDER})).hexdigest(),
                   'receipt': provenance, 'planner_request_sha256': digest(saved['effective']), 'planner_repair': repair,
                   'selected_index': out['selected_index'], 'selection': out['selection'], 'layer2': out['layer2'],

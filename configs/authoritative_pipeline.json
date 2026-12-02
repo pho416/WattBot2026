@@ -421,6 +421,21 @@
    "experiment": "matched answer-stage A/B on 40 Phase 2 questions (14 imperfect + 26 hash-ordered controls); identical hash-verified production M1 requests and saved planner queries, variant = request + recovered snippets",
    "measured": "mean 0.8432->0.9117 (net +2.7367), wins 5 (q011 0.05->1.0, q281 0.05->1.0, q045 0.25->1.0, q418, q507 citation), losses 2 citation-only (q424 -0.033, q055 -0.067), value accuracy 33/40->36/40, citation F1 0.873->0.933; USD 0.097075",
    "rationale": "decisive sentences of already-represented sources rank just below the global per-query cut-off (q011, q281)"
+  },
+  "slot_boundary_verifier": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "position": "after Layer 2, before serialization (candidate_v2 only, opt-in)",
+    "module": "wattbot/cp_slot_verifier.py (apply_slot_verifier)",
+    "rule": "categorical answers whose edge words repeat the question: one LLM call picks A (keep) or B (edge words removed, always a contiguous substring); only answer_value changes",
+    "llm_calls": "<=1 only when the deterministic gate fires"
+   },
+   "evidence": [
+    "sprint_20261202"
+   ],
+   "experiment": "gated cases in 73 matched source-local predictions (60 Phase 2 + 13 dev) + 3 reps on the 5 gated saved answers",
+   "measured": "trimmed q291,q441 (3/3 reps, 0.25->1.0); kept q294,q508,q517 (3/3 reps); 73-question mean 0.9285->0.9491; USD 0.0025",
+   "rationale": "answer boundary: restated question qualifiers; options are substring-only so entity identity cannot change"
   }
  },
  "repair_modes": {
@@ -473,7 +488,11 @@
    "allowed_source_local_modes": [
     "off"
    ],
-   "default_source_local_mode": "off"
+   "default_source_local_mode": "off",
+   "allowed_slot_modes": [
+    "off"
+   ],
+   "default_slot_mode": "off"
   },
   "candidate_v2": {
    "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ) + deterministic contrastive verifier (post-E5, pre-Layer 2; default on, --verifier off to disable); Packer V2 query top-1 protection (default on, --packer-top1 off to disable) + source-local query recovery (post-build, default on)",
@@ -517,7 +536,12 @@
     "off",
     "on"
    ],
-   "default_source_local_mode": "on"
+   "default_source_local_mode": "on",
+   "allowed_slot_modes": [
+    "off",
+    "on"
+   ],
+   "default_slot_mode": "off"
   }
  },
  "expected_live": {
@@ -650,6 +674,20 @@
    "status": "ACTIVE_CHALLENGER",
    "config": {
     "source_local": "top-2 sources, 3 spans, 3000 B"
+   }
+  }
+ },
+ "slot_modes": {
+  "off": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "slot": "none"
+   }
+  },
+  "on": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "slot": "edge-trim contrastive A/B"
    }
   }
  }
