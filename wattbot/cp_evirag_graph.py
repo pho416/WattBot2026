@@ -44,14 +44,16 @@ def _toks(s):
     return {t for t in re.findall(r'[a-z0-9][a-z0-9.\-]*', (s or '').lower()) if t not in _STOP and len(t) > 1}
 
 
-def select_passages(request: dict, question: str, k: int = 10, max_chars: int = 1500) -> list:
+def select_passages(request: dict, question: str, k: int = 10, max_chars: int = 1500, boost=()) -> list:
     msg = request['messages'][1]['content']
     body = msg.split('Context:', 1)[1] if 'Context:' in msg else msg
     q = _toks(question); scored = []
     for i, m in enumerate(_BLOCK.finditer(body)):
         text = m.group(2).strip().replace('\n---', '').strip()
         if text:
-            scored.append((len(q & _toks(text)) + (0.5 if re.search(r'\d', text) else 0), i, m.group(1), text[:max_chars]))
+            nt = re.sub(r'\s+', ' ', text.replace(' | ', ' ')).lower()
+            forced = 100 if any(b and b[:100] in nt for b in boost) else 0          # newly retrieved role evidence enters the graph
+            scored.append((forced + len(q & _toks(text)) + (0.5 if re.search(r'\d', text) else 0), i, m.group(1), text[:max_chars]))
     keep = sorted(sorted(scored, key=lambda x: -x[0])[:k], key=lambda x: x[1])
     return [{'chunk_id': f'P{n + 1}', 'ref_id': ref, 'text': text} for n, (_, _, ref, text) in enumerate(keep)]
 
@@ -235,8 +237,8 @@ def communities(claims: list, edges: list) -> list:
 
 
 # ---- orchestration + graph-informed exact-answer request -------------------------------------------------------------------------------
-def build_graph(effective: dict, question: str, *, dispatch, embed) -> dict:
-    passages = select_passages(effective, question)
+def build_graph(effective: dict, question: str, *, dispatch, embed, boost=()) -> dict:
+    passages = select_passages(effective, question, boost=boost)
     ex = dispatch(extraction_request(effective, passages))
     claims = parse_claims(((ex.get('choices') or [{}])[0].get('message') or {}).get('content') or '', passages)[:40]
     pairs = candidate_pairs(claims, embed([c['text'] for c in claims])) if len(claims) > 1 else []

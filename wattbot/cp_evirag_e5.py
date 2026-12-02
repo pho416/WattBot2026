@@ -49,7 +49,7 @@ def _with_strategy(effective: dict, addendum: str | None) -> dict:
 
 
 def run_evirag_answer_stage(request, question, unit, *, metadata_index, dispatch, parse_native_answer, validate_and_ground_citations,
-                            serialize, verifier=None, graph_lite=False, embed=None):
+                            serialize, verifier=None, graph_lite=False, embed=None, graph_boost=()):
     """Drop-in for wattbot.cp_inference.run_cp_answer_stage(candidate_v2=True) with strategy-diverse samples."""
     effective = make_scope_v2_request(request, enabled=True)
     visible = set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', effective['messages'][1]['content']))
@@ -63,7 +63,7 @@ def run_evirag_answer_stage(request, question, unit, *, metadata_index, dispatch
             from wattbot import cp_evirag_graph as eg
             if eg.applies(question, unit) and embed is not None:
                 try:
-                    g = eg.build_graph(effective, question, dispatch=dispatch, embed=embed)
+                    g = eg.build_graph(effective, question, dispatch=dispatch, embed=embed, boost=graph_boost)
                     rendered = eg.render(g)
                     graph_receipt = {'passages': [(p['chunk_id'], p['ref_id']) for p in g['passages']], 'claims': len(g['claims']),
                                      'pairs': g['pairs'], 'edges': g['edges'], 'communities': g['communities'], 'used': bool(rendered)}
