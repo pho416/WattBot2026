@@ -1,0 +1,224 @@
+"""Targeted evidence completion on top of B records (frozen B untouched). See wattbot/cp_evidence_completion.py.
+
+  run      --set test|exposed --ids FILE --out OUT --worker I --workers K --cap-file F --cap-usd C --embedder E --asset-root R [--visual off|cached|live]
+  assemble --base CSV --base-final JSONL --out OUT --dest DIR
+
+Per question (gold-free, question-id free):
+  1. requirement profile;
+  2. requirement-targeted role-query repair (1 batched call);
+  3. production builder over B's role queries + repaired queries, with the committed oversize trim (byte-limit recovery) and per-query
+     fallback builds;
+  4. role-aware, requirement-gated admission after the original (verbatim) context;
+  5. source-local recovery within the newly admitted sources;
+  6. RAFR visual recovery (cached A1-E0 receipts; optional live single-GPU A1-E0) over the recovered context;
+  7. B's frozen answer stage (EviRAG-E5 + conditional claim graph, verifier, Layer 2).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import glob
+import importlib.util
+import json
+import os
+import re
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+W = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get('WATTBOT_ASSET_ROOT', '/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026'))
+B_FULL = ROOT / 'outputs/submission_evirag_retrieval_20261202'
+B_EXPOSED = ROOT / 'outputs/research/abc_matched_20261202/B'
+
+
+def _load(name, path):
+    s = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+
+def _records(d):
+    out = {}
+    for f in glob.glob(str(d / 'worker_*/predictions.jsonl')):
+        for l in open(f):
+            if l.strip():
+                r = json.loads(l); out[r['question_id']] = r
+    return out
+
+
+def run(a):
+    sys.path.insert(0, str(ROOT))
+    from wattbot.cp_unified_retrieval import install_oversize_trim
+    install_oversize_trim(ROOT)                                    # byte-limit recovery (committed builder fix ddf9a53), before builder import
+    regen = _load('evirag_retrieval_regen', W / 'repro/cp_runtime/evirag_retrieval_regen.py')
+    import repro.stage15.stage15_runner as s15
+    from repro.stage15.stage15_runner import parse_native_answer
+    from repro.cp_runtime.run_profile import http_transport
+    from repro.cp_runtime.profiles import CPProfileRun, stage17_builder_with_inputs
+    from repro.stage17.submit_pipeline import validate_and_ground_citations, load_metadata_index, SubmissionPipelineConfig
+    from repro.stage17.submit_pipeline import build_cached_v6_receipt_provider, RAFR_OUT_DIR
+    from repro.stage14_rafr.figure_inventory import build_figure_inventory
+    from repro.stage14_rafr.rafr_adapter import rafr_enrich_or_fallback
+    from repro.stage13 import lexical_ranking as lr
+    from repro.cp_runtime.verifier_stage import apply_verifier
+    from wattbot.cp_api_verifier import CITATION_VERIFIER_SYSTEM
+    from wattbot.cp_evirag_e5 import run_evirag_answer_stage
+    from wattbot import cp_evirag_retrieval as er
+    ec = _load('cp_evidence_completion', W / 'wattbot/cp_evidence_completion.py')
+    out = Path(a.out); wd = out / f'worker_{a.worker}'; wd.mkdir(parents=True, exist_ok=True)
+    src = B_FULL if a.set == 'test' else B_EXPOSED
+    recs = _records(src)
+    plan = {json.loads(l)['qid']: json.loads(l) for l in open(src / 'PLAN.jsonl')}
+    ids = [q.strip() for q in open(a.ids) if q.strip()]
+    ids = [q for k, q in enumerate(ids) if k % a.workers == a.worker]
+    cap = regen.SharedCap(Path(a.cap_file), Decimal(a.cap_usd))
+    runner = CPProfileRun(out_dir=wd, cap=Decimal(a.cap_usd) + regen.MAX_RESERVATION, transport=http_transport(s15._load_openrouter_key()),
+                          existing_reservation=Decimal(0))
+    meta = load_metadata_index()
+    cfg = SubmissionPipelineConfig(enable_rafr_visual=False, enable_vl_reranker=False)     # B's builder configuration
+    inv = prov_cached = None
+    if a.visual != 'off':
+        inv = build_figure_inventory(ROOT, cache_path=RAFR_OUT_DIR / 'figure_inventory_v1.json')
+        prov_cached = build_cached_v6_receipt_provider(ROOT, extra_receipt_dirs=[Path(a.vcache) / 'a1_e0_receipts'], perception_method='a1_e0')
+    a1 = _load('a1e0_single_gpu', W / 'repro/cp_runtime/a1e0_single_gpu.py') if a.visual == 'live' else None
+    embed_box = {}
+
+    def embed(texts):
+        if 'fn' not in embed_box:
+            m = _load('role_embedder', a.embedder); embed_box['fn'] = m.get_embed(Path(a.asset_root))
+        return embed_box['fn'](texts)
+    ck = wd / 'predictions.jsonl'
+    done = {json.loads(l)['question_id'] for l in ck.read_text().splitlines() if l.strip()} if ck.exists() else set()
+    for q in ids:
+        if q in done or q not in plan:
+            continue
+        it, brec = plan[q], recs.get(q)
+        n = {'n': 0}
+
+        def dispatch(body, q=q, stage=None):
+            n['n'] += 1
+            st = stage or ('layer2' if body['messages'][0]['content'] == CITATION_VERIFIER_SYSTEM else 'm1')
+            before = Decimal(runner.ledger.summary()['total_committed_usd'])
+            cap.reserve()
+            try:
+                resp = runner._dispatch(body, qid=q, stage=f"{st}:{n['n']}")[0]
+            except BaseException:
+                cap.settle(regen.MAX_RESERVATION); raise
+            cap.settle(Decimal(runner.ledger.summary()['total_committed_usd']) - before)
+            return resp
+        rec = {'question_id': q, 'set': a.set, 'b_status': brec and brec['status'], 'original_request_sha256': it['request_sha256']}
+        try:
+            prof = ec.profile(it['question'], it['answer_unit']); rec['profile'] = prof
+            b_roles = (brec or {}).get('role_retrieval', {}).get('role_queries') or {name: it['question'] for name, _, _ in er.ROLES}
+            ch = (dispatch(ec.repair_query_request(it['request'], it['question'], prof), stage='repair').get('choices') or [{}])[0]
+            repaired = ec.parse_repair((ch.get('message') or {}).get('content') or '', it['question'])
+            rec['repaired_queries'] = repaired
+            queries = list(dict.fromkeys(list(repaired.values()) + list(b_roles.values())))
+            row, visual = regen._inputs(q)
+            build = stage17_builder_with_inputs(row, visual_record=visual, build_dir=wd / 'build', cfg=cfg, packer_top1=True)
+            native = ROOT / 'data/phase2/models/hf_native'
+            os.environ.update({'HF_HOME': str(native), 'HF_HUB_CACHE': str(native / 'hub'), 'HF_MODULES_CACHE': str(native / 'modules'),
+                               'HF_HUB_OFFLINE': '1', 'HF_HUB_DISABLE_TELEMETRY': '1'})
+            build_rc = {}
+            try:
+                pool_req, _ = build(queries); build_rc['mode'] = 'joint'
+            except Exception as ex:                                    # per-query fallback (each query an independent search)
+                build_rc = {'mode': 'per_query', 'joint_error': f'{type(ex).__name__}: {ex}'[:200], 'per_query': {}}
+                parts = []
+                for qq in queries:
+                    try:
+                        p_, _ = build([qq]); parts.append(p_); build_rc['per_query'][qq] = 'ok'
+                    except Exception as ex2:
+                        build_rc['per_query'][qq] = type(ex2).__name__
+                h, _, t = er.split_context(it['request'])
+                blocks = [b for p_ in parts for b in er.split_context(p_)[1]]
+                pool_req = {'messages': [it['request']['messages'][0], {'role': 'user', 'content': h + '\n---\n'.join(blocks) + t}]} if blocks else it['request']
+            rec['build'] = build_rc
+            enriched, adm = ec.role_aware_admit(it['request'], pool_req, repaired, embed, prof)
+            rec['admission'] = adm
+            orig_docs = set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', it['request']['messages'][1]['content']))
+            new_docs = list(dict.fromkeys(x['ref_id'] for x in adm.get('admitted') or [] if x['ref_id'] not in orig_docs))[:2]
+            enriched, slr = ec.source_local_docs(enriched, queries + [it['question']], new_docs, prof, fts_db_path=lr.FTS)
+            rec['source_local'] = slr
+            if a.visual != 'off':
+                trace = []
+                prov = a1.make_provider(cached_provider=prov_cached, question=it['question'], cache_dir=Path(a.vcache), root=ROOT, trace=trace) if a1 else prov_cached
+                v = rafr_enrich_or_fallback(enriched, [], ROOT, inv, prov, answer_unit=it['answer_unit'], fts_db_path=lr.FTS)
+                rec['visual'] = {'status': v['status'], 'reason': v.get('reason'), 'selected': (v.get('selected') or {}).get('figure') if v.get('selected') else None,
+                                 'trace': trace if a1 else None}
+                if v['status'] != 'fallback':
+                    enriched = v['body']
+
+            def vfn(eff, raw, it=it):
+                return apply_verifier(eff, raw, it['question'], it['answer_unit'], parse_native_answer=parse_native_answer,
+                                      validate_and_ground_citations=validate_and_ground_citations,
+                                      visible=set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', eff['messages'][1]['content'])), metadata_index=meta)
+            boost = [x['head'] for x in adm.get('admitted') or []]
+            res = run_evirag_answer_stage(enriched, it['question'], it['answer_unit'], metadata_index=meta, dispatch=dispatch,
+                                          parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
+                                          serialize=lambda x: x, verifier=vfn, graph_lite=True, embed=embed, graph_boost=boost)
+            rec.update(status='completed', prediction=res['output'], selection=res['selection'], layer2=res['layer2'], samples=res['samples'],
+                       graph=res.get('graph_lite'), enriched_request=enriched, support=ec.evidence_support(res['output'], enriched, prof),
+                       receipt={'visible_ref_ids': sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', enriched['messages'][1]['content'])))})
+        except regen.CapReached as ex:
+            print('worker', a.worker, 'CAP REACHED before', q, ex, flush=True); break
+        except Exception as ex:
+            rec.update(status='error', error=f'{type(ex).__name__}: {ex}'[:400])
+        with ck.open('a') as f:
+            f.write(json.dumps(rec, ensure_ascii=False, default=str) + '\n')
+        p = rec.get('prediction') or {}
+        print(a.worker, q, rec['status'], 'adm', len((rec.get('admission') or {}).get('admitted') or []), 'sl', (rec.get('source_local') or {}).get('status'),
+              'vis', (rec.get('visual') or {}).get('status'), '->', p.get('answer_value'), (rec.get('support') or {}).get('supported'), flush=True)
+    print('worker', a.worker, 'DONE', json.dumps(runner.ledger.summary()), flush=True)
+
+
+def assemble(a):
+    """Base candidate unchanged except abstentions whose recovered answer passes the frozen acceptance rule; primary attribution on
+    replaced rows; strict export; numeric normalization."""
+    sys.path.insert(0, str(ROOT))
+    ec = _load('cp_evidence_completion', W / 'wattbot/cp_evidence_completion.py')
+    pa = _load('pa', W / 'wattbot/cp_primary_attribution.py'); nn = _load('nn', W / 'repro/cp_runtime/numeric_normalize.py')
+    from repro.stage13 import lexical_ranking as lr
+    from repro.stage17.submit_pipeline import export_submission_csv, load_metadata_index
+    dest = Path(a.dest); dest.mkdir(parents=True, exist_ok=False)
+    rows = list(csv.DictReader(open(ROOT / 'data/raw/test_Q.csv', encoding='utf-8-sig', newline='')))
+    base = [json.loads(l) for l in open(a.base_final)]
+    assert [b['question_id'] for b in base] == [r['id'] for r in rows]
+    rec = _records(Path(a.out))
+    res = pa.Resolver(str(ROOT / 'data/raw/metadata.csv'), ROOT / lr.FTS.relative_to(lr.ROOT))
+    merged, decisions = [], {}
+    for b in base:
+        q = b['question_id']; r = rec.get(q)
+        if str(b['prediction'].get('answer_value')) != 'is_blank' or not r or r.get('status') != 'completed':
+            merged.append(b); continue
+        acc = ec.accept_recovered(r['prediction'], r['enriched_request'], r['profile'])
+        decisions[q] = {**acc, 'recovered': r['prediction'].get('answer_value')}
+        if not acc['accept']:
+            merged.append(b); continue
+        p2, rc = pa.add_primary_sources(r['enriched_request'], r['prediction'], res)
+        merged.append({**b, 'prediction': p2, 'evidence_completion': True, 'primary_attribution': rc if rc['added'] else None,
+                       'receipt': {**(b.get('receipt') or {}), 'visible_ref_ids': r['receipt']['visible_ref_ids']}})
+    (dest / 'FINAL_PREDICTIONS.jsonl').write_text(''.join(json.dumps(m, ensure_ascii=False, default=str) + '\n' for m in merged))
+    (dest / 'DECISIONS.json').write_text(json.dumps(decisions, indent=1, default=str))
+    export_submission_csv(dest / 'FINAL_PREDICTIONS.jsonl', rows, dest / 'submission_raw.csv', metadata_index=load_metadata_index(), strict_cp=True)
+    nn.main(['--in', str(dest / 'submission_raw.csv'), '--questions', str(ROOT / 'data/raw/test_Q.csv'), '--out', str(dest / 'submission_evidence_completion.csv'),
+             '--log', str(dest / 'numeric_changes.json')])
+    print('abstentions examined', len(decisions), '| replaced', sum(d['accept'] for d in decisions.values()))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); s = ap.add_subparsers(dest='cmd', required=True)
+    r = s.add_parser('run')
+    for k in ('--set', '--ids', '--out', '--cap-file', '--cap-usd', '--embedder', '--asset-root'):
+        r.add_argument(k, required=True)
+    r.add_argument('--worker', type=int, required=True); r.add_argument('--workers', type=int, required=True)
+    r.add_argument('--visual', default='cached', choices=['off', 'cached', 'live'])
+    r.add_argument('--vcache', default=str(ROOT / 'outputs/research/evidence_recovery_20261203/vcache'))
+    e = s.add_parser('assemble')
+    for k in ('--base-final', '--out', '--dest'):
+        e.add_argument(k, required=True)
+    a = ap.parse_args(argv)
+    return {'run': run, 'assemble': assemble}[a.cmd](a) or 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
