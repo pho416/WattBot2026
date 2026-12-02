@@ -83,8 +83,9 @@ def _json(response: dict):
     return json.loads(m.group(0)) if m else None
 
 
-def verify_answerability(m1_request: dict, question: str, unit: str, pred: dict, *, dispatch) -> tuple[dict, dict]:
-    """-> (prediction possibly turned into an abstention, receipt). ``dispatch(body) -> response`` enforces the caller's budget."""
+def verify_answerability(m1_request: dict, question: str, unit: str, pred: dict, *, dispatch, abstain_elements=None) -> tuple[dict, dict]:
+    """-> (prediction possibly turned into an abstention, receipt). ``dispatch(body) -> response`` enforces the caller's budget.
+    ``abstain_elements``: if given (e.g. ('entity', 'time')), Stage 2 runs only for a Stage-1 concern of those element types."""
     rc = {'verifier': 'answerability_two_stage', 'applied': False, 'stage1': None, 'stage2': None, 'decision': 'KEEP'}
     av = str(pred.get('answer_value') or '')
     if not av or av == 'is_blank':
@@ -96,6 +97,9 @@ def verify_answerability(m1_request: dict, question: str, unit: str, pred: dict,
         s1 = _json(dispatch(_body(m1_request, STAGE1_SYSTEM, cand + "\nQuoted evidence (cited sources):\n" + cited_packet(m1_request, pred) + "\n\nJSON:", 'low', 2048)))
         rc['stage1'] = s1
         if not s1 or str(s1.get('verdict', '')).upper() != 'CONCERN':
+            return pred, rc
+        if abstain_elements is not None and str(s1.get('element', '')).lower() not in abstain_elements:
+            rc['decision'] = 'KEEP_ELEMENT_NOT_ELIGIBLE'          # narrow policy: only entity/time mismatches may lead to abstention
             return pred, rc
         s2 = _json(dispatch(_body(m1_request, STAGE2_SYSTEM, _context(m1_request) + "\n\n=== Candidate to check ===\n" + cand
                                   + f"First-check concern ({s1.get('element')}): {s1.get('reason')}\n\nJSON:", 'medium', 4096)))
