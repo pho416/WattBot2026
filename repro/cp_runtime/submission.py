@@ -91,6 +91,9 @@ def run_shard(a):
     sys.path.insert(0, str(ROOT))
     from repro.stage15.stage15_runner import _load_openrouter_key
     env = dict(os.environ, OPENROUTER_API_KEY=_load_openrouter_key(), PYTHONPATH=str(ROOT))
+    env.setdefault('WATTBOT_VLM_ROOT', '/tmp/wattbot-vlm'); env.setdefault('WATTBOT_VLM_VENV', '/tmp/wattbot-vlm/venv-vlm')
+    for var in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+        env.setdefault(var, str(max(1, (os.cpu_count() or 8) // (2 * int(plan['shards'])))))   # leave half the cores free on a shared host
     if a.gpu is not None:
         env['CUDA_VISIBLE_DEVICES'] = str(a.gpu)
     timing = sd / 'TIMING.jsonl'
