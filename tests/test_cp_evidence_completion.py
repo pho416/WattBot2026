@@ -67,3 +67,23 @@ def test_accept_recovered_numeric_gated_only():
     assert not ec.accept_recovered({'answer_value': '1200000', 'ref_id': ['c1']}, req, p)['accept']        # year conflict / no entity
     cat = ec.profile('Which company operates the Beaver Dam campus?', 'is_blank')
     assert not ec.accept_recovered({'answer_value': 'Meta', 'ref_id': ['b1']}, req, cat)['accept']
+
+
+def test_verify_answer_types():
+    p = ec.profile(Q, 'gallons per year')
+    req = _req([('b1', 'The Beaver Dam Meta campus will withdraw 1,200,000 gallons of water per year in 2024, up from 400,000 gallons.'),
+                ('c1', 'Meta selected the Beaver Dam campus for its water access.')])
+    assert ec.verify_answer({'answer_value': '1200000', 'ref_id': ['b1']}, req, p)['type'] == 'direct_numeric'
+    v = ec.verify_answer({'answer_value': '3', 'ref_id': ['b1']}, req, p)
+    assert v['verified'] and v['type'] == 'computed'                                   # 1,200,000 / 400,000
+    assert not ec.verify_answer({'answer_value': '17', 'ref_id': ['b1']}, req, p)['verified']
+    assert ec.verify_answer({'answer_value': '(1200000,400000)', 'ref_id': ['b1']}, req, p)['type'] == 'list'
+    assert ec.verify_answer({'answer_value': 'Beaver Dam campus', 'ref_id': ['c1']}, req, p)['type'] == 'categorical'
+    assert not ec.verify_answer({'answer_value': '1200000', 'ref_id': ['zz']}, req, p)['verified']
+
+
+def test_api_receipt_schema_without_network(tmp_path, monkeypatch):
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location('a1api', pathlib.Path(__file__).resolve().parents[1] / 'repro/cp_runtime/a1e0_api.py')
+    api = importlib.util.module_from_spec(spec); spec.loader.exec_module(api)
+    assert api._fence('```json\n{"a": 1}\n```') == {'a': 1} and api._fence('garbage') is None

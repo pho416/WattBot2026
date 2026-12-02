@@ -256,3 +256,66 @@ def accept_recovered(prediction: dict, request: dict, prof: dict) -> dict:
         if role_gate('precision', block_score(text, prof), prof):
             return {'accept': True, 'reason': 'supported_numeric_gated', 'ref_id': m.group(1)}
     return {'accept': False, 'reason': 'supporting_block_fails_precision_gate'}
+
+
+_OPS = (('ratio', lambda a, b: a / b if b else None), ('difference', lambda a, b: a - b), ('sum', lambda a, b: a + b),
+        ('product', lambda a, b: a * b), ('percent_change', lambda a, b: (a - b) / b * 100 if b else None),
+        ('percent_of', lambda a, b: a / b * 100 if b else None))
+
+
+def _cited_texts(prediction, request):
+    cited = prediction.get('ref_id')
+    cited = [c for c in (cited if isinstance(cited, list) else re.findall(r'[A-Za-z0-9_.-]+', str(cited or ''))) if c != 'is_blank']
+    _, blocks, _ = split_context(request)
+    return [(m.group(1), _HEAD.sub('', b, count=1)) for b in blocks for m in [_HEAD.match(b)] if m and m.group(1) in cited]
+
+
+def _canon(s: str) -> str:
+    s = re.sub(r'[^\w\s]', ' ', (s or '').lower()); s = re.sub(r'\s+', ' ', s).strip()
+    return re.sub(r'^(?:the|a|an)\s+', '', s)
+
+
+def verify_answer(prediction: dict, request: dict, prof: dict) -> dict:
+    """Answer-type-aware evidence verification (gold-free). Types: direct_numeric, computed (two cited operands, simple operation),
+    list (every element verified), categorical (verbatim in a cited block that passes the requirement gate), visual (value in an admitted
+    figure-evidence block). Returns {'type', 'verified', 'detail'}."""
+    val = str(prediction.get('answer_value'))
+    if val in ('is_blank', '', 'None'):
+        return {'type': 'blank', 'verified': False}
+    texts = _cited_texts(prediction, request)
+    if not texts:
+        return {'type': 'uncited', 'verified': False}
+    s = val.strip()
+    if (s.startswith('(') and s.endswith(')')) or (s.startswith('[') and s.endswith(']')):
+        parts = [p.strip() for p in s[1:-1].split(',') if p.strip()]
+        ok = [verify_answer({**prediction, 'answer_value': p}, request, prof)['verified'] for p in parts]
+        return {'type': 'list', 'verified': bool(parts) and all(ok), 'detail': ok}
+    nums_in = [_num(x) for x in _NUM.findall(s)]
+    numeric = bool(nums_in) and re.fullmatch(r'[-+]?[\d.,]+%?', s.replace(' ', '')) is not None
+    if numeric:
+        t = nums_in[0]
+        if t is None:
+            return {'type': 'numeric', 'verified': False}
+        pool = []
+        for ref, tx in texts:
+            pool += [(x, ref, tx) for x in (_num(y) for y in _NUM.findall(_norm(tx))) if x is not None]
+        close = lambda a, b: a is not None and abs(a - b) <= max(1e-9, 0.01 * abs(b))
+        for x, ref, tx in pool:
+            if any(close(x * k, t) for k in (1, 1e3, 1e6, 1e9, 1e-3)):
+                kind = 'visual' if re.search(r'(?i)figure evidence|chart_type|observations', tx) else 'direct_numeric'
+                return {'type': kind, 'verified': True, 'detail': ref}
+        vals = list(dict.fromkeys(x for x, _, _ in pool if x not in (0,)))[:60]
+        for name, op in _OPS:
+            for i, a_ in enumerate(vals):
+                for b_ in vals:
+                    if a_ is b_:
+                        continue
+                    r = op(a_, b_)
+                    if r is not None and close(r, t):
+                        return {'type': 'computed', 'verified': True, 'detail': f'{name}({a_},{b_})'}
+        return {'type': 'numeric', 'verified': False}
+    cv = _canon(s)
+    for ref, tx in texts:
+        if cv and cv in _canon(tx) and role_gate('recall', block_score(tx, prof), prof):
+            return {'type': 'categorical', 'verified': True, 'detail': ref}
+    return {'type': 'categorical', 'verified': False}
