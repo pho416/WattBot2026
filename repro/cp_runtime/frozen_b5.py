@@ -15,7 +15,7 @@ FUSION_DEPTH = 192
 
 
 @contextlib.contextmanager
-def frozen_b5_config():
+def frozen_b5_config(packer_query_top1: bool = False):
     from repro.stage13 import lexical_ranking as lr, lexical_e2e as le
     from repro.stage17 import submit_pipeline as s17
     from repro.stage18c.c2_unit_recovery import BASELINE_UNIT_RE, PUE_WUE_UNIT_RE
@@ -29,7 +29,7 @@ def frozen_b5_config():
     original = saved[2]
 
     def packer_with_protected_expansion(dense, candidates, queries, **kwargs):
-        selected, receipt = original(dense, candidates, queries, **kwargs)
+        selected, receipt = original(dense, candidates, queries, **kwargs, **({'query_top1_admission': True} if packer_query_top1 else {}))
         expanded, _ = apply_protected_post_pack_expansion(selected, dense_count=len(dense), node_lookup=node_lookup,
                                                           expansion_byte_budget=EXPANSION_BYTES)
         return expanded, receipt

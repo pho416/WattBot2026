@@ -144,6 +144,20 @@ def is_strictly_contained_same_doc(
     return False, max_j
 
 
+def query_top1_hits(rank_tracker: RankTracker) -> list[str]:
+    """The actual rank-1 lexical hit of every planner query.
+
+    ``RankTracker`` propagates each hit's rank onto its ancestor nodes, so several nodes can carry rank 1 for one query; the
+    hit itself is the deepest of them (the ancestors form a single chain). Returned in query order.
+    """
+    best: dict[int, str] = {}
+    for nid, per_query in rank_tracker.query_ranks.items():
+        for qi, rank in per_query.items():
+            if rank == 1 and (qi not in best or nid.count(":") > best[qi].count(":")):
+                best[qi] = nid
+    return [best[qi] for qi in sorted(best)]
+
+
 def fusion_preserving_select_and_pack_v2(
     dense_snippets: Sequence[Any],
     candidates: Sequence[Any],
@@ -163,8 +177,15 @@ def fusion_preserving_select_and_pack_v2(
     size_norm_pivot_chars: float = 1200.0,
     size_norm_scale_chars: float = 5000.0,
     rrf_k: float = 10.0,
+    query_top1_admission: bool = False,
 ) -> tuple[list[Any], dict[str, Any]]:
-    """Stage 16 Packer V2: byte-aware, requirement-first, delayed same-doc diversity."""
+    """Stage 16 Packer V2: byte-aware, requirement-first, delayed same-doc diversity.
+
+    ``query_top1_admission`` (opt-in, default off; production behaviour is unchanged when False): the normal utility selection runs
+    untouched; afterwards each planner query's actual rank-1 lexical hit that is still missing is inserted at the end of the
+    supplemental block, displacing the last-picked unprotected span only when the span cap is full. Every existing duplicate /
+    containment / byte-budget check is re-applied to the final selection, so unchanged questions keep their exact selection.
+    """
     if supplemental_byte_budget < 0 or max_supplemental_spans < 0:
         raise ContractError("Supplemental evidence budgets must be nonnegative")
 
@@ -397,6 +418,46 @@ def fusion_preserving_select_and_pack_v2(
             "reason": "supplemental_span_limit",
             "agg_rank": rem["agg_rank"],
         })
+
+    if query_top1_admission and rank_tracker is not None:
+        protected_ids = query_top1_hits(rank_tracker)
+        pool_by_id = {c["node_id"]: c for c in pool}
+        omit = lambda cand, reason, **extra: audit.append({"node_id": cand["node_id"], "candidate_rank": cand["pos"], "decision": "omitted", "reason": reason, **extra})  # noqa: E731
+        for fid in dict.fromkeys(protected_ids):
+            cand = pool_by_id.get(fid)
+            if cand is None or any(getattr(x, "node_id", None) == fid for x in selected):
+                continue
+            audit[:] = [a for a in audit if not (a["node_id"] == fid and a["decision"] == "omitted")]
+            cur_norms = {(snippet_doc_id(x), normalize_text(getattr(x, "text", "") or "")) for x in selected}
+            cur_keys = {k for x in selected if (k := source_span_key(x)) is not None}
+            if (cand["doc"], cand["norm"]) in cur_norms or (cand["span_key"] is not None and cand["span_key"] in cur_keys):
+                omit(cand, "duplicate_exact_normalized_text"); continue
+            same_doc = [(normalize_text(getattr(x, "text", "") or ""), content_tokens(getattr(x, "text", "") or "")) for x in selected if snippet_doc_id(x) == cand["doc"]]
+            if is_strictly_contained_same_doc(cand["norm"], cand["tokens"], same_doc)[0]:
+                omit(cand, "strict_same_doc_substring_containment"); continue
+            victim = None
+            if added >= max_supplemental_spans:
+                victims = [x for x in selected[len(dense):] if getattr(x, "node_id", None) not in protected_ids]
+                if not victims:
+                    omit(cand, "supplemental_span_limit"); continue
+                victim = victims[-1]
+            proposal = [x for x in selected if x is not victim] + [cand["item"]]
+            try:
+                size = request_bytes(proposal)
+            except Exception:
+                omit(cand, "route_byte_bound"); continue
+            if size - base_bytes > supplemental_byte_budget:
+                omit(cand, "supplemental_byte_budget", incremental_request_bytes=size - base_bytes); continue
+            if victim is not None:
+                for a in audit:
+                    if a["node_id"] == getattr(victim, "node_id", None) and a["decision"] == "included":
+                        a["decision"], a["reason"] = "omitted", "displaced_by_query_top1_admission"
+            else:
+                added += 1
+            selected = proposal
+            audit.append({"node_id": fid, "candidate_rank": cand["pos"], "decision": "included", "reason": "query_top1_admission",
+                          "incremental_request_bytes": size - base_bytes, "agg_rank": cand["agg_rank"], "query_ranks": cand["query_ranks"],
+                          "displaced": getattr(victim, "node_id", None)})
 
     final_bytes = request_bytes(selected)
     return selected, {

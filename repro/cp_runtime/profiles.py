@@ -135,7 +135,7 @@ class CPProfileRun(MockCPRun):
 
 
 def stage17_builder_with_inputs(row: dict, *, visual_record: dict, build_dir, p1_queries_by_q: dict | None = None,
-                                rafr_cache_seed_dir=None, cfg=None):
+                                rafr_cache_seed_dir=None, cfg=None, packer_top1: bool = False):
     """Like mock_pipeline.stage17_builder, plus optional saved P1 queries and RAFR cache seed (both default off)."""
     import asyncio
     import tempfile
@@ -151,7 +151,7 @@ def stage17_builder_with_inputs(row: dict, *, visual_record: dict, build_dir, p1
                   'p1_queries_by_q': dict(p1_queries_by_q or {})}
         build_dir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='cp-build-', dir=build_dir) as td:
-            with frozen_b5_config():
+            with frozen_b5_config(packer_query_top1=packer_top1):
                 result = asyncio.run(run_unified_pipeline(mode='validate', out_dir=Path(td) / 'o', cfg=cfg, dry_run=True,
                                                           cp_offline_inputs=inputs, rafr_cache_seed_dir=rafr_cache_seed_dir))
             records = [json.loads(l) for l in Path(result['checkpoint']).read_text().splitlines() if l.strip()]

@@ -386,6 +386,22 @@
     "final_verifier_integration_20261201"
    ],
    "measured": "offline only (no live evaluation): 57/59 authenticated production contexts replayed through E5->verifier->Layer 2 with zero calls; 2 corrections (q029 0.15->1.0, q052 0.25->1.0), 2 UNRESOLVED preserved (q015, q444), 0 regressions, replay-off parity 57/57; q029 Layer 2 on the corrected answer not replayable (1 live call). Offline mixed 0.933219 -> 0.960338; fresh live evaluation pending."
+  },
+  "packer_query_top1": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "position": "Stage 16 Packer V2 supplemental selection (candidate_v2 only, opt-in)",
+    "module": "repro/stage16/fusion_packer_v2.py (query_top1_admission, query_top1_hits)",
+    "rule": "each planner query's actual rank-1 lexical hit (deepest rank-1 node) is offered a supplemental slot if not already visible; still subject to dedup/containment, the supplemental byte budget and the 16-span cap",
+    "llm_calls": 0,
+    "default": "off"
+   },
+   "evidence": [
+    "phase2_failure_analysis_20261202"
+   ],
+   "experiment": "Phase 2 targeted diagnosis (q281: decisive sentence at fused rank 5 dropped by supplemental_span_limit after same-document damping)",
+   "measured": "packer-level on 18 captured pools + 40 offline builds: invariants hold (0 duplicates, <=16 spans, <=20 KB); live planner-controlled A/B on the 6 changed-context questions: q281 0.05->1.00, 5 exact ties, 0 losses (USD 0.0490 total A/B incl. a planner-confounded first run)",
+   "rationale": "same-document damping treated source representation as evidence coverage. Note: config.default is the component-level switch default; the candidate_v2 profile default_packer_mode is on (frozen_cp: off only)"
   }
  },
  "repair_modes": {
@@ -430,10 +446,14 @@
    "allowed_verifier_modes": [
     "off"
    ],
-   "default_verifier_mode": "off"
+   "default_verifier_mode": "off",
+   "allowed_packer_modes": [
+    "off"
+   ],
+   "default_packer_mode": "off"
   },
   "candidate_v2": {
-   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ) + deterministic contrastive verifier (post-E5, pre-Layer 2; default on, --verifier off to disable)",
+   "description": "frozen_cp upstream + Scope v2 + tolerance E5 + Layer 2 + conditional live P1 planner repair (only these four differ) + deterministic contrastive verifier (post-E5, pre-Layer 2; default on, --verifier off to disable); Packer V2 query top-1 protection (default on, --packer-top1 off to disable)",
    "components": [
     "planner_p0",
     "planner_routing_canonical",
@@ -464,7 +484,12 @@
     "off",
     "on"
    ],
-   "default_verifier_mode": "on"
+   "default_verifier_mode": "on",
+   "allowed_packer_modes": [
+    "off",
+    "on"
+   ],
+   "default_packer_mode": "on"
   }
  },
  "expected_live": {
@@ -569,6 +594,20 @@
    "status": "ACTIVE_CHALLENGER",
    "config": {
     "verifier": "deterministic_contrastive"
+   }
+  }
+ },
+ "packer_modes": {
+  "off": {
+   "status": "FROZEN_BASELINE",
+   "config": {
+    "packer": "V2 fusion-preserving (utility only)"
+   }
+  },
+  "on": {
+   "status": "ACTIVE_CHALLENGER",
+   "config": {
+    "packer": "V2 fusion-preserving + query top-1 admission"
    }
   }
  }
