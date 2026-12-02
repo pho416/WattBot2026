@@ -1,6 +1,6 @@
 """Injected Frozen CP answer-stage orchestration; no provider or profile setup."""
 import re
-from wattbot.cp_scope_v2 import make_scope_v2_request
+from wattbot.cp_scope_v2 import make_scope_v2_request, make_answer_term_request
 from wattbot.cp_vote import select_exact_adaptive_e5
 from wattbot.cp_tolerance import select_e5_vote, should_run_layer2_citation_lock
 from wattbot.cp_layer2 import run_layer2_citation_lock
@@ -8,7 +8,7 @@ from wattbot.cp_layer2 import run_layer2_citation_lock
 
 def run_cp_answer_stage(request, question, unit, *, candidate_v2, metadata_index,
                         dispatch, parse_native_answer, validate_and_ground_citations,
-                        serialize, verifier=None):
+                        serialize, verifier=None, answer_term=False):
     """Sequentially select intact responses; optionally run the citation lock once.
 
     ``dispatch`` must enforce the caller's actual budget. This function is not
@@ -17,6 +17,8 @@ def run_cp_answer_stage(request, question, unit, *, candidate_v2, metadata_index
     E5 selection and before Layer 2; Layer 2 then runs on the (possibly corrected) response.
     """
     effective=make_scope_v2_request(request,enabled=candidate_v2)
+    if answer_term and candidate_v2:      # opt-in challenger, default off: non-numeric non-Boolean questions only
+        effective=make_answer_term_request(effective,question,unit,enabled=True)
     visible=set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)',effective['messages'][1]['content']))
     samples=[]
     for _ in range(5):

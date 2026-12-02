@@ -81,3 +81,30 @@ def make_scope_v3_request(request, *, enabled=False):
         content = content[:content.index(marker)]       # drops the v2 block and any v2.1 addendum that follows it
     out['messages'][0]['content'] = content + '\n\n' + SCOPE_V3_INSTRUCTIONS
     return out
+
+
+# Answer-term instruction (opt-in challenger): appended AFTER the Scope v2 block, only for non-numeric, non-Boolean questions.
+ANSWER_TERM_INSTRUCTIONS = (
+    "Answer-term fidelity:\n"
+    "- For direct term or entity extraction, return the complete source-supported name or phrase that fills the requested answer slot, "
+    "rather than restating the surrounding claim.\n"
+    "- Omit redundant contextual wording only when doing so preserves the identity and meaning of the answer. Retain essential qualifiers "
+    "and multiword terms. Do not shorten an answer merely because its words also appear in the question."
+)
+
+
+def answer_term_applies(question: str, answer_unit) -> bool:
+    """Gold-blind gate: no measurement unit requested (answer_unit is_blank) and not a 'True or False' question."""
+    import re
+    unit = str(answer_unit if answer_unit is not None else 'is_blank').strip().lower()
+    return unit in ('is_blank', '', 'none') and not re.match(r'^\s*true\s+or\s+false\b', question or '', re.I)
+
+
+def make_answer_term_request(request, question, answer_unit, *, enabled=False):
+    """Scope v2 block (idempotent) followed by the answer-term block (idempotent). Request unchanged when disabled or the gate is closed."""
+    if not enabled or not answer_term_applies(question, answer_unit):
+        return request
+    out = make_scope_v2_request(request, enabled=True)
+    if 'Answer-term fidelity:' not in out['messages'][0]['content']:
+        out['messages'][0]['content'] += '\n\n' + ANSWER_TERM_INSTRUCTIONS
+    return out
