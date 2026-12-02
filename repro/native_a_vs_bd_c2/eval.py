@@ -416,6 +416,34 @@ class Builder:
                                        'provider': {'max_price': {'request': '0'}}})
         return body
 
+    # Fail-closed headroom: the native BD request must stay under the 256 000-byte contract (strict measure = max(utf-8, ascii-escaped wire)).
+    # Only a base request that already exceeds the limit is changed (such a question cannot be built at all today); the lowest-priority
+    # trailing snippets of the D_P context are dropped until the base fits BASE_TARGET_BYTES, leaving room for packer / recovery additions.
+    BASE_LIMIT_BYTES = 256_000
+    BASE_TARGET_BYTES = 216_000
+
+    def _trim_oversize_base(self, q, ctx, body, key='D_P'):
+        """Shrink ctx[key] (an over-limit context) from its tail until the rendered body fits BASE_TARGET_BYTES; no-op if already within the limit."""
+        size = self.c2.request_bytes(body)
+        if size <= self.BASE_LIMIT_BYTES:
+            return ctx, body, None
+        import copy as _copy
+
+        def _with(retrieval, snips):
+            new = _copy.copy(retrieval)
+            new.snippets = list(snips)
+            return new
+        snippets = list(ctx[key].snippets)
+        dropped = []
+        while len(snippets) > 1 and size > self.BASE_TARGET_BYTES:
+            dropped.append(snippets.pop().node_id)
+            body = self.native_body(q, _with(ctx[key], snippets))
+            size = self.c2.request_bytes(body)
+        ctx = dict(ctx); ctx[key] = _with(ctx[key], snippets)
+        receipt = {'trimmed': True, 'context': key, 'dropped_node_ids': dropped, 'base_bytes_after': size}
+        self.trim_receipts = getattr(self, 'trim_receipts', {}); self.trim_receipts.setdefault(q.id, {})[key] = receipt
+        return ctx, body, receipt
+
     async def build(self, q, queries, ctx_dir):
         plan = {'question_id': q.id, 'queries': list(queries)}
         self.module.ANSWER_SYSTEM_PROMPT = self.base_system + SYSTEM_SUFFIX + self.contract
@@ -429,6 +457,8 @@ class Builder:
         ctx = contexts[q.id]
         a_body = self.native_body(q, ctx['A_native'])
         bd_body = self.native_body(q, ctx['D_P'])
+        ctx, a_body, _ = self._trim_oversize_base(q, ctx, a_body, 'A_native')
+        ctx, bd_body, trim_receipt = self._trim_oversize_base(q, ctx, bd_body, 'D_P')
         bd_nodes = [s.node_id for s in ctx['D_P'].snippets]
         c2_body, c2_receipt = self.c2.prepare_native_arm_request(
             'BD_C2', bd_body, root=ROOT, parsed=self.parsed, sources=self.sources, node_ids=bd_nodes,
