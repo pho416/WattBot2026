@@ -87,3 +87,25 @@ def test_api_receipt_schema_without_network(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location('a1api', pathlib.Path(__file__).resolve().parents[1] / 'repro/cp_runtime/a1e0_api.py')
     api = importlib.util.module_from_spec(spec); spec.loader.exec_module(api)
     assert api._fence('```json\n{"a": 1}\n```') == {'a': 1} and api._fence('garbage') is None
+
+
+def test_api_provider_reuses_only_same_question_receipts(tmp_path, monkeypatch):
+    import hashlib, importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location('a1api2', pathlib.Path(__file__).resolve().parents[1] / 'repro/cp_runtime/a1e0_api.py')
+    api = importlib.util.module_from_spec(spec); spec.loader.exec_module(api)
+    tpl = tmp_path / 'tpl.txt'; tpl.write_text('Q: {question}', encoding='utf-8'); monkeypatch.setattr(api.lv, 'V6_PROMPT_TEMPLATE', tpl)
+    q = 'What was the 2005 value?'
+    own = hashlib.sha256(api.lv.V6_PROMPT_TEMPLATE.read_text(encoding='utf-8').format(question=q).encode()).hexdigest()
+    fresh = []
+
+    def fake_run(**kw):
+        fresh.append(kw['question']); return 'FRESH', {'source': 'a1_e0_api_executed'}
+    monkeypatch.setattr(api, 'run_a1_e0_api', fake_run)
+
+    def provider(psha, trace):
+        return api.make_provider(cached_provider=lambda c: ({'prompt_sha256': psha}, 'img', {}), question=q, cache_dir=tmp_path,
+                                 root=tmp_path, send=None, cap=None, trace=trace)
+    t1, t2 = [], []
+    assert provider(own, t1)({'figure_id': 'f'})[0] == {'prompt_sha256': own} and t1[0]['source'] == 'historical_receipt_cache_hit'
+    assert provider('0' * 64, t2)({'figure_id': 'f'}) == 'FRESH' and t2[0]['source'] == 'historical_receipt_other_question_skipped'
+    assert fresh == [q]

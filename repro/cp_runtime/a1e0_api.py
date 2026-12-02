@@ -87,11 +87,17 @@ def run_a1_e0_api(*, cand: Mapping[str, Any], question: str, root: Path, cache_d
 
 def make_provider(*, cached_provider, question: str, cache_dir: Path, root: Path, send, cap, trace: list, model: str = 'qwen/qwen3.5-9b',
                   use_cache: bool = True):
+    own_psha = hashlib.sha256(lv.V6_PROMPT_TEMPLATE.read_text(encoding='utf-8').format(question=question).encode('utf-8')).hexdigest()
+
     def _p(cand):
         if use_cache and cached_provider is not None:
-            hit = cached_provider(cand)
+            hit = cached_provider(cand)                 # historical cache is keyed by (document, page) only
             if hit is not None:
-                trace.append({'source': 'historical_receipt_cache_hit', 'figure_id': cand.get('figure_id')}); return hit
+                rec = hit[0] or {}
+                psha = rec.get('prompt_sha256') or (rec.get('extraction_config') or {}).get('prompt_sha256')
+                if psha == own_psha:                    # the A1-E0 prompt is question-conditioned: reuse only this question's receipt
+                    trace.append({'source': 'historical_receipt_cache_hit', 'figure_id': cand.get('figure_id')}); return hit
+                trace.append({'source': 'historical_receipt_other_question_skipped', 'figure_id': cand.get('figure_id')})
         res, meta = run_a1_e0_api(cand=cand, question=question, root=root, cache_dir=cache_dir, send=send, cap=cap, model=model)
         trace.append(meta)
         return res
