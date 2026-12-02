@@ -124,7 +124,13 @@ def run(a):
     items = [i for i in items if i['priority'] % a.workers == a.worker]
     if a.max_priority is not None:
         items = [i for i in items if i['priority'] <= a.max_priority]
-    wd = out / f'worker_{a.worker}'; wd.mkdir(parents=True, exist_ok=True)
+    wd = out / f'worker_{a.worker}{a.dir_suffix}'; wd.mkdir(parents=True, exist_ok=True)
+    excluded = set(a.exclude or [])                      # e.g. a question with an uncertain (already fully counted) reservation: never retried
+    items = [i for i in items if i['qid'] not in excluded]
+    for f in out.glob('worker_*/predictions.jsonl'):    # never redo a question another worker directory already finished
+        if f.parent != wd:
+            excluded |= {json.loads(l)['question_id'] for l in f.read_text().splitlines() if l.strip()}
+    items = [i for i in items if i['qid'] not in excluded]
     cap = SharedCap(out / 'SHARED_CAP.json', Decimal(a.cap_usd))
     runner = CPProfileRun(out_dir=wd, cap=Decimal(a.cap_usd) + MAX_RESERVATION, transport=http_transport(s15._load_openrouter_key()),
                           existing_reservation=Decimal(0))
@@ -163,8 +169,28 @@ def run(a):
             row, visual = _inputs(q)
             build = stage17_builder_with_inputs(row, visual_record=visual, build_dir=wd / 'build', cfg=cfg, packer_top1=True)
             queries = list(dict.fromkeys(role_queries[name] for name, _, _ in er.ROLES))
-            pool_req, pool_rc = build(queries)
+            native = ROOT / 'data/phase2/models/hf_native'          # re-assert the production builder's own native cache settings
+            os.environ.update({'HF_HOME': str(native), 'HF_HUB_CACHE': str(native / 'hub'), 'HF_MODULES_CACHE': str(native / 'modules'),
+                               'HF_HUB_OFFLINE': '1', 'HF_HUB_DISABLE_TELEMETRY': '1'})
+            try:
+                pool_req, pool_rc = build(queries)
+            except Exception as ex:                                   # offline builder refusal (e.g. hard byte limit with 4 queries):
+                pool_req, pool_rc = None, {'build_error': f'{type(ex).__name__}: {ex}', 'per_role_builds': {}}
+                parts = []                                            # fall back to one build per role query (upstream: independent searches)
+                for rq in queries:
+                    try:
+                        preq, _ = build([rq]); parts.append(preq); pool_rc['per_role_builds'][rq] = 'ok'
+                    except Exception as ex2:
+                        pool_rc['per_role_builds'][rq] = f'{type(ex2).__name__}'
+                if parts:
+                    h, _, t = er.split_context(it['request'])
+                    blocks = [b for p_ in parts for b in er.split_context(p_)[1]]
+                    pool_req = {'messages': [it['request']['messages'][0], {'role': 'user', 'content': h + '\n---\n'.join(blocks) + t}]}
+                else:
+                    pool_req = it['request']
             enriched, rrc = er.role_select(it['request'], pool_req, role_queries, embed)
+            if 'build_error' in pool_rc:
+                rrc['build_error'] = pool_rc['build_error']
             rec = {'question_id': q, 'priority': it['priority'], 'tier': it['tier'], 'role_retrieval': rrc,
                    'pool_visible_ref_ids': pool_rc.get('visible_ref_ids'), 'original_request_sha256': it['request_sha256']}
             if rrc['status'] != 'applied':
@@ -246,6 +272,7 @@ def main(argv=None):
     r = s.add_parser('run'); r.add_argument('--out', required=True); r.add_argument('--worker', type=int, required=True)
     r.add_argument('--workers', type=int, required=True); r.add_argument('--cap-usd', required=True)
     r.add_argument('--embedder', required=True); r.add_argument('--asset-root', required=True); r.add_argument('--max-priority', type=int)
+    r.add_argument('--dir-suffix', default=''); r.add_argument('--exclude', nargs='*')
     t = s.add_parser('status'); t.add_argument('--out', required=True)
     e = s.add_parser('assemble'); e.add_argument('--out', required=True)
     a = ap.parse_args(argv)

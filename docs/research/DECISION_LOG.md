@@ -52,3 +52,12 @@ Convention: append one entry per experiment or restoration. Fields: **Date | Cha
   wrong computation (q070 1465791.58, q484 7); none of those won the vote.
 - Candidate: outputs/submission_evirag_graph_20261202/submission_evirag_graph.csv (not uploaded). Expected score ≈ EviRAG-E5 challenger.
 - Spend USD 0.235784 of the 0.569 allowance (regeneration 0.186674, smokes 0.049110); remaining 0.333216.
+
+## 2026-12-02 — EviRAG retrieval.rs roles over the production builder (selective regeneration)
+- 42 questions processed in frozen priority order (30 abstentions, 12 gated) before the shared cap; mean 7.6 new role blocks per question.
+- Abstentions: 1 recovered by new evidence (q481: Strubell BERT-base row via the precision role; 0.889 had the NAS figure 626155),
+  1 by re-answering evidence already present (q198 = 50); the other 28 remain genuine abstentions.
+- Gated: q038 7.4->9.9, q147 17.32->17.3, q070 switched to an alternative published equivalence (competing evidence, unresolved).
+- Two provider responses without usage (q313, q262) -> uncertain, counted at full reservation, never retried; two builder byte-limit
+  refusals (q062, q304) kept base.
+- Candidate outputs/submission_evirag_retrieval_20261202/submission_evirag_retrieval.csv (not uploaded); spend 0.266146 of 0.333216.
