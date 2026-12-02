@@ -102,7 +102,8 @@ def plan(a):
 
 
 def _inputs(q):
-    f = glob.glob(str(ROOT / f'outputs/submission_20261202/shard_*/inputs/IN_{q}.json'))
+    f = glob.glob(str(ROOT / f'outputs/submission_20261202/shard_*/inputs/IN_{q}.json')) or \
+        glob.glob(str(ROOT / f'outputs/research/phase2_live_eval_20261201/IN_one_{q}.json'))   # exposed (question-only) inputs for matched evaluation
     d = json.loads(Path(f[0]).read_text())
     return d['rows'][0], d['visual_receipts_by_q'][q]
 
@@ -131,7 +132,7 @@ def run(a):
         if f.parent != wd:
             excluded |= {json.loads(l)['question_id'] for l in f.read_text().splitlines() if l.strip()}
     items = [i for i in items if i['qid'] not in excluded]
-    cap = SharedCap(out / 'SHARED_CAP.json', Decimal(a.cap_usd))
+    cap = SharedCap(Path(a.cap_file) if a.cap_file else out / 'SHARED_CAP.json', Decimal(a.cap_usd))   # optional campaign-wide cap file
     runner = CPProfileRun(out_dir=wd, cap=Decimal(a.cap_usd) + MAX_RESERVATION, transport=http_transport(s15._load_openrouter_key()),
                           existing_reservation=Decimal(0))
     meta = load_metadata_index()
@@ -254,7 +255,8 @@ def assemble(a):
                 decisions[q] = 'kept_base_new_blank'; merged.append(base[q]); continue
             p2, rc = pa.add_primary_sources(new[q]['enriched_request'], new[q]['prediction'], res)
             decisions[q] = 'regenerated'
-            merged.append({**base[q], 'prediction': p2, 'regenerated': True, 'primary_attribution': rc if rc['added'] else None})
+            merged.append({**base[q], 'prediction': p2, 'regenerated': True, 'primary_attribution': rc if rc['added'] else None,
+                           'receipt': {**(base[q].get('receipt') or {}), 'visible_ref_ids': new[q]['receipt']['visible_ref_ids']}})   # B's answer saw the enriched context
         else:
             merged.append(base[q])
     (out / 'FINAL_PREDICTIONS.jsonl').write_text(''.join(json.dumps(m, ensure_ascii=False, default=str) + '\n' for m in merged))
@@ -273,6 +275,7 @@ def main(argv=None):
     r.add_argument('--workers', type=int, required=True); r.add_argument('--cap-usd', required=True)
     r.add_argument('--embedder', required=True); r.add_argument('--asset-root', required=True); r.add_argument('--max-priority', type=int)
     r.add_argument('--dir-suffix', default=''); r.add_argument('--exclude', nargs='*')
+    r.add_argument('--cap-file')
     t = s.add_parser('status'); t.add_argument('--out', required=True)
     e = s.add_parser('assemble'); e.add_argument('--out', required=True)
     a = ap.parse_args(argv)
