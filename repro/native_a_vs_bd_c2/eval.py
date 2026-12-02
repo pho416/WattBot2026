@@ -422,27 +422,41 @@ class Builder:
     BASE_LIMIT_BYTES = 256_000
     BASE_TARGET_BYTES = 216_000
 
-    def _trim_oversize_base(self, q, ctx, body, key='D_P'):
-        """Shrink ctx[key] (an over-limit context) from its tail until the rendered body fits BASE_TARGET_BYTES; no-op if already within the limit."""
-        size = self.c2.request_bytes(body)
-        if size <= self.BASE_LIMIT_BYTES:
-            return ctx, body, None
+    def _trim_oversize_contexts(self, q, ctx, a_body, bd_body):
+        """Fail-closed size handling. A body whose strict request size exceeds BASE_LIMIT_BYTES cannot be sent at all, so only such contexts change:
+        an oversize A_native (dense) context is cut from its tail to BASE_TARGET_BYTES and the same snippets are removed from D_P (so A stays a
+        subset of D_P); an oversize D_P then loses only its non-dense (supplemental) tail snippets until it fits. In-limit contexts are untouched."""
+        rb = self.c2.request_bytes
+        if rb(a_body) <= self.BASE_LIMIT_BYTES and rb(bd_body) <= self.BASE_LIMIT_BYTES:
+            return ctx, a_body, bd_body, None
         import copy as _copy
 
         def _with(retrieval, snips):
             new = _copy.copy(retrieval)
             new.snippets = list(snips)
             return new
-        snippets = list(ctx[key].snippets)
-        dropped = []
-        while len(snippets) > 1 and size > self.BASE_TARGET_BYTES:
-            dropped.append(snippets.pop().node_id)
-            body = self.native_body(q, _with(ctx[key], snippets))
-            size = self.c2.request_bytes(body)
-        ctx = dict(ctx); ctx[key] = _with(ctx[key], snippets)
-        receipt = {'trimmed': True, 'context': key, 'dropped_node_ids': dropped, 'base_bytes_after': size}
-        self.trim_receipts = getattr(self, 'trim_receipts', {}); self.trim_receipts.setdefault(q.id, {})[key] = receipt
-        return ctx, body, receipt
+        a_snips, d_snips = list(ctx['A_native'].snippets), list(ctx['D_P'].snippets)
+        dropped_a, dropped_d = [], []
+        if rb(a_body) > self.BASE_LIMIT_BYTES:
+            while len(a_snips) > 1 and rb(a_body) > self.BASE_TARGET_BYTES:
+                dropped_a.append(a_snips.pop().node_id)
+                a_body = self.native_body(q, _with(ctx['A_native'], a_snips))
+            gone = set(dropped_a) - {s.node_id for s in a_snips}          # A may repeat a node id: keep it in D_P while any copy stays in A
+            d_snips = [s for s in d_snips if s.node_id not in gone]
+        bd_body = self.native_body(q, _with(ctx['D_P'], d_snips))
+        if rb(bd_body) > self.BASE_LIMIT_BYTES:
+            a_ids = {s.node_id for s in a_snips}
+            i = len(d_snips) - 1
+            while i >= 0 and rb(bd_body) > self.BASE_TARGET_BYTES:
+                if d_snips[i].node_id not in a_ids:
+                    dropped_d.append(d_snips.pop(i).node_id)
+                    bd_body = self.native_body(q, _with(ctx['D_P'], d_snips))
+                i -= 1
+        ctx = dict(ctx); ctx['A_native'] = _with(ctx['A_native'], a_snips); ctx['D_P'] = _with(ctx['D_P'], d_snips)
+        receipt = {'trimmed': True, 'dropped_from_A_native_and_D_P': dropped_a, 'dropped_from_D_P_only': dropped_d,
+                   'a_bytes_after': rb(a_body), 'bd_bytes_after': rb(bd_body)}
+        self.trim_receipts = getattr(self, 'trim_receipts', {}); self.trim_receipts[q.id] = receipt
+        return ctx, a_body, bd_body, receipt
 
     async def build(self, q, queries, ctx_dir):
         plan = {'question_id': q.id, 'queries': list(queries)}
@@ -457,8 +471,7 @@ class Builder:
         ctx = contexts[q.id]
         a_body = self.native_body(q, ctx['A_native'])
         bd_body = self.native_body(q, ctx['D_P'])
-        ctx, a_body, _ = self._trim_oversize_base(q, ctx, a_body, 'A_native')
-        ctx, bd_body, trim_receipt = self._trim_oversize_base(q, ctx, bd_body, 'D_P')
+        ctx, a_body, bd_body, trim_receipt = self._trim_oversize_contexts(q, ctx, a_body, bd_body)
         bd_nodes = [s.node_id for s in ctx['D_P'].snippets]
         c2_body, c2_receipt = self.c2.prepare_native_arm_request(
             'BD_C2', bd_body, root=ROOT, parsed=self.parsed, sources=self.sources, node_ids=bd_nodes,
