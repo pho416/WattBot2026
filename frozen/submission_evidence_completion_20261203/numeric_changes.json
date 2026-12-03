@@ -1,0 +1,37 @@
+[
+ {
+  "id": "q077",
+  "unit": "round trips",
+  "original": ">10,000",
+  "normalized": ">10000",
+  "rule": "thousands_separator"
+ },
+ {
+  "id": "q269",
+  "unit": "tCO2e",
+  "original": "1,247.61",
+  "normalized": "1247.61",
+  "rule": "thousands_separator"
+ },
+ {
+  "id": "q316",
+  "unit": "parameters",
+  "original": "8B",
+  "normalized": "8000000000",
+  "rule": "magnitude_suffix"
+ },
+ {
+  "id": "q317",
+  "unit": "parameters",
+  "original": "101B",
+  "normalized": "101000000000",
+  "rule": "magnitude_suffix"
+ },
+ {
+  "id": "q530",
+  "unit": "metric tons",
+  "original": "47,400",
+  "normalized": "47400",
+  "rule": "thousands_separator"
+ }
+]

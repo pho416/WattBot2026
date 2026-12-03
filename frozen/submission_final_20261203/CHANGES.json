@@ -1,0 +1,21 @@
+{
+ "base": "/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026/outputs/submission_evidence_completion_20261203/submission_evidence_completion.csv",
+ "base_sha256": "15a974904b37573dc466b2f0adf460a6274677462003ed086bac9fe0048eac69",
+ "final_sha256": "d7673bcdd9ffc4474a2c924678097ae1a99fcc73ae6b0847e299fc322ec66e28",
+ "changes": [
+  {
+   "id": "q077",
+   "from": ">10000",
+   "to": "10000",
+   "unit": "round trips",
+   "rule": "comparator_stripping"
+  },
+  {
+   "id": "q495",
+   "from": ">600",
+   "to": "600",
+   "unit": "Watts",
+   "rule": "comparator_stripping"
+  }
+ ]
+}

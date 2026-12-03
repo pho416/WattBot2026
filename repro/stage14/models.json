@@ -1,0 +1,32 @@
+{
+  "R0": {
+    "model": "google/deplot",
+    "revision": "6e76d62430da16986be3426bae32301fb9115397",
+    "status": "archived",
+    "architecture": "Pix2Struct"
+  },
+  "R1": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "license": "Apache-2.0",
+    "published_weight_bytes": 19306310880,
+    "runtime": "Transformers"
+  },
+  "R2": {
+    "model": "opendatalab/ChartVerse-8B",
+    "revision": "4fb8561ef7173d122095456477d28f1416f31a0b",
+    "architecture": "Qwen3VLForConditionalGeneration",
+    "license": "Apache-2.0",
+    "published_weight_bytes": 17534339512,
+    "runtime": "Transformers"
+  },
+  "R3": {
+    "model": "PaddlePaddle/PP-Chart2Table",
+    "revision": "c3b56301c8bd63a82bcc602927e0f797d9f38096",
+    "architecture": "GOTQwenForCausalLM",
+    "license": "Apache-2.0",
+    "published_weight_bytes": 1432119141,
+    "runtime": "PaddleOCR ChartParsing"
+  }
+}

@@ -30,7 +30,7 @@ from decimal import Decimal
 from pathlib import Path
 
 W = Path(__file__).resolve().parents[2]
-ROOT = Path(os.environ.get('WATTBOT_ASSET_ROOT', '/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026'))
+ROOT = Path(os.environ.get('WATTBOT_ASSET_ROOT', str(Path(__file__).resolve().parents[2])))
 OUT = ROOT / 'outputs/research/m1_model_compare_20261203'
 B_EXPOSED = ROOT / 'outputs/research/abc_matched_20261202/B'
 COHORT = {  # category labels are analysis strata only (never sent to a model)

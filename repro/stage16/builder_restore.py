@@ -22,7 +22,7 @@ JINA_SNAPSHOT_REL = Path(
 )
 JINA_SAFETENSORS_SHA256 = "17ca06efd886a065d0081912b04c9e27ef5086a9dd09659cce32aa9c84587f23"
 JINA_MODULES_REL = Path("data/phase2/models/hf_native/modules")
-DEFAULT_EXTRACTION_CACHE = Path("/mmlab_students/storageStudents/nguyenvd/utrg-tribc/wattbot_external/stage13_extraction_cache")
+DEFAULT_EXTRACTION_CACHE = Path(os.environ.get('WATTBOT_EXTERNAL', str(Path.home() / 'wattbot_external'))) / 'stage13_extraction_cache'
 
 
 def verify_persistent_jina_assets(root: Path = ROOT) -> tuple[Path, Path]:

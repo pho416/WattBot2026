@@ -1,0 +1,345 @@
+{
+ "q013": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q041": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q042": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q060": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q062": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q067": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q068": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q094": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q106": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q109": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "enriched"
+ },
+ "q114": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q124": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q136": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q144": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "enriched"
+ },
+ "q145": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q239": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q258": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q262": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q263": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q265": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q276": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q304": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q305": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q313": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q379": {
+  "accept": true,
+  "verify": {
+   "type": "direct_numeric",
+   "verified": true,
+   "detail": "schwartz2019"
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "2",
+  "pass": "enriched"
+ },
+ "q408": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q411": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "enriched"
+ },
+ "q412": {
+  "accept": true,
+  "verify": {
+   "type": "computed",
+   "verified": true,
+   "detail": "product(9.0,12.0)"
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "109",
+  "pass": "enriched"
+ },
+ "q500": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "enriched"
+ },
+ "q502": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "fallback"
+ },
+ "q569": {
+  "accept": false,
+  "verify": {
+   "type": "blank",
+   "verified": false
+  },
+  "quorum": true,
+  "decision": "STOP_QUORUM",
+  "recovered": "is_blank",
+  "pass": "enriched"
+ }
+}

@@ -4,7 +4,7 @@ Takes authenticated rendered candidate figure images plus caption, source contex
 and localized question requirement, and computes pointwise P(yes) from the
 official yes/no next-token logits in FP16 on a single GPU.
 
-Weights are stored ONLY under /mmlab_students/storageStudents/nguyenvd/utrg-tribc/.
+Weights are stored under $WATTBOT_EXTERNAL (default ~/wattbot_external).
 Never mutates frozen V6 perception or canonical retrieval.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 MODEL_ID = "Qwen/Qwen3-VL-Reranker-2B"
-DEFAULT_HF_HOME = Path("/mmlab_students/storageStudents/nguyenvd/utrg-tribc/wattbot_external/stage14_rafr/hf_cache")
+DEFAULT_HF_HOME = Path(os.environ.get('WATTBOT_EXTERNAL', str(Path.home() / 'wattbot_external'))) / 'stage14_rafr' / 'hf_cache'
 SYSTEM_PROMPT = (
     'Judge whether the Document meets the requirements based on the Query and the Instruct provided. '
     'Note that the answer can only be "yes" or "no".'

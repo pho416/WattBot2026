@@ -27,7 +27,7 @@ from decimal import Decimal
 from pathlib import Path
 
 W = Path(__file__).resolve().parents[2]
-ROOT = Path(os.environ.get('WATTBOT_ASSET_ROOT', '/mmlab_students/storageStudents/nguyenvd/utrg-tribc/WattBot2026'))
+ROOT = Path(os.environ.get('WATTBOT_ASSET_ROOT', str(Path(__file__).resolve().parents[2])))
 B_FULL = ROOT / 'outputs/submission_evirag_retrieval_20261202'
 B_EXPOSED = ROOT / 'outputs/research/abc_matched_20261202/B'
 

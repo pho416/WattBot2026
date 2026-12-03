@@ -1,0 +1,157 @@
+{
+  "method": "Each anchor and positive assert the same synthetic fact; each negative changes one material claim. No gold answers or held-out content.",
+  "cases": [
+    {
+      "id": "scope_1",
+      "category": "scope",
+      "anchor": "The reported 40 kilograms of CO2 refers to operational emissions excluding manufacturing.",
+      "positive": "The reported 40 kg of CO2 is operational emissions, excluding production.",
+      "negative": "The reported 40 kilograms of CO2 refers to lifecycle emissions including manufacturing."
+    },
+    {
+      "id": "scope_2",
+      "category": "scope",
+      "anchor": "The reported 120 liters of water is on-site use, excluding electricity generation.",
+      "positive": "The reported 120 L of water is on-site use and excludes power generation.",
+      "negative": "The reported 120 liters of water includes electricity generation and is not limited to on-site use."
+    },
+    {
+      "id": "stat_1",
+      "category": "statistical_quantity",
+      "anchor": "The requested summary statistic is the mean energy use of 2.907 kilowatt-hours.",
+      "positive": "The requested statistic is average energy consumption, 2.907 kWh.",
+      "negative": "The requested summary statistic is the maximum energy use of 2.907 kilowatt-hours."
+    },
+    {
+      "id": "stat_2",
+      "category": "statistical_quantity",
+      "anchor": "The reported statistic is the median emissions per model, 18 tonnes of CO2.",
+      "positive": "The statistic reported is median emissions per model: 18 tonnes of CO2.",
+      "negative": "The reported statistic is the mean emissions per model, 18 tonnes of CO2."
+    },
+    {
+      "id": "entity_1",
+      "category": "entity",
+      "anchor": "This measurement is for Model Alpha, which consumed 650 kilowatt-hours for training.",
+      "positive": "This measurement concerns training Model Alpha, which used 650 kWh.",
+      "negative": "This measurement is for Model Beta, which consumed 650 kilowatt-hours for training."
+    },
+    {
+      "id": "entity_2",
+      "category": "entity",
+      "anchor": "This measurement is for the Oak site, which emitted 21 tonnes during operation.",
+      "positive": "This measurement concerns the Oak site, with operational emissions of 21 tonnes.",
+      "negative": "This measurement is for the Pine site, which emitted 21 tonnes during operation."
+    },
+    {
+      "id": "time_1",
+      "category": "time",
+      "anchor": "The reporting year for the facility measurement of 90 megawatt-hours is 2021.",
+      "positive": "The facility measurement of 90 MWh is reported for 2021.",
+      "negative": "The reporting year for the facility measurement of 90 megawatt-hours is 2022."
+    },
+    {
+      "id": "time_2",
+      "category": "time",
+      "anchor": "Annual emissions declined from 30 tonnes in 2019 to 20 tonnes in 2020.",
+      "positive": "Emissions dropped from 30 tonnes in 2019 to 20 tonnes in 2020.",
+      "negative": "Annual emissions declined from 30 tonnes in 2020 to 20 tonnes in 2019."
+    },
+    {
+      "id": "unit_1",
+      "category": "units",
+      "anchor": "The reported measurement is power demand of 400 kilowatts.",
+      "positive": "The measured quantity is power demand, reported as 400 kW.",
+      "negative": "The reported measurement is energy consumption of 400 kilowatt-hours."
+    },
+    {
+      "id": "unit_2",
+      "category": "units",
+      "anchor": "Water use was 4 liters per kilowatt-hour.",
+      "positive": "For each kilowatt-hour, 4 liters of water were used.",
+      "negative": "Water use was 4 kilowatt-hours per liter."
+    },
+    {
+      "id": "num_1",
+      "category": "numerical_meaning",
+      "anchor": "The loss fell by 20 percent from its starting value.",
+      "positive": "The loss decreased by one fifth relative to its starting level.",
+      "negative": "The loss rose by 20 percent from its starting value."
+    },
+    {
+      "id": "num_2",
+      "category": "numerical_meaning",
+      "anchor": "The probability increased from 20 percent to 25 percent, a rise of 5 percentage points.",
+      "positive": "Probability rose by five percentage points, from 20% to 25%.",
+      "negative": "The probability increased from 20 percent to 25 percent, a rise of 5 percent relative."
+    },
+    {
+      "id": "order_1",
+      "category": "operand_order",
+      "anchor": "The ratio of Model A emissions to Model B emissions is 4 to 1.",
+      "positive": "Model A emits four times as much as Model B.",
+      "negative": "The ratio of Model B emissions to Model A emissions is 4 to 1."
+    },
+    {
+      "id": "order_2",
+      "category": "operand_order",
+      "anchor": "Subtract the 2019 total from the 2020 total.",
+      "positive": "Compute the 2020 total minus the 2019 total.",
+      "negative": "Subtract the 2020 total from the 2019 total."
+    },
+    {
+      "id": "reported_1",
+      "category": "reported_vs_derived",
+      "anchor": "The source reports a value of 40, while the quotient of the listed inputs is 40.1.",
+      "positive": "The reported figure is 40; dividing the stated inputs gives 40.1.",
+      "negative": "The source reports a value of 40.1, while the quotient of the listed inputs is 40."
+    },
+    {
+      "id": "reported_2",
+      "category": "reported_vs_derived",
+      "anchor": "The table reports a rounded mean of 2.9, and the more precise calculation is 2.907.",
+      "positive": "The displayed mean is 2.9; computing it more precisely gives 2.907.",
+      "negative": "The table reports a rounded mean of 2.907, and the more precise calculation is 2.9."
+    },
+    {
+      "id": "causal_1",
+      "category": "causality",
+      "anchor": "The observed causal direction is cooling reducing energy use.",
+      "positive": "The reported cause is cooling, which decreased energy consumption.",
+      "negative": "The observed causal direction is energy use reducing cooling."
+    },
+    {
+      "id": "causal_2",
+      "category": "causality",
+      "anchor": "The study observed a correlation between temperature and energy use but did not establish causation.",
+      "positive": "Temperature and energy use were associated; the study did not prove that either caused the other.",
+      "negative": "The study established that temperature caused energy use to increase."
+    }
+  ],
+  "ambiguous_diagnostics": [
+    {
+      "id": "amb_1",
+      "category": "scope",
+      "anchor": "A model used 100 liters of water.",
+      "candidate_a": "The model used 100 liters of water on site.",
+      "candidate_b": "The model used 100 liters of water across its lifecycle.",
+      "ambiguity": "The anchor does not specify the scope; neither candidate is established."
+    },
+    {
+      "id": "amb_2",
+      "category": "statistical_quantity",
+      "anchor": "The paper gives a value of 2.9 kilowatt-hours.",
+      "candidate_a": "The paper reports a 2.9 kWh mean.",
+      "candidate_b": "The paper reports a 2.9 kWh maximum.",
+      "ambiguity": "The anchor does not identify the statistical quantity."
+    },
+    {
+      "id": "amb_3",
+      "category": "causality",
+      "anchor": "Temperature and energy use increased together.",
+      "candidate_a": "Temperature caused the rise in energy use.",
+      "candidate_b": "Energy use caused the rise in temperature.",
+      "ambiguity": "Co-movement alone establishes neither causal direction."
+    }
+  ]
+}

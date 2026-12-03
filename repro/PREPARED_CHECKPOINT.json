@@ -1,0 +1,36 @@
+{
+  "base_commit": "fc986c19a2c3853b58e331f41a86af065518977c",
+  "commit": "d228af95ff7c4a4f6b7a8ef269126026265aae1d",
+  "tree": "0a4d32579afc7eb43a67db1f51f00696a13b8f04",
+  "target_ref": "refs/heads/main",
+  "allowlist_paths": 245,
+  "complete_tree_files": 259,
+  "complete_tree_bytes": 2669249,
+  "reviewed_staged_diff_bytes": 2731271,
+  "reviewed_staged_diff_sha256": "5f96675187af6bae21dd946f221fa5dd604ae27b1c5bd7c5f7b6be4b4dab7b6e",
+  "security_findings": [],
+  "staged_deletions": [],
+  "clean_archive_validation": [
+    {
+      "script": "verify_artifacts.py",
+      "args": [],
+      "exit_code": 0,
+      "stdout": "{\n  \"included_files_checked\": 243,\n  \"external_checks\": [],\n  \"errors\": []\n}\n",
+      "stderr": ""
+    },
+    {
+      "script": "run_safe_offline_tests.py",
+      "args": [
+        "--suite",
+        "smoke"
+      ],
+      "exit_code": 0,
+      "stdout": "...                                                                      [100%]\n3 passed in 0.16s\n",
+      "stderr": ""
+    }
+  ],
+  "original_index_sha256_preserved": true,
+  "original_local_head_preserved": true,
+  "author": "pho416 <187207682+pho416@users.noreply.github.com>",
+  "note": "Local preparation receipt created after tree/commit construction, outside published payload to avoid recursive self-reference."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "wattbot-stage14-screen-v1",
+  "classification": {
+    "prompt": "Classify the image. A data chart plots quantitative or categorical data. Tables, maps, diagrams, photos, illustrations and software screens are non-charts. Return a JSON object with is_chart (true, false or null if uncertain), chart_type (line, bar, line+bar, area, area+bar, scatter, box, pie, donut, radar, heatmap, other or null), log_axis (boolean or null) and dual_y_axis (boolean or null).",
+    "max_new_tokens": 192
+  },
+  "evidence": {
+    "prompt": "Extract reusable evidence from the image only. Return one JSON object. Use status (extracted, unsupported, non_chart or uncertain). Extract Cartesian line and bar charts including mixed line+bar only. If extraction is unsupported, return only status. For an extracted chart include chart_type; axes (object with x, y, right_y, each null or an object with title, unit, scale [linear, log, categorical or unknown] and ticks); series (array of objects with name, color, axis [y or right_y], trend [increasing, decreasing, flat, mixed or null], and points [array of [x,y] at visible plotted points or readable grid locations]); highest_series; crossing (yes, no or null); relations (array of concise visual observations, including extrema and relative ordering if discernible). Use null or omit unreadable values. Preserve visible units and categories. Represent printed numbers exactly. Approximate only where justified by the plotted geometry. Do not extrapolate beyond the visible chart.",
+    "max_new_tokens": 1200
+  },
+  "paddle": {"interface": "ChartParsing", "engine": "paddle_dynamic", "batch_size": 1},
+  "sampling": {"batch_size": 1, "do_sample": false, "qwen_enable_thinking": false},
+  "matching": {
+    "series": "Unique normalized exact binding with aliases published in evaluate.py. Unnamed single-series headers may receive separate positional credit only on eligible single-axis figures.",
+    "x": "Categorical equality after normalization. Numeric distance at most 5% of a series annotated x span, measured in log10 coordinates for P01. Maximize one-to-one matches, then minimize x distance. Ignore duplicated prediction x positions.",
+    "y": "Exact normalized value for P03, 5% relative for P10, otherwise 5% of annotated y span. P06 uses 0.6 for left axis and 3 for right. Score y in reference coordinate units.",
+    "unmatched": "An unmatched reference is missing. A matching x with wrong y is a numerical error. Unmatched predictions are unverified because positive point annotations are sparse. Claims on true non-charts are unsupported.",
+    "derived": "Report relations separately from direct observations. A finite shared x grid supports sampled ordering only. No extrapolation across unshared x coordinates or beyond the plotted extent."
+  },
+  "scope": {
+    "R0": {"archived_extraction": 18},
+    "R1": {"classification": 58, "evidence": 18},
+    "R2": {"classification": 58, "evidence": 18},
+    "R3": {"table": 18}
+  }
+}
