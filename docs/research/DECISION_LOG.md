@@ -61,3 +61,16 @@ Convention: append one entry per experiment or restoration. Fields: **Date | Cha
 - Two provider responses without usage (q313, q262) -> uncertain, counted at full reservation, never retried; two builder byte-limit
   refusals (q062, q304) kept base.
 - Candidate outputs/submission_evirag_retrieval_20261202/submission_evirag_retrieval.csv (not uploaded); spend 0.266146 of 0.333216.
+
+## 2026-12-03 — M1 model comparison on B's enriched exposed contexts
+- **Setup:** 14-question exposed cohort (+6 extra controls for Qwen). Bodies are the hash-verified B production-sample requests with only the model and provider swapped; identical post-processing. Harness: `repro/cp_runtime/m1_model_compare.py`. Record: `outputs/research/m1_model_compare_20261203/RESULTS.md`.
+- **Single sample (official / correct / citation F1):**
+  - DeepSeek V4.1 Flash (saved): 0.723 / 9 / 0.952.
+  - GLM 5.3 Flash: 0.708 / 9 with reasoning off; 0.570 / 7 with reasoning on. Contract failures: 1 and 3. On wafer/us, `effort` is ignored; only `enabled` turns reasoning on.
+  - Qwen3.8 Flash: 0.883 / 12 / 0.952.
+- **Replication:** only q103 (evaporation) replicates for Qwen. The q441 and q045 gains reverted on a second sample (sampling variance DeepSeek also shows). Extra controls: Qwen 6/6, Δ +0.006.
+- **gold_last permutation** (decisive-source blocks moved to 73–97% of context, blocks byte-identical) on 8 competing-measurement questions: DeepSeek 8/8, Qwen 8/8, 0 distractor picks. No placement dependence.
+- **Complementarity:** a single one-directional fix (q103) that a heterogeneous majority vote would not recover. Heterogeneous reasoning not justified.
+- **Model × representation:** pending the binding experiment's corrected T1/G2 records. Byte-identical addendum replay is implemented and verified on the q029 pilot.
+- **Spend:** USD 0.231203. Initial phase 0.184179 (cap 0.20); Qwen expansion 0.047024.
+- **Decision:** DeepSeek V4.1 Flash retained as M1. No submission changed; nothing uploaded.
