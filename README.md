@@ -1,44 +1,143 @@
-# WattBot2026 — final project archive
+# WattBot2026 — scientific QA over 122 AI-sustainability papers
 
-**Final Kaggle score: 0.904** (confirmed). Development is closed; this repository is preserved for coursework, presentation,
-demonstration and future research. Release tag: `wattbot2026-final-0.904`.
+Final Kaggle score **0.904** (confirmed). Development is closed; the repository is kept for coursework, demos and research.
+Tags: `wattbot2026-final-0.904` (archival, unchanged) and `wattbot2026-final-0.904-usability` (this documentation/CLI).
 
-Final submission: `frozen/submission_final_20261203/submission_final.csv`, SHA256
-`d7673bcdd9ffc4474a2c924678097ae1a99fcc73ae6b0847e299fc322ec66e28` (317 rows, `test_Q.csv` order). Do not regenerate it.
+**Two different things you can do** — do not confuse them:
+
+| | What it is | Needs | Costs |
+|---|---|---|---|
+| **A. Live inference** (`python -m wattbot ask …`) | runs the frozen `candidate_v2` pipeline on any question | assets (corpus, indexes, Jina model), OpenRouter key; GPU only for the optional multimodal mode | paid API calls |
+| **B. Offline reproduction of the 0.904 CSV** | re-derives the submitted file from frozen artifacts | nothing but Python | free |
+
+The submitted 0.904 file is **not** the output of one live run: it combines the `candidate_v2` run with selective post-production
+interventions (EviRAG-derived regeneration, two visual-recovery answers, a serialization rule) and provider responses that cannot be
+re-obtained exactly. Live runs are stochastic. See `frozen/submission_final_20261203/PROVENANCE.md`.
 
 ## 1. Task
-WattBot 2026 (Kaggle): answer questions about the energy / water / carbon footprint of AI from a fixed corpus of 122 scientific
-papers and reports. Each row needs `answer_value`, `answer_unit`, `ref_id` (supporting documents) and an explanation; scoring
-(`Score.py`) combines value correctness, citation F1 and abstention handling.
+WattBot 2026 (Kaggle): answer questions about the energy, water and carbon footprint of AI using a fixed corpus of 122 papers/reports.
+Each answer has `answer_value`, `answer_unit`, supporting `ref_id`s and an explanation; scoring (`Score.py`) combines value
+correctness, citation F1 and abstention handling.
 
-## 2. Final production architecture (used in the 0.904 submission)
-Profile `candidate_v2`, effective-config fingerprint `7c9078d4` (`configs/authoritative_pipeline.json`,
-`repro/cp_runtime/pipeline_config.py`, `docs/research/AUTHORITATIVE_PIPELINE.md`):
+## 2. Architecture (what the live pipeline runs)
+Profile `candidate_v2`, config fingerprint `7c9078d4` (`configs/authoritative_pipeline.json`):
+planner → guarded query repair → B5 retrieval (BM25 + BM25L + Jina-dense over KohakuRAG nodes, RRF, depth 192) → Packer V2 →
+evidence recovery (BD_C2, source-local, table/child recovery) → *conditional RAFR visual evidence (optional, GPU)* → pinned M1 prompt
+(DeepSeek V4.1 Flash via OpenRouter, Scope v2) → citation grounding → tolerance-E5 selection → deterministic verifier → Layer-2
+citation lock → serialization. Details: `docs/research/AUTHORITATIVE_PIPELINE.md`. Borrowed mechanisms (KohakuRAG, EviRAG, …) are
+credited in `docs/UPSTREAM.md`; no original contribution is claimed for them.
 
-planner (P0) → guarded query repair → B5 retrieval (depth-192 BM25 + BM25L fusion over KohakuRAG nodes, RRF) → Packer V2 with query
-top-1 protection → BD_C2 evidence recovery → source-local query recovery → conditional RAFR / A1-E0 visual evidence → R-v2 table +
-child recovery → placement → pinned M1 request (DeepSeek V4.1 Flash) with Scope v2 prompt → parse + citation grounding → tolerance-E5
-answer selection → deterministic contrastive verifier → Layer 2 answer-locked citation → export / numeric serialization.
+## 3. Quick start
+```bash
+git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026      # private repo: needs access
+# B. offline, free, no assets needed (any Python >= 3.9):
+python tools/verify_final_submission.py
+python frozen/assemble_portable.py /tmp/final.csv        # prints sha256 ... MATCH
+# A. live inference (after section 4):
+python -m wattbot ask --check
+python -m wattbot ask --question "How much water does training GPT-3 consume?" --unit liters --budget-usd 0.05 --visual off --dry-run
+python -m wattbot ask --question "How much water does training GPT-3 consume?" --unit liters --budget-usd 0.05 --visual off --yes-spend
+```
 
-Post-production stages that produced the final CSV (`frozen/submission_final_20261203/PROVENANCE.md`, `CHANGES.json`, `assemble.py`):
-1. EviRAG-derived strategy-diverse E5 regeneration and role-based retrieval (selective regeneration) → 0.897 / 0.899 partial-B submissions
-   (`frozen/submission_lineage/`).
-2. Two question-specific visual-recovery answers (q379, q412) → `frozen/submission_evidence_completion_20261203/`.
-3. One gold-independent serialization rule (strip `>`/`<` comparators when the unit is a measurement) on q077 and q495 → final CSV.
+## 4. Installation (live inference)
+**Platform.** Linux x86_64, Python 3.11 (the pins in `repro/migration/requirements-core-linux.txt` were resolved for 3.11; 3.12+ untested).
+**Status of this section:** the scripts below were written from the repository's own pinned files and commands but have **not been executed
+on a clean machine**. `ask`'s input handling, budget guards and output formatting are unit-tested offline (`tests/test_ask_cli.py`);
+the full retrieval/generation path was last run on the original server before it was cleaned up.
 
-Everything else listed in `docs/research/DECISION_LOG.md` as REJECTED / HOLD / opt-in (slot verifier, answerability verifier,
-Scope v2.1/v3, claim graph, alternative generators, …) is **research-only** and not part of the submission.
+### 4.1 Mandatory
+| Step | Command | Notes |
+|---|---|---|
+| Python env + pinned deps + KohakuRAG@`f3d27c8d` | `bash scripts/setup_env.sh` | creates `.venv`, installs CPU torch stack, clones KohakuRAG into `outputs/research/linux_migration_20261115/upstream/kohaku` |
+| OpenRouter key | `cp .env.example .env.openrouter` and fill in, or `export OPENROUTER_API_KEY=...` | never committed (git-ignored) |
+| Competition files | download `train_QA.csv`, `test_Q.csv`, `Score.py` from Kaggle into `data/raw/` | not redistributed; only needed for `--id/--ids/--all` and scoring |
+| Corpus, parsing, BM25 | `bash scripts/prepare_corpus.sh` | downloads 122 PDFs (~320 MB) from the public sources in `frozen/corpus/metadata.csv`, parses, builds `indexes/bm25` |
+| Jina embeddings v3 | `bash scripts/prepare_models.sh` | ~1.4 GB, revision `ab036b02…` |
+| Native KohakuRAG index | `python scripts/build_indexes.py native` | **slow, unverified** (embeds the whole corpus on CPU; wraps `wattbot.kohaku_live.prepare`) |
+| FTS5 lexical sidecar | `python scripts/build_indexes.py sidecar` | **unverified**; wraps the Stage 8D builder; the production lexical retrieval reads it |
+| Check | `python -m wattbot ask --check` | lists every missing asset with the fix |
 
-**Reproducibility caveat.** The model calls went to a third-party provider (OpenRouter, `wafer/us` pinned). Live re-runs are stochastic and
-provider behaviour may change; the submission is reproduced from the frozen CSVs, not from live calls. `assemble.py` re-derives the final
-CSV from the frozen evidence-completion CSV with zero paid calls.
+**Important caveat on indexes.** The original native index was built from a specific corpus snapshot and is bound by hash
+(`docs/ASSET_MANIFEST.md`: chunks `190cc354…`, parse manifest `34ef6121…`, index manifest `33b17c7e…`). Re-downloaded PDFs may differ
+from the originals; if the hash gates fail, the rebuilt index is not the production index and results may differ. The original index
+bundle was not archived in this repository (it is ~0.5 GB and rebuildable in principle). Treat the index rebuild as the least-verified step.
 
-## 3. Credit
-KohakuRAG (retrieval substrate, WattBot 2025), EviRAG (E5/graph/roles ideas), PaperQA2, IRCoT, HippoRAG, SuRE and others are upstream
-research; see `docs/UPSTREAM.md` for URLs, SHAs, licenses. No original contribution is claimed for those mechanisms. The original work
-here is the integration, evaluation harness, and the experiments catalogued in `docs/RESEARCH_INDEX.md`.
+### 4.2 Optional: multimodal (visual) mode
+`bash scripts/setup_visual.sh` (delegates to `python -m repro.cp_runtime.visual_setup install/verify`): separate venv, Qwen3.5-9B (A1-E0 figure
+extraction) and Qwen3-VL-Reranker-2B (RAFR), pins in `repro/cp_runtime/visual_manifest.json`. Without it use `--visual off`.
 
-## 4. Repository layout
+### 4.3 Hardware (estimates; not benchmarked on a clean machine)
+| | Text-only | Multimodal |
+|---|---|---|
+| CPU / RAM | 4+ cores (builders force CPU, 4 threads); ≥ 16 GB RAM (estimate) | same |
+| GPU | none | NVIDIA, driver supporting CUDA 11.8 wheels (historical: torch 2.7.1+cu118); VRAM ≥ 24 GB is an **estimate** from the ~19 GB of weights |
+| Disk | ≈ 4 GB (PDFs 0.3, Jina 1.4, native.db ≈ 0.5, indexes, venv) | + ≈ 20–25 GB (weights + venv) |
+| API | OpenRouter account | same |
+
+## 5. Inference
+`python -m wattbot ask` is a thin wrapper: it writes per-question input files and runs the existing
+`python -m wattbot cp run --profile candidate_v2` once per question in one run directory with a shared spend ledger. It reimplements nothing.
+Spending is refused unless you pass **both** `--budget-usd B` and `--yes-spend`; `--dry-run` shows exactly what would run with no API call.
+Cost reference: the 59-question dev evaluation of an earlier `candidate_v2` configuration cost USD 0.165 (≈ 0.003 per question, 257 calls); per-question latency was not recorded.
+Always set a cap with headroom.
+
+| Goal | Command |
+|---|---|
+| One free-text question | `python -m wattbot ask --question "…" --unit kWh --budget-usd 0.05 --yes-spend` |
+| One dataset id | `python -m wattbot ask --id q003 --budget-usd 0.05 --yes-spend` |
+| Several ids | `python -m wattbot ask --ids q003,q009,q045 --budget-usd 0.20 --yes-spend` |
+| A file (CSV `question[,id,answer_unit]` or JSON list) | `python -m wattbot ask --file my_questions.csv --budget-usd 0.50 --yes-spend --out runs/mine` |
+| Whole test set (317) | `python -m wattbot ask --all --budget-usd 2.00 --yes-spend --out runs/full` |
+| Text-only (no visual stage) | add `--visual off` (output is labelled `text-only`; it is **not** the full pipeline) |
+| Full multimodal | default (`--visual auto`); refuses to start if the GPU/VLM runtime is missing — it never silently downgrades |
+| Resume after a stop | same command with `--resume --out <dir>` (completed answers and the ledger are kept; no automatic paid retry) |
+
+`--unit` matters for numeric questions (the pipeline conditions on the expected unit; default `is_blank`).
+`--all` reproduces the *procedure*, not the 0.904 file (see Section 7).
+
+**Example output**
+```
+[adhoc-001] How much water does training GPT-3 consume?
+  answer      : <value>
+  unit        : <unit>
+  reference   : <ref_id> - <document title>
+  explanation : <one-to-two sentence justification citing the sources>
+  mode        : candidate_v2, text-only (visual stage disabled)
+```
+(format only; placeholders, not output from a real run). Files written to `--out`: `answers.json`, `answers.csv` (official submission columns), `run/`
+(ledger, checkpoint with raw samples, effective config), `logs/`.
+
+## 6. Rebuilding indexes
+See 4.1. Indexes, model caches, PNG caches and virtualenvs are never in Git.
+
+## 7. Offline reproduction of the frozen 0.904 submission (free)
+```bash
+python tools/verify_final_submission.py                       # SHA256, 317 rows, ids, diff vs base == {q077, q495}
+python frozen/assemble_portable.py /tmp/final.csv             # last step only, from the frozen evidence-completion CSV
+python -m pytest -q tests/test_final_submission_integrity.py
+```
+Final SHA256 `d7673bcdd9ffc4474a2c924678097ae1a99fcc73ae6b0847e299fc322ec66e28`. The earlier lineage (0.899/0.897 partial-B CSVs, the
+evidence-completion candidate) is in `frozen/`; the raw provider responses behind them are in the research archives
+(`archive/research_outputs_light.tar.zst`; the larger raw set was kept off-repo). Regenerating them live is not expected to give the same file.
+
+## 8. Troubleshooting
+| Symptom | Cause / fix |
+|---|---|
+| `error: --budget-usd is required` | spending always needs an explicit cap |
+| `cannot run: missing …` | run `python -m wattbot ask --check` and the listed script |
+| `visual venv not found / no NVIDIA GPU` | use `--visual off`, or `bash scripts/setup_visual.sh` on a GPU host |
+| `OPENROUTER_API_KEY is not set` | export it or fill `.env.openrouter` |
+| `Original PDF fingerprint differs` | downloaded PDFs differ from the frozen corpus; use the original corpus bundle |
+| `sqlite3.OperationalError: unable to open database file` | FTS5 sidecar missing: `python scripts/build_indexes.py sidecar` |
+| `refusing: this output directory was started with a different effective configuration` | use a fresh `--out` |
+| a run stops with exit ≠ 0 | see `<out>/logs/<id>.txt`; the shared ledger blocks further calls if a reservation is uncertain — start a fresh `--out` for the remaining ids |
+
+## 9. Results and research
+Key comparisons and negative results: `docs/RESEARCH_INDEX.md`, `docs/research/DECISION_LOG.md`. Limitations: exposed-cohort estimates are small
+and partly design-contaminated; provider nondeterminism; the index rebuild path is unverified; the 0.904 file includes manual-selective
+post-production interventions.
+
+## 10. Repository layout
 | Path | Content |
 |---|---|
 | `wattbot/` | core library (parsing, indexing, retrieval, grounding, serialization, scoring glue, CP/E5/verifier modules) |
@@ -52,36 +151,5 @@ here is the integration, evaluation harness, and the experiments catalogued in `
 | `research_archive/` | Markdown reports and Python scripts of every research run (same relative layout as the former `outputs/`) |
 | `docs/` | architecture, research index, decision log, upstream, restore guide |
 
-## 5. Environment
-Python ≥ 3.11. `pip install -e '.[test,onnx]'` (see `pyproject.toml`, `requirements*.txt`). Heavy optional visual stack
-(`repro/cp_runtime/VISUAL_RUNTIME.md`, `.venv-vlm` / `.venv-paddle` recipes in `repro/migration/`). Set `WATTBOT_ASSET_ROOT`
-and `WATTBOT_EXTERNAL` to the locations of restored assets (defaults: repo root, `~/wattbot_external`). API key only via the
-`OPENROUTER_API_KEY` environment variable — never committed.
 
-## 6. Corpus, preprocessing, index
-`python download_corpus.py` fetches the 122 documents listed in `frozen/corpus/metadata.csv` (copy to `data/raw/`); competition
-question files (`train_QA.csv`, `test_Q.csv`) come from Kaggle. Then `python -m wattbot parse`, `python -m wattbot index …` and the
-KohakuRAG native index build (checked against the hashes in `docs/ASSET_MANIFEST.md`; upstream commit `f3d27c8d`). Index and models are
-rebuildable and are not stored in Git.
-
-## 7. Inference / demo
-```
-python -m repro.cp_runtime.run_profile --help          # candidate_v2 runner (needs API key + restored index)
-python -m repro.cp_runtime.submission --help           # sharded 317-question run
-python -m wattbot --help
-```
-Offline demo (no API, no index): `python frozen/assemble_portable.py /tmp/out.csv` (re-derives the final CSV from the frozen base, checks SHA256), or
-`pytest tests/test_final_submission_integrity.py`.
-
-## 8. Final submission verification
-`python tools/verify_final_submission.py` (checks SHA256, 317 rows, columns, no duplicate ids, diff vs the evidence-completion base is exactly q077, q495).
-
-## 9. Key experimental comparisons / negative results
-See `docs/RESEARCH_INDEX.md` and `docs/research/DECISION_LOG.md`. Headlines: candidate_v2 pipeline ≈0.94 on a 60-question exposed cohort;
-alternative generators (DeepSeek V4 Pro, gpt-oss-120b, Claude Haiku 5.5, GLM, Qwen) did not beat the production generator; answerability
-verifier, slot verifier, Scope v2.1/v3, representative selection, claim-graph and measurement-binding variants were rejected or held;
-visual features changed few answers; BM25 vs BM25L vs dense vs RRF differences were small.
-
-## 10. Limitations
-Exposed-cohort estimates are small and partly design-contaminated; one protected-cohort incident is recorded in the decision log;
-provider nondeterminism; heavy raw API evidence (≈ GBs) is not in Git (see `docs/RESTORE.md`).
+Restoring the archived project: `docs/RESTORE.md`. Upstreams and licenses: `docs/UPSTREAM.md`.

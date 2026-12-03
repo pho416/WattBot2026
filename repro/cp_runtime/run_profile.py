@@ -119,8 +119,12 @@ def run(a) -> int:
                           existing_reservation=Decimal(a.existing_reservation_usd))
     for row in inp['rows']:
         p1 = {} if live else (inp.get('p1_queries_by_q') or {})
+        visual_cfg = None                        # None = production default (RAFR visual + VL reranker enabled)
+        if getattr(a, 'visual', 'auto') == 'off':   # opt-in text-only mode; NOT the full multimodal production pipeline
+            from repro.stage17.submit_pipeline import SubmissionPipelineConfig
+            visual_cfg = SubmissionPipelineConfig(enable_rafr_visual=False, enable_vl_reranker=False)
         build_cp = stage17_builder_with_inputs(row, visual_record=inp['visual_receipts_by_q'][row['id']], build_dir=Path(a.out) / 'build',
-                                               p1_queries_by_q=p1, rafr_cache_seed_dir=a.rafr_cache_seed, packer_top1=use_packer_top1)
+                                               p1_queries_by_q=p1, rafr_cache_seed_dir=a.rafr_cache_seed, packer_top1=use_packer_top1, cfg=visual_cfg)
         rec = runner.run_profile_case(row, profile=a.profile, build_cp_request=build_cp, metadata_index=meta, p1_queries_by_q=(p1 or None),
                                       planner_preset=a.planner_preset, config_fingerprint=eff['fingerprint'],
                                       planner_repair=a.planner_repair, p1_receipts=p1_receipts, verifier=use_verifier, source_local=use_source_local, slot_verifier=use_slot)
@@ -141,6 +145,7 @@ def main(argv=None) -> int:
     r = sub.add_parser('run'); r.add_argument('--profile', choices=['frozen_cp', 'candidate_v2'], required=True)
     r.add_argument('--input', required=True); r.add_argument('--out', required=True)
     r.add_argument('--cap-usd', required=True); r.add_argument('--existing-reservation-usd', default='0')
+    r.add_argument('--visual', choices=['auto', 'off'], default='auto', help="auto = production (conditional RAFR visual evidence); off = text-only, drops the visual stage (not the full pipeline)")
     r.add_argument('--rafr-cache-seed', help='Existing RAFR/V6 cache dir copied into each build\'s run-local cache'); r.add_argument('--planner-preset', choices=['P0', 'P1'], default='P0', help='P0 = historical baseline (default); P1 = opt-in EXPERIMENTAL reasoning-disabled planner challenger'); r.add_argument('--planner-repair', choices=['historical', 'live_p1'], default=None, help='default per profile from the registry (frozen_cp: historical; candidate_v2: live_p1). historical = saved P1 receipts or deterministic fallback; live_p1 = conditional live P1 candidate (<=1 budgeted call per repair-eligible question)'); r.add_argument('--historical-p1-receipts', help='live_p1 only: saved P1 receipts JSONL, reused only when authenticated (question, config hash, effective request)'); r.add_argument('--verifier', choices=['on', 'off'], default=None, help='deterministic contrastive verifier (candidate_v2 only); default per profile from the registry'); r.add_argument('--packer-top1', choices=['on', 'off'], default=None, help='Packer V2 query top-1 admission (candidate_v2 only); default per profile from the registry'); r.add_argument('--source-local', choices=['on', 'off'], default=None, help='source-local query recovery (candidate_v2 only); default per profile from the registry'); r.add_argument('--slot-verifier', choices=['on', 'off'], default=None, help='answer-slot boundary verifier (candidate_v2 only, opt-in); default per profile from the registry'); r.add_argument('--live', action='store_true'); r.add_argument('--i-authorize-paid-calls', action='store_true')
     a = ap.parse_args(argv)
     if a.cmd == 'assemble-input':
