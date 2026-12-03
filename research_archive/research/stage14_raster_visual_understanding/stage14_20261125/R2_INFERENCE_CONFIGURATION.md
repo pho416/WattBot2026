@@ -1,0 +1,15 @@
+# ChartVerse inference configuration
+
+The published ChartVerse checkpoint at `4fb8561ef7173d122095456477d28f1416f31a0b` documents Transformers inference and recommends a 16,384-token budget in its worked reasoning example. Its bundled Jinja template unconditionally opens the assistant's think block. The template has no publisher-provided direct-answer switch. [Pinned ChartVerse model card](https://huggingface.co/opendatalab/ChartVerse-8B/blob/4fb8561ef7173d122095456477d28f1416f31a0b/README.md) [Pinned chat template](https://huggingface.co/opendatalab/ChartVerse-8B/blob/4fb8561ef7173d122095456477d28f1416f31a0b/chat_template.jinja)
+
+The four published-template smoke requests all executed. q511 classification and N01 classification consumed 192 tokens each without emitting a complete response, and q511 evidence consumed 1,200 tokens without completing its JSON. None of those three streams terminated in EOS. N01 evidence emitted a parseable response and terminated at 279 tokens. See `attempts/R2_published_template` for the raw attempts.
+
+The Stage 14 direct-answer protocol uses the documented Transformers inference path with a local template adaptation that supplies an empty think block. It retains the checkpoint, task wording, JSON schema and deterministic generation. The 192-token classification and 1,200-token evidence limits match Qwen's original screening and cover the intended compact answer shapes without allocating a reasoning budget. Results apply to this direct-answer configuration. The publisher's reasoning-mode results require separate evidence.
+
+The direct-answer smoke uses q511 and N01 for both tasks. Assess whether each request executed, terminated and produced a task-parseable answer. Compare correctness separately against the frozen references. Retain all responses and token IDs. An output that hits its limit without EOS is classified as truncated and contributes no valid claims to the evaluator. Preserve each of the four smoke responses for the screening if the configuration passes.
+
+## JSON-prefill amendment
+
+The empty-think-only smoke was operational and still generated substantial free-form analysis. Its raw output and settings are archived under `attempts/R2_empty_think_prefix`. Both classification requests and q511 evidence reached their caps without EOS. N01 evidence generated 147 seconds of output. The audit preserves the distinction between transport, completion and answer validity.
+
+The next configuration retains the exact published template and uses Transformers' supported `continue_final_message` path. The assistant prefix supplies only the opening JSON key, `is_chart` or `status`. Each value remains model-generated. A local tokenizer check confirmed the rendered assistant text closes the empty think block and ends with the opening key. The completed response and generated continuation are stored separately, along with the unchanged generation token IDs. The generation and matching budgets otherwise remain fixed. [Transformers JSON prefill documentation](https://huggingface.co/docs/transformers/chat_templating#continue_final_message)

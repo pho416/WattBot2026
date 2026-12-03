@@ -1,0 +1,7 @@
+# Step 04 trust and identity plan (written before source edits)
+
+- The Step 1 typed contract and Step 2 typed coverage remain the only semantic inputs. A Step 3 typed report is retained only for the current question; its existing public dictionary stays unchanged.
+- A supported navigation group requires a valid question/unit hash, successful supported rows, exact bridge identities, and exact anchors. Original anchors reconcile by node, document, page, source SHA-256, source kind, text and offsets to the legacy proof packet. A legacy text-dedup collision is excluded rather than guessed.
+- Recovered packets are eligible only from a successful, complete typed Step 3 report, uniquely identified, source verified, and used by a supported final chain. Their exact packets must be appended to the same list passed to proof prompt and verifier. The existing verifier remains authoritative.
+- Navigation is JSON, nonauthoritative and bounded to 8,192 UTF-8 bytes. Only whole chain groups are admitted. Original proof packets and source-bound schema have priority; full API request validation must pass before adding navigation. OFF takes the historical path without prompt serialization, packet changes or new requests.
+- Missing or malformed contracts/coverage/recovery and unresolved or contradicted links produce a diagnostic skip or warning, never a fabricated supported chain. Step 03's real U-net/LIDC outcome remains unresolved.

@@ -1,0 +1,36 @@
+# Post-evaluation diagnosis of candidate_v2 (59 exposed dev questions), offline, zero paid calls
+Inputs frozen first (FREEZE_MANIFEST.json: git HEAD, 8 recent commits, 6 pre-existing tracked modifications, config, SHA-256 of 141 artifacts, files chmod 444). Aggregate reproduced with the unchanged Score.py row_bits/ref_prf (0.75/0.20/0.05): 0.917684 unrounded per-sample precision (0.917681 as reported with 4-decimal per-question rounding); selected-sample score equals final score for every question without a Layer 2 change (0 mismatches). Spend unchanged: USD 0.816823625.
+Correction to the earlier evaluation report: it said P1 activated 0 times because P0 was valid. That read the builder's re-evaluated receipt. The authoritative profile-level planner_repair record shows P0 hit `finish_reason=length` in 16/59 live calls; guarded repair fired on 14 (13 deterministic clause fallback, 1 P1-rejected fallback) and **P1 activated on 4: q149, q156, q451, q515, exactly the historically eligible set**. The original report is immutable and its P1 sentence is superseded by this one.
+
+## 1. Representative oracles (only genuinely observed samples; gold used for scoring only)
+| ceiling | questions with alternatives | differing citation sets | positive gain | mean raw selected -> oracle | mean over final Layer 2 output -> oracle | citation F1 final -> oracle | answer_value changes |
+|---|---|---|---|---|---|---|---|
+| R1 exact-answer representative (fallback preserved) | 57 | 3 (q025, q138, q252) | **1 (q025)** | 0.9152 -> 0.9163 | 0.9177 -> **0.9188 (+0.0011)** | 0.9062 -> 0.9119 | none |
+| R1 alt (fallback allows exact duplicates of sample 1) | 59 | 3 | 1 | same | same | same | none |
+| R2 winning tolerance cluster | 57 | 3 | 1 | same as R1 | same as R1 | same | **none** (tolerance clusters here contain no differing answer values beyond R1) |
+| R3 full observed pool | 59 | 7 | 3 (q025, q052, q293) | 0.9152 -> 0.9418 | 0.9177 -> **0.9442 (+0.0265)** | 0.9062 -> 0.9119 | q052, q293 (both numeric/value-correctness flips) |
+Named questions: q150 (3 eligible, identical citation sets, already 1.000: its win vs history came from the pool, not a representative), q025 (the only R1 gain: 2 of 3 eligible cite an extra wu2021b; best 1.000 vs 0.933), q190 (eligible = 3 CodeCarbon samples, identical citations, all miss luccioni2024: gain 0), q156 (fallback, eligible = sample 1 only, gain 0; exact duplicates of its value share citations).
+Remaining gap to the 0.942897 baseline after Layer 2 is 0.0252; the R1 ceiling closes 0.0011 of it (4%). R3's ceiling exceeds the baseline but needs minority-answer adjudication (below). Raw gains are not Layer 2 results: an alternative representative would need its own Layer 2 run; none is assumed.
+R3 generation vs selection: of 12 questions below 1.0, citation-only 7, **selection failures 2** (q052: 2.9 present once vs 2.907 x3; q293: 'real income effect' once vs 'income effect' x3), **generation failures 3** (q009, q029, q221: no correct answer in any observed sample).
+Adjudication risk (ADJUDICATION_RISK.json): 10 pools disagree; majority right/minority wrong 5, minority right/majority wrong 2 (q052, q293), both present-right 2, neither 1. Gold-free adjudication would have to find the 2 minority wins without overturning the 5 correct majorities.
+
+## 2. Component isolation (saved fresh pools)
+- Exact vs tolerance E5 replay: **0 changed selections, 0 changed answer values**. One censored case: q023 (33.33 x2 + 33.3: tolerance stopped at 3 samples; exact E5 would need more samples that were never generated; both correct). The 119.5/119.3 merge the tolerance rule targets did not occur in this run.
+- Layer 2: invoked on 9, applied 2 (q009 0.05->0.13, q171 0.9333->1.0), unchanged 7; net +0.1467 points (+0.0025 mean); 0 errors; selected-sample value equals final value for all 9.
+- Subsets: historical-request match (15): baseline 0.9167 -> candidate_v2 0.8796 (-0.0371; 4 wins, 1 loss); mismatch (44): 0.9518 -> 0.9307 (-0.0212; 3 wins, 3 losses). Even where the CP request is identical the candidate trails, so P0 variation alone does not explain the gap; q293 (Scope v2/sampling) is the main loss among the 15.
+- Prompt (Scope v2) vs sampling cannot be separated: one fresh pool per question. 
+- Planner: P1 4/4 activated on eligible questions. Fresh-vs-historical repair flips: repaired now but not historically: q056, q221, q324, q415, q529; repaired historically but not now: q023, q032, q134, q153, q266, q471, q334. The one fresh non-valid P0 with no P1 receipt is q499 (p1_cache_miss, same as historical deterministic fallback). I did not change the repair trigger.
+- Loss attribution (sum of deltas -1.8667 points; wins +0.3797): q221 -0.950 and q056 -0.067 (P0 plan flip: -1.017 points = 0.0172 of the 0.0252 mean gap, 68%), q134 -0.100 (reverse flip), q293 -0.750 (selection under Scope v2/sampling with identical CP context).
+
+## 3. Evidence-aware selection feasibility (SELECTOR_FEASIBILITY.json)
+Only 3 questions have eligible representatives with different citations. Gold-blind signals tested: earliest, modal citation set, fewest refs, most refs, longest explanation, refs named in explanation. Means on these 3: earliest 0.938, modal set 0.916, fewest refs 0.960 (= oracle), most refs 0.911, longest explanation 0.911. Fewest-refs matched the oracle here but on n=3 with q138 a tie, and it would hurt any question whose gold has several sources (q009 gold has 2). Modal set picked the extra-citation answer in q025 and q252 (counterexamples). Claim-to-evidence entailment, operand attribution and necessity need an LLM verifier (not measurable offline, and Layer 2 already does citation necessity). More refs or longer text did not predict quality (worse in 2 of 3).
+
+## Decision table (each follows measured evidence)
+| decision | verdict | evidence |
+|---|---|---|
+| Evidence-Aware Representative Selection | **STOP** | R1 ceiling +0.0011 mean (one question), 4% of the 0.0252 gap; citation-only failures mostly share one citation set across all samples (q056, q134, q190); no robust gold-blind signal at n=3 |
+| Answer Adjudication | **HOLD** | R3 ceiling +0.0265 but depends on picking the minority answer in 2 of 10 disagreeing pools while 5 majorities are right; no gold-blind discriminator shown; q293 explanations suggest the information exists but needs a verifier |
+| Candidate Generation Improvement | **HOLD** | 3 generation failures: q009 (0.05 historical, 0.13 fresh) and q029 (0.15 both) are not regressions; q221 is a retrieval/planner cause, not generation; no evidence that M1 sampling itself regressed except q293 |
+| Planner and Retrieval Improvement | **GO** | P0 truncation (16/59 length-finish at 256 tokens) flips plans vs history; q221 + q056 explain 68% of the gap and q221's gold source disappears at the P0 boundary (control build reproduces history exactly) |
+| Layer 2 Citation Lock | **KEEP** | +0.1467 points, 0 violations/errors, changed citations on 2 of 9 verified answers, both improvements, no harm |
+Caveat: single fresh run per question; per-question differences carry sampling noise. No paid experiment is proposed here; a candidate for the next one would target P0 determinism/truncation (e.g. serving the saved valid P0 plans or a larger P0 token budget), which needs your authorization.

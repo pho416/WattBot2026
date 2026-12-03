@@ -1,0 +1,53 @@
+# Contrastive and generator-conditioned promotion: Phase 1 pilot
+
+**Decision: HOLD the current semantic selection formulation.** Requirement-conditioned scoring shows a controlled improvement on one exposed comparison, but it still fails the necessary q004 operand and has not demonstrated end-to-end localization or a gold-independent promotion contract. Joint-input scoring does not produce a consistent improvement over the simpler formulation. Phase 2 and downstream replay were not run. No selector or production architecture was implemented.
+
+The cohort was explicitly frozen to **q009, q029, q025, q004, q052, q183 and q176**. The pilot used the locally cached `Qwen3-VL-Reranker-2B` snapshot and its existing yes/no next-token logit interface on CPU. The model received the original question, one universal instruction, and literal evidence text; it did not receive gold answers, gold citations, manual roles, historical correctness, question IDs or M1 outputs. Existing source tags inside passages were preserved. Controlled candidates were manually supplied using prior, exposed source annotations; this is **not** end-to-end candidate discovery or an independent test. q176's supplemental passage was inspected and scored in place, with no change to its protected promotion boundary.
+
+## What the model interface actually measures
+
+- **A, pointwise relevance:** cached generic `yes − no` logit margins for exact emitted blocks. q029's Li U.S.-average row uses its separately cached row-probe score, whose text is present in the wire table but is not a producer-authenticated row object. q176's protected direct passage lacked a cached generic score and was scored locally in this pilot. The previously evaluated direct-support objective was reused wherever an exact cached question/evidence match exists; missing entries are identified in [PHASE1_RESULTS.json](PHASE1_RESULTS.json).
+- **B, contrastive discrimination:** a single universal question-derived requirement instruction scores each supplied candidate independently. Comparison of those two scores is a diagnostic *contrast*; it is not native pairwise preference inference and no positive-score threshold is used.
+- **C, conditional compatibility:** two passages are concatenated, in both orders, under a universal sufficiency/compatibility instruction. This is an experimental yes/no estimator; no pointwise scores are summed or multiplied. A high score is not established proof that the set entails an answer, nor an identified promotion set.
+
+## Controlled discrimination results
+
+The table reports margins: positive minus comparison for A/B, and the two raw C margins for complete versus comparison sets in forward/reverse order. Higher is preferred by the respective estimator. Cases and role labels are exposed, source-grounded diagnostic annotations, not inference instructions. Competing interpretations are not automatically scientifically wrong.
+
+| Q | Controlled distinction | A margin | B margin | C complete−comparison, forward / reverse | Observation |
+|---|---|---:|---:|---:|---|
+| q009 | GPT-3 training operand versus topical inference passage; sets add household denominator versus inference passage | +.247 | +.347 | −.109 / −.083 | B ranks the training fact higher, but C scores the incomplete comparison above the Jegham numerator+household set in both orders. Other household baselines remain plausible. |
+| q029 | Li U.S.-average EWIF row versus Han different-scope WUE; sets pair each with the relevant comparison context | −.033 | +.242 | +.624 / +.612 | B changes the controlled ordering in favor of the Li row; C favors Li+AWS over Li+Han. Talukder's hydro-excluded interpretation is not ruled scientifically false. |
+| q025 | Luccioni corporate PPA share versus Wu corporate renewable-capacity share | +.715 | +.861 | +1.134 / +1.237 | The direct passage outranks the related measurement, but the complete set includes Wu as extra context; this does not demonstrate that a selector would avoid promoting it. |
+| q004 | Strubell NAS operand versus topical five-cars passage | −1.583 | **−1.737** | +1.226 / +2.022 | Necessary operand is still ranked below the topical passage. The favorable C set contains the separately direct “over 40x” statement, so it does not prove operand recognition. |
+| q052 | reported 2.9 mean/endpoint versus least-efficient-model statistic | +.813 | +.924 | +1.048 / +.582 | Distinct requested and competing quantities ranked as expected; the 2.9/2.907 scope/precision ambiguity remains. |
+| q183 | image-generation mean versus least-efficient-model statistic | +.505 | +.605 | +.707 / +.247 | Similar source and values to q052, so not an independent replication of that control. |
+| q176 | protected direct limited-availability passage versus related regulation discussion | +1.837 | +1.748 | +1.390 / +1.416 | Protected passage is recognized as more relevant in this supplied contrast; its placement remains unchanged. |
+
+Generic A wins **5/7**, B **6/7**: the only changed win is q029's table-row versus Han comparison; q004 fails under both. C's complete set scores above its comparison set in **6/7** cases in both orders, but its gain on q004 is offset by the q009 complete-set failure. Set contents differ in length and information, and q004's complete set includes a direct answer, so this is not proof that C recognizes complementary operands better than B. No binary decision or promotion threshold was fitted.
+
+For q009, an alternate scientifically defensible household benchmark paired with the numerator scored **1.025/1.279**, above the selected same-source numerator+denominator pair's **.856/.924**; a redundant two-numerator pair scored **.817/1.086**. This is not a clean compatibility ranking and does not support a universal same-source preference. For q029, Li-row+AWS scored **1.365/1.137**, Talukder+AWS **1.181/1.135**, and two Li numerator forms **.881/.507**. These examples show some set sensitivity, not a validated distinction between all compatible, incompatible and incomplete combinations. The alternatives have different measurement boundaries and may be scientifically plausible.
+
+Across 18 joint sets, changing passage order changed the raw margin by **.210 on average**, maximum **.699** (q004 comparison). Input lengths ranged from **174 to 1,636 tokens**, with **zero truncated** inputs. Complete/comparison lengths were not controlled or independently ablated, so the pilot cannot attribute score differences to information versus length. No independently validated pair of individually relevant but *provably jointly incompatible* measurements was tested; a calibrated compatibility rate is therefore **not measured**.
+
+## Localization and individual limitations
+
+The cached generic scorer covers **531/531 main-region occurrences** across the seven frozen questions. B was evaluated on only **12/531 main occurrences**, one separate q029 table-row probe and the q176 protected passage. Those were manually supplied controlled candidates. No Qwen score threshold or top-k filter was used to hide negative values, but no automatic full-context B selection was executed. Consequently **candidate-discovery coverage, end-to-end localization precision and recall, and no-promotion accuracy are not measured**. Pointwise generic ranks for q004's required operand remain poor; the fact that it was supplied in this test does not show it could be discovered without annotations.
+
+The q029 row's B margin improves over its Han comparator by .242, compared with A's −.033, but the whole 100-occurrence context was not rescored with B. q025 separates PPA and capacity in the controlled pair yet historical promotion of Wu was associated with a citation regression; relevance discrimination does not identify the optimal promotion set. q009's fallback and scope ambiguity and q004's negative-operand ranking remain individual failures. q052/q183 show why scorer tolerance cannot be used as a semantic-equivalence rule. None of these observations demonstrates native promotion utility.
+
+## Phase decision and accounting
+
+| Formulation | Controlled capability observed | End-to-end / downstream status | Decision |
+|---|---|---|---|
+| Existing pointwise Qwen | 5/7 controlled wins; full generic main-block scores available | No calibrated answer-support or promotion selector | Baseline only |
+| Requirement-conditioned contrast | 6/7 controlled wins; q004 operand still loses | 12/531 main blocks newly scored; localization precision/recall unmeasured | HOLD for selection; simplest formulation worth further study |
+| Conditional concatenated sets | 6/7 complete-set wins in both orders; q009 failure and order/length confounds | Genuine compatibility and promotion utility unmeasured | Do not retain extra complexity on this evidence |
+| Static promotion selection P0 | Not run | No source-grounded promotion/no-op contract established | NOT REACHED |
+| Generator-conditioned P1 | Not run | No anchoring, promotion/no-op or P1−P0 evidence | NOT REACHED |
+
+The one-case B improvement on this exposed controlled set is insufficient to establish a viable end-to-end selector, and C does not demonstrate meaningful incremental compatibility. Therefore the Phase 1 gate is not met: P0/P1, automatic promotion, no-op behavior and exact historical promotion replay were **not run**, rather than using manually annotated candidates as a selector. Replay coverage and native/E5 promotion utility for an automatic selector are consequently **unmeasured**, not zero. No downstream superiority, recovery, regression protection or complete E5 performance is claimed.
+
+There were **51 local model forward passes**, totaling **579.47 seconds** of measured inference and about **589.53 seconds** wall time in the successful run, within the 1,800-second limit; no input was truncated. An initial launch failed before model inference because the default environment lacked a processor dependency; the existing prior Qwen environment was then used unchanged. Paid expenditure was **$0** and cumulative commitment remains **$0.341334648**. Frozen CP, Exact Adaptive E5, historical failed gates, q004's unwaived regression and q150's fail-closed status remain unchanged.
+
+One recommended next step is to **pre-register a gold-blind end-to-end localization evaluation for the simpler requirement-conditioned formulation**, including q004's negative-scoring operand and full-context candidate coverage, before testing generator feedback. It would require a separately fixed candidate/selection contract and independent source-role adjudication; it is not initiated here.

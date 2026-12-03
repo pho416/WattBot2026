@@ -1,0 +1,40 @@
+from pathlib import Path
+import json,gzip,hashlib
+P=Path('outputs/research/unified_evidence_organization_20261128');b=json.loads((P/'INTERLEAVED_POSITION_BUDGET.json').read_text());rows=list(map(json.loads,gzip.open(P/'INTERLEAVED_POSITION_REQUESTS.jsonl.gz','rt')));meta=json.loads((P/'FINAL_ASSEMBLY_METADATA_INVENTORY.json').read_text());s='''# Unified final evidence organization — offline feasibility and replication preparation
+
+Research hypothesis within existing CP evidence packing and serialization, not a runtime architecture or a promoted policy. Frozen CP + Exact Adaptive E5 are unchanged. No paid calls. The four-question earlier 12-response position diagnostic is exposed development, and its q029 outcome informed the decision to replicate, not the construction of any question-independent policy.
+
+## Parser repair
+
+`repro/post_oracle/evidence_prioritization_segmented.py` is a separate opt-in experimental repair of the held `reorder_no_duplication` parser; the original code and CP defaults are untouched. It uses the existing S salience function and default top-4 selection, but promotes only within each original evidence segment, preserves instructions, answer cue and question, keeps each tagged block intact and fails closed on unrecognized source tags. It recognizes both simple tags and raster tags with attributes. Across the 59 exposed frozen bodies, focused tests reconstructed and compared exact source-block multisets separately in each segment, verified immutable prefix/instructions/cue and request fields, and passed the 256,000-byte guard. Included duplicate/closed-tag and attributed visual fixtures. This is wire-block integrity, not proof that every internal table or parent-child relation is structurally atomic. Five relevant integrity/manifest tests passed.
+
+The existing salience is pointwise: question entity, term, year, unit and scope hits plus a number bonus. It does not optimize relation-preserving proximity or establish claim relevance. Packer V2's existing iterative utility is setwise: rank, subquery coverage, document and overlap factors guide selection, not a globally comparable final-wire ranking. A sequence-wise policy must decide order across already-selected evidence while preserving connected context, competing evidence, table/visual atomicity and provenance. The repaired salience variant is a parser repair and feasibility artifact, not a chosen organization policy. Its earlier 60-call salience manifest is out of scope for this updated request and is not authorized or proposed for dispatch.
+
+## Metadata inventory and structural-policy gate
+
+'''
+s+=f"The 59 wires contain {meta['total_source_tags']:,} detectable source tags; {meta['questions_with_raster_tags']} questions have raster-attributed tags, {meta['questions_with_marked_child_descent']} have marked child-descent recovery, and {meta['questions_with_pinned_table_grid']} contain pinned table-grid markers. The B5 saved records include nonempty node-ID lists for {meta['saved_b5_rows_with_node_ids']}/59 and expansion-node lists for {meta['saved_b5_rows_with_expansion_node_ids']}/59; neither is a complete authenticated mapping to each final wire block. `FINAL_ASSEMBLY_METADATA_INVENTORY.json` records per-question counts.\n\n"
+s+='''At live earlier stages, snippet/lineage structures can carry source IDs, node IDs, page, paragraph IDs, source/text hashes, lexical/fused ranks, planner queries and C2 selected source spans. Recovery emits trigger/node/page markers; pinned tables and visual tags can carry table or image identities. The frozen final CP adapter receives a rendered base request, selected recovery receipt and visual receipt. It does not supply a verified one-to-one final block map of all source spans, parent-child relationships, table structure, recovery origin, ranking scores and planner associations. Node-ID availability differs by saved record, and one wire tag can cover multiple internal structures. Presence of a marker or a common source ID does not authenticate semantic or parent-child linkage.
+
+**No question-independent structural organization policy is declared or dispatch-ready.** Partial authenticated relationships can be inspected locally, but they cannot safely organize all final evidence while guaranteeing whole tables, visual observations, relations and competing interpretations without an unimplemented alignment step or invented links. The honest next offline requirement is to establish a complete existing-receipt-to-final-block mapping and fail closed on gaps, preserving original order for unbound structures. This is an integrity investigation, not permission to build a new index, semantic inference or architecture. No candidate structural-policy hashes or paid budget are fabricated.
+
+## Separate experiment: position-only replication
+
+Reuses exact original CP bodies (A) and the previously frozen evidence-preserving permutation bodies (P) for q052, q029, q183 and q004. Fresh A and P are adjacent, fixed-seed counterbalanced within each question/round, three rounds: **24 requests**. The historical five original responses and prior three P responses remain secondary context; they are not substituted for the fresh interleaved comparisons. The complete schedule and request archive are frozen, with full canonical and exact serialized-wire SHA-256 values below. Original evidence, source identities, native instructions, placement segments, model and settings remain fixed; only evidence order differs. Test parser boundaries and provider settings again before future dispatch.
+
+| QID | Arm | Canonical SHA-256 | Wire SHA-256 |
+|---|---|---|---|
+'''
+for x in rows:s+=f"| {x['question_id']} | {x['arm']} | `{x['canonical_sha256']}` | `{x['wire_sha256']}` |\n"
+s+='''
+Primary readout is per-question single-response accuracy k/3 in each fresh arm, answer/citation distributions, citation precision/recall/F1 and support, false abstentions, score and paired outcomes. Preserve q004 and q183 as controls; interpret q052's source precision and q029's measurement-scope ambiguity explicitly. Compare equal-question means, show all observations and uncertainty; with three pairs, do not claim reliable causal generalization. Guard against reporting a q029 win as enough for promotion. This is the same previously selected permutation and not an algorithm to apply across questions.
+
+This experiment estimates **native M1 ordering sensitivity**, not performance of Adaptive E5. E5 requires separately budgeted up-to-five-sample sequential policy comparisons per arm; do not combine new position responses with historical exact CP samples or infer an E5 deployment improvement from 3-vote counts. Existing numerical equivalence observations and q052/q183/q004 protections are in `../segmented_ordering_20261128/E5_NUMERICAL_EQUIVALENCE_AUDIT.md`; exact strings, scope, units, operation and reported precision are distinct from scorer tolerance.
+
+## Budget and gate
+
+'''
+s+=f"Empirical no-cache estimate **${b['expected_cost_usd']:.8f}**, plus 10% **${b['with_10_percent_buffer_usd']:.8f}** for 24 calls. Sequential planning forecast = committed **${b['committed_including_q057_usd']:.9f}** + one conservative reservation **${b['per_request_reservation_usd']:.9f}** + buffered cost = **${b['sequential_peak_forecast_usd']:.9f}**, exceeding the previous $0.245 cap. The committed figure includes q057's $0.008842312 liability once. Actual costs may differ; this forecast is not a completion guarantee. Reverify provider routing, price ceiling and context limits, obtain separate authorization, reserve/settle one call at a time, retain uncertain liabilities, stop before the next reservation breaches the cap, and never silently reduce the sample count.\n\n"
+s+='No paid call was dispatched. Artifacts SHA-256:\n\n'
+for f in ['FINAL_ASSEMBLY_METADATA_INVENTORY.json','INTERLEAVED_POSITION_REQUESTS.jsonl.gz','INTERLEAVED_POSITION_SCHEDULE.json','INTERLEAVED_POSITION_BUDGET.json'] :s+=f"- `{f}`: `{hashlib.sha256((P/f).read_bytes()).hexdigest()}`\n"
+(P/'UNIFIED_ORGANIZATION_FEASIBILITY_REPORT.md').write_text(s)

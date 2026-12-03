@@ -1,0 +1,7 @@
+# Frozen methodology-equivalence rule
+
+Frozen after Automatic P3 v2 inference, before this replay analysis. It is not a prospective inference rule and uses neither gold answers nor scorer results.
+
+Two candidate paths share a methodology group only if their material entity, statistical quantity and metric, operand roles and order, measurement scope and population, time period, methodology, inclusion and exclusion conditions, and qualifiers agree, and their units are identical or transparently equivalent under the same stated scale. Their logical relationship or operation must be the same. Different wording or source duplication alone does not split a group. Values differing solely by clearly documented precision or rounding of the same reported quantity do not split it. Different source-reported quantities, changed calculation methods, different populations, qualifiers or restrictions do split it. If equivalence cannot be established from available path and source evidence, classify it as unknown rather than equivalent. No gold labels, scorer outcomes, question-specific rules, or post-hoc expected answer are used.
+
+This rule concerns methodology only: matching groups does not by itself imply the mapped answer values or references are identical, that a source entails a claim, or that replacement is safe. Frozen replacement eligibility, positive source-grounding requirements, confidence, and all other gates remain unchanged. This rule was not specified before the original pilot and replay is post-hoc exposed-development analysis only.
