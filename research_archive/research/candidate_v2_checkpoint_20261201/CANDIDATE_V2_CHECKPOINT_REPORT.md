@@ -1,0 +1,15 @@
+# Candidate V2 canonical integration checkpoint
+
+**Verdict: CANONICAL_INTEGRATION_BLOCKED.** No candidate_v2 profile was implemented, no canonical code was modified, and no Git commit was created. This is an incomplete implementation, not a successful integration.
+
+The official `python -m wattbot inference` entrypoint resolves the existing `candidate` profile to native Kohaku retrieval plus a source-bound scientific/proof path. The authenticated Frozen CP baseline is a different construction: the available `assemble_cp` is post-retrieval, needs actual upstream B5/RAFR request/node/visual receipts, and imports research code and FTS paths. It does not supply a fresh canonical production construction. Its mock-based test passes but cannot establish the requested runnable authenticated parity. Exposing a profile that reuses historical requests or labels the native context as Frozen CP would violate the requested contracts. The CP construction and native pipeline integration were not completed in this work.
+
+The scope-v2, tolerance voting and citation-lock implementations exist only in experimental/research paths with noncanonical dependencies. They were not copied into canonical source or falsely wired as production. The official entrypoint has no candidate_v2 invocation; `python -m wattbot inference --profile candidate ...` remains the existing candidate route. A genuine candidate_v2 command cannot be documented until the profile and authenticated construction chain exist.
+
+Offline component measurements are in `COMPONENT_EVALUATION.json`; they are not an integrated score. `INTEGRATED_REPLAY_RESULTS.json` reports **0/59 completed canonical integrated replays**, not a 0.000 performance score. q176 has a complete experimental trajectory with Layer 2 skip; q009 lacks a verifier output for its selected response; q171 has a compatible Layer 2 response but only one v2 answer sample.
+
+The focused offline checks for existing code passed: **32 passed in 4.84s**. These are existing CP-assembly, default profile, budget, consensus and lock mock checks; they do not verify a canonical candidate_v2 integration. No source file was staged; no commit, push, merge or default change was made. Branch and complete remaining status are in `IMPLEMENTATION_MANIFEST.json`. Existing unrelated changes were preserved.
+
+No new paid calls or local model inference occurred. Cumulative committed spend remains **$0.651491041**, cap **$0.750**. The known q029, q052, q176 and q150 issues remain unresolved. See `CANONICAL_INTEGRATION_MAP.json` and `REMAINING_LIMITATIONS.md` for the concrete gaps.
+
+The existing baseline-profile preparation command is `python -m wattbot inference prepare --profile baseline --output outputs/runs/<fresh-run>`, with `<fresh-run>` replaced by a new run directory. The existing default candidate preparation command is `python -m wattbot inference prepare --profile candidate --output outputs/runs/<fresh-run>`. These are native-pipeline profiles, not authenticated Frozen CP + Exact E5. No candidate_v2 invocation exists.

@@ -1,0 +1,83 @@
+﻿[
+    {
+        "name":  "CRAG-in-KDD-Cup2024",
+        "is_git":  true,
+        "head":  "df3fea49e365520124453de85b70063a634c4b4d",
+        "branch":  "master",
+        "local_change_count":  0,
+        "size_gb":  0,
+        "file_count":  60
+    },
+    {
+        "name":  "docling",
+        "is_git":  true,
+        "head":  "31d14a74b7bddc850541ab8363b8585085845313",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0.017,
+        "file_count":  1153
+    },
+    {
+        "name":  "KohakuRAG",
+        "is_git":  true,
+        "head":  "f3d27c8d24616b75508795766355632640979e5b",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0.001,
+        "file_count":  146
+    },
+    {
+        "name":  "MinerU",
+        "is_git":  true,
+        "head":  "f0497e0c6e9575fa553ce57cc9aa867906a00572",
+        "branch":  "master",
+        "local_change_count":  0,
+        "size_gb":  0.013,
+        "file_count":  1024
+    },
+    {
+        "name":  "OpenScholar",
+        "is_git":  true,
+        "head":  "0e9b8fb912273d3dae39e593da86e4f6d3bf8de1",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0.003,
+        "file_count":  506
+    },
+    {
+        "name":  "paper-qa",
+        "is_git":  true,
+        "head":  "c692d0dfeac4a0296599f7fe21a253a58b7ac12a",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0.02,
+        "file_count":  201
+    },
+    {
+        "name":  "pymupdf4llm",
+        "is_git":  true,
+        "head":  "1200f2aea92939a267eb0dbd7a0701c49b5084c5",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0.001,
+        "file_count":  110
+    },
+    {
+        "name":  "WAG_BOT",
+        "is_git":  true,
+        "head":  "3410f93bf82c3cf618b5c89c462eca0faa4aad0c",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0,
+        "file_count":  51
+    },
+    {
+        "name":  "wattbot-2026",
+        "is_git":  true,
+        "head":  "78d552437c33b8ee351b2e1e5cc06a67e02849d4",
+        "branch":  "main",
+        "local_change_count":  0,
+        "size_gb":  0,
+        "file_count":  46
+    }
+]

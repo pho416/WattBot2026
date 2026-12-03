@@ -1,0 +1,34 @@
+# Native M1 and Sol: complementarity and local verifiability
+
+Batch 2 is held. Direct Sol replacement is rejected under the frozen gates because q004 regressed. This is an offline review of the six saved Sol outputs and all 22 compatible native outputs for those questions; no inference, selector implementation, model comparison, or Stage 19. CP and the existing q057 reservation are untouched.
+
+## Observed complementarity and its limits
+
+| Case | Native correct / observed | Sol | Scorer relationship | Local interpretation |
+|---|---:|---|---|---|
+| q009 | 0/4 | 119.3, correct | Sole new scorer-correct result | Jegham supports both operands; the question does not uniquely specify a household benchmark. |
+| q029 | 0/4 | 10, wrong | No answer complement | Both choose the same cited 1.8/0.18 calculation, but “as high as,” hydro exclusion and alternate U.S. estimates matter. |
+| q052 | 1/4 | 2.9, correct | Positive against three native observations, not a new observed answer | Prose range endpoint is 2.9; the table mean is 2.907. |
+| q176 | 1/3 | public oversight and market responses, wrong | Native has a correct shorter phrase | The source states a chain from reduced transparency/accountability to weaker oversight; scorer target and question phrasing do not exhaust source-supported relationships. |
+| q004 | 4/4 | 40.1, wrong | Sol regresses on mandatory guard | Source explicitly reports “over 40x”; displayed operands also give approximately 40.1. |
+| q112 | 3/3 | blank, correct | Agreement on genuine NA | No animal-weight evidence was found in the supplied context; “elephant” in one passage is metaphorical. |
+
+The native observed-label oracle finds at least one scorer-correct native response on **4/6** questions; adding Sol yields **5/6**, solely through q009. Mean best observed official score per question rises **0.6944 → 0.8361**. This oracle can use benchmark answers and citation references; it is not a candidate selector. Four native observations per some questions versus one Sol observation, exposed development examples, different providers and the omitted unsupported temperature field prevent interpreting this as a model-only causal effect or reliable future recovery probability.
+
+Against a randomly drawn member of each observed native distribution, Sol has positive flip weight 1 on q009 and 0.75 on q052; negative weight 1 on q004 and 1/3 on q176. q009 adds a genuinely new **scorer-correct** value to the native sample; q052's scorer-correct value was already observed. q029 remains wrong in all saved samples. Sample outcomes and false-abstention behavior do not establish which candidate to choose without reference labels.
+
+## What can be checked against sources
+
+**q009.** Sol used Jegham's 1,287 MWh GPT-3 training figure and 377,685 MWh for 35,000 U.S. households annually. Their calculation is 1,287 × 35,000 / 377,685 = **119.266… household-years**, consistent with the answer 119.3. Both claims appear in the supplied Jegham evidence. Source and arithmetic support are locally checkable. A native answer based on Chen's 1.29 GWh and Shehabi's 70 billion kWh / 6.7 million households is about **123.47**, also consistent with its cited sources. The question names neither household source nor reference year. A checker cannot infer the benchmark's preferred pair solely from the question and the fact that the Jegham pair is cited. Patterson is a scorer reference absent from CP; penalizing Sol for omitting that invisible source would not establish poor citation support. Thus the new score improvement is real, but choosing it over every alternative as scientifically uniquely correct is benchmark-dependent.
+
+**q052.** Local original-PDF geometry confirms the table's mean 2.907 and standard deviation 3.31; the prose explicitly calls 2.9 the upper endpoint of the 0.06–2.9 range. The question's “top of the reported range” wording gives locally checkable support for using **2.9**, while “average energy consumption” also points toward the reported mean. Sol matched the scorer and the endpoint form, but one native repeat also did so; 2.907 is source-reported, not fabricated. q183 accepts 2.907 for a related average question. Generalizing a global rounding or always-more-precise rule is unjustified.
+
+**q004.** The visible source directly states “over 40x,” and gives 11,390 tons and 284 metric tons. Their displayed-value ratio is **40.1056…**, making 40.1 a defensible rounded computation if the quantities and units are treated as comparable. The source explicitly provides the approximate reported comparison, so choosing 40 is well grounded in the requested report, but 40.1 is not unsupported arithmetic or proof of a false scientific claim. The official scorer prefers 40; this yields the frozen severe regression. Source checks can establish the number's origin and distinguish report from derivation; without an explicit rounding/reporting convention they do not mechanically prove a universally correct candidate. The guard is not waived.
+
+**q029 and q176.** Their local checks illustrate why ID validation is insufficient. On q029 the selected 1.8 figure is an “as high as” estimate excluding hydro; the 3.14 estimate has different scope and inclusion. Sol's answer states 1.8 without preserving the “as high as” qualifier. On q176 Ebert connects transparency/accountability and downstream oversight; a citation can support the broader explanation while the answer field differs from the benchmark's specific label. Source support and scorer-reference agreement should be reported separately.
+
+## Is a future candidate-selection study justified?
+
+The new q009 benchmark-aligned outcome and q004 regression justify **future offline feasibility research** into whether a general, gold-free process can identify source-supported facts, required scope, precision and unresolved ambiguity. They do **not** justify implementation, deployment or a paid selection screening yet. No current local rule was shown to reliably choose q009's benchmark-preferred household baseline, resolve q004's reported-versus-derived precision, and preserve genuine NA and categorical controls without question-specific or gold information. Existing citation mapping checks visible IDs but explicitly does not prove semantic support; source-bound operand checks require already-correct roles/proofs and do not establish entailment, and prior probes exposed q009 role gaps and q150 misbinding risks. No automatic selection was applied.
+
+Any later research would need independent source-level adjudication, ambiguity-preserving outcomes, alternatives that are valid but differ from gold, native variability controls, q004 and NA guards, and separate measurement of citation support from scorer agreement. That is a feasibility requirement, not a proposal to build a new module in this task.

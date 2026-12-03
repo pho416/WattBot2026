@@ -1,0 +1,10 @@
+import json,sys
+from pathlib import Path
+O=Path(__file__).parent;sys.path.insert(0,str(O));from policy import equivalent
+x=json.load(open(O/'EQUIVALENCE_INVENTORY.json'));pools={p['pool']:p for p in x['pools']}
+def sample(row):return {'parsed':{'answer_value':row['answer_value'],'answer':row.get('answer'),'answer_unit':row.get('answer_unit'),'explanation':row.get('explanation'),'ref_id':row.get('citation')},'parse_ok':row.get('parse_ok')}
+def pair(pname,a,b):
+ ss=pools[pname]['candidate_derivation_fields']; aa=next(s for s in ss if s['answer_value']==a);bb=next(s for s in ss if s['answer_value']==b);return {'pool':pname,'values':[a,b],'merged':equivalent(sample(aa),sample(bb)),'a_explanation':aa['explanation'],'b_explanation':bb['explanation'],'a_citations':aa['citation'],'b_citations':bb['citation']}
+controls=[pair('cp59/q052','2.9','2.907'),pair('cp59/q183','2.9','2.907'),pair('salience/q004/B','40','40.1'),pair('q009-C-plus-denominator','119.3','119.5'),pair('q009-C-plus-denominator','119','119.5'),pair('q009-C-plus-denominator','[117,129]','119.5')]
+assert not any(z['merged'] for z in controls)
+out={'historical_pair_guards':controls,'q004_40_vs_40.1056':'synthetic frozen policy guard passes; historical regression emitted 40.1; prior source review compares 11,390 / 284 = 40.1056... with the direct over-40x claim, and no general precision equivalence is inferred', 'na_limit':'The experimental predicate never merges nonidentical NA and zero or malformed values; inherited Exact E5 groups identical parsed is_blank strings even when original NA and parse failure have become indistinguishable. No claim that this pre-existing behavior is repaired.','same_scope_limit':'Identical parsed numeric strings already coalesce under frozen E5 even if scopes differ; this arm changes no pre-existing exact grouping. Explicit scope guards apply only to proposed additional nonidentical mergers.','synthetic_tests':'test_policy.py: 3 passed','all_additional_merge_guards_passed':True};(O/'MANDATORY_GUARDS.json').write_text(json.dumps(out,indent=2)+'\n');print('historical negative controls',len(controls),'all unmerged')

@@ -1,0 +1,10 @@
+# Cleanup candidates (INVENTORY ONLY; nothing deleted). Sizes are apparent size.
+| # | path | size | what it is | safe? | notes |
+|---|---|---|---|---|---|
+| 1 | /mmlab_students/storageStudents/nguyenvd/utrg-tribc/.cache/pip/http-v2 (+selfcheck) | 3.4 GB | pip HTTP cache from 2026-11-05..30 | yes, pure cache | cost: re-download on next pip install. Not used by the new setup (--no-cache-dir). |
+| 2 | /tmp/wattbot-vlm/{pip-cache 670M, tmp 891M, venv-vlm 22M} | 1.6 GB | my aborted local installation (local disk) | yes | recreated by `visual_setup install`. Must be removed after the interrupted pip is no longer running (none running now). pip-cache and tmp are certainly junk; venv-vlm is an empty skeleton. |
+| 3 | WattBot2026/WattBot2026_GPU154_Update/ (gitignored) | 2.7 GB, 9300 files in repo_overlay | GPU154 migration install archive (Nov 25) | NOT wholesale | size-compare vs the live tree: 9248 files same size, **51 files (~1.2 GB) exist only in the archive** (incl. outputs/research/strong_native_kohaku/run_20261120T100507Z_a96987b5de/runtime3_cache/local_model_snapshot/model.safetensors 1.14 GB = Jina snapshot, tokenizer.json 17 MB) and **outputs/research/backbone_api_budget/global_budget.json differs** (live copy is authoritative). Sizes only, not hashes. Safe subset: the 9248 same-size files after SHA256SUMS.txt verification; keep the 51 unique files and the migration manifests/reports (~12 MB) until reviewed. |
+| 4 | wattbot_external/vlm_runtime/models/R1/<rev>/.cache/huggingface/download/*.incomplete | 0.88 GB | resumable Qwen partials | NO, keep | resume needs them |
+| 5 | WattBot2026/.venv-vlm, .venv-paddle | 25 MB each | skeleton venvs from earlier attempts | probably, unverified | not referenced by the new setup |
+Not candidates: wattbot_external/stage14_rafr (reranker, reused), stage14_gave (3.0 GB ChartDete/V6 checkpoint, only for the V6 path, review separately), .venv 1.7 GB (CPU torch, in use), conda_envs.
+Total with items 1,2 and the safe subset of 3: roughly 3.4 + 1.6 + ≤1.5 ≈ 6.5 GB (shared storage ~4.9–5.0 GB, local 1.6 GB).

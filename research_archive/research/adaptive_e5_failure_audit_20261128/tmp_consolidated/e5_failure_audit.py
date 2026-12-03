@@ -1,0 +1,15 @@
+import ast,collections,contextlib,gzip,hashlib,io,json,re
+from pathlib import Path
+import pandas as pd,Score
+from repro.m1_scn.replay_adaptive_e5 import _replay_policy
+P=Path('outputs/research/cp_full60_stability_prep_20261128');O=Path('outputs/research/adaptive_e5_failure_audit_20261128');G=Path('outputs/research/cp_offline_review_20261128/review_package/gold_exposed_60.json');co=json.loads((P/'STABILITY_59_F1_RESULTS.json').read_text());gold=json.loads(G.read_text());qids={r['question_id'] for r in co['questions']};assert len(qids)==59 and 'q057' not in qids
+cp={x['question_id']:x for x in map(json.loads,gzip.open(P/'FROZEN_60_PINNED_REQUESTS.jsonl.gz','rt')) if x['question_id'] in qids};assert len(cp)==59
+out=[]
+for r in co['questions']:
+ q=r['question_id'];g=gold[q];samples=r['samples'];rp=_replay_policy(samples,policy_name='exact_e5_early_stop_3votes');s=next(x for x in samples if x['parsed']['answer_value']==rp['answer']);sub=s['parsed'];b=Score.row_bits(g,sub);precision,recall,f1=Score.ref_prf(g['ref_id'],sub['ref_id']);gr=Score.canon_refs(g['ref_id']);pr=Score.canon_refs(sub['ref_id']);ctx=cp[q]['request']['messages'][1]['content'];tags=re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)\]',ctx);uniq=list(dict.fromkeys(tags));ranks={x:uniq.index(x)+1 if x in uniq else None for x in gr};loss={'answer':.75*(not b['val']),'citations':.2*(1-f1),'answerability':.05*(not b['na'])};
+ with contextlib.redirect_stdout(io.StringIO()): official=Score.score(pd.DataFrame([g]),pd.DataFrame([{'id':q,**sub}]),'id')
+ assert abs(official-(1-sum(loss.values())))<1e-8 and abs(official-rp['official_score'])<1e-8
+ out.append({'question_id':q,'value':sub['answer_value'],'gold_value':g['answer_value'],'refs':pr,'gold_refs':gr,'missing_gold_refs':sorted(set(gr)-set(pr)),'extra_nongold_refs':sorted(set(pr)-set(gr)),'gold_source_context_rank':ranks,'predicted_sources_absent_from_context':sorted(set(pr)-set(uniq)),'n_context_sources':len(uniq),'score':official,'accuracy':bool(b['val']),'citation_precision':precision,'citation_recall':recall,'citation_f1':f1,'answerability':bool(b['na']),'loss':loss,'sample_answers':[x['parsed']['answer_value'] for x in samples],'sample_scores':[x['official_score'] for x in samples],'sample_correct':[x['correct'] for x in samples],'adaptive_selection_reason':rp['reason'],'selected_response_id':s.get('response_id'),'question':g['question']})
+assert abs(sum(x['score'] for x in out)/59-0.9428974979822438)<1e-9
+(O/'E5_59_ALL_ROWS.json').write_text(json.dumps({'metric':'Score.py F1','questions':out},indent=2)+'\n');bad=[x for x in out if x['score']<1-1e-10];print('imperfect',len(bad),'mean',sum(x['score'] for x in out)/59,'sum loss',sum(sum(x['loss'].values()) for x in out))
+for x in bad:print(x['question_id'],'score',round(x['score'],6),'value',x['value'],'acc',x['accuracy'],'prf',*[round(x[y],3) for y in ('citation_precision','citation_recall','citation_f1')],'missing',x['missing_gold_refs'],'extra',x['extra_nongold_refs'],'ranks',x['gold_source_context_rank'])

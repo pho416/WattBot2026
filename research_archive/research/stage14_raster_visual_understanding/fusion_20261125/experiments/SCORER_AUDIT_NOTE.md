@@ -1,0 +1,5 @@
+# Scorer audit corrections
+
+The original `SCORES_dev.json` contained only the D row, and the scorer's accuracy denominator omitted missing requests. `scripts/score_fusion.py` now reports both covered and full-set denominators, lists missing question IDs, and enforces the frozen non-chart requirement that a rejection contain no numeric answer. Its median latency now uses the conventional midpoint median for even sample sizes.
+
+The final median correction and stricter explicit-rejection check were made after frozen holdout predictions were generated. The holdout has no control questions, so its paired correctness, answer parsing, and per-question labels are unchanged; only reported latency summaries changed. Development control scoring now follows the frozen requirement that a rejection be explicit and contain no numeric answer. Holdout prompts, configuration, questions, and predictions were not changed or retuned. The original `frozen/HOLDOUT_SHA256.txt` preserves the pre-run scorer hash; `experiments/SCORE_AUDIT_SHA256.txt` records the corrected scorer hash.

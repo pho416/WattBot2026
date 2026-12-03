@@ -1,0 +1,24 @@
+import gzip,json,hashlib
+from pathlib import Path
+P=Path('outputs/research/level1_evidence_ranking_20261128');S=Path('outputs/research/cp_full60_stability_prep_20261128');Q=['q004','q009','q025','q029','q052','q061','q104','q112','q150','q183'];A={x['question_id']:x for x in map(json.loads,gzip.open(S/'FROZEN_60_PINNED_REQUESTS.jsonl.gz','rt')) if x['question_id'] in Q};B={x['question_id']:x for x in map(json.loads,gzip.open(P/'SALIENCE_59_REQUESTS.jsonl.gz','rt')) if x['question_id'] in Q};st={x['question_id']:x for x in json.load(open(S/'STABILITY_59_F1_RESULTS.json'))['questions']};results=json.load(open(P/'SALIENCE_OFFLINE_59.json'));T=results['summary'];assert T['changed']>=10 and T['scorable']/T['occurrences']>=.9
+rows=[];wirehash=lambda b:hashlib.sha256(json.dumps(b,ensure_ascii=False).encode()).hexdigest()
+for q in Q:
+ for arm,source in [('A',A[q]),('B',B[q])]:
+  body=source['request'];rows.append({'question_id':q,'arm':arm,'canonical_sha256':source['canonical_sha256'],'wire_sha256':wirehash(body),'request':body})
+with gzip.open(P/'MATCHED_REQUESTS_10Q.jsonl.gz','wt') as f:
+ for x in rows:f.write(json.dumps(x,ensure_ascii=False)+'\n')
+seed='wattbot-level1-salience-matched-v1';h=lambda s:hashlib.sha256(s.encode()).hexdigest();firstA=set(sorted(Q,key=lambda q:h(seed+'|balance|'+q))[:5]);order=[]
+for rep in (1,2,3):
+ for q in sorted(Q,key=lambda q:h(seed+'|q|'+str(rep)+'|'+q)):
+  first=('A' if q in firstA else 'B');first=first if rep in (1,3) else ('B' if first=='A' else 'A')
+  if A[q]['canonical_sha256']==B[q]['canonical_sha256']:
+   r=next(x for x in rows if x['question_id']==q and x['arm']=='A');order.append({k:r[k] for k in ('question_id','canonical_sha256','wire_sha256')}|{'arm':'shared_A_B','replicate':rep})
+  else:
+   for arm in (first, 'B' if first=='A' else 'A'):
+    r=next(x for x in rows if x['question_id']==q and x['arm']==arm);order.append({k:r[k] for k in ('question_id','arm','canonical_sha256','wire_sha256')}|{'replicate':rep})
+(P/'MATCHED_SCHEDULE.json').write_text(json.dumps({'n':len(order),'seed':seed,'question_rationale':{'q004':'mandatory unwaived precision guard','q009':'ambiguous/missing source guard','q029':'exposed ordering diagnostic target','q052':'reported precision diagnostic','q183':'reported mean precision control','q025':'citation/text control','q104':'visual numerical control','q150':'multi-document numerical control','q061':'genuine NA guard','q112':'genuine NA guard'},'requests':order},indent=2)+'\n')
+total=0;per=[]
+for q in Q:
+ samples=st[q]['samples'];i=sum(x['usage']['prompt_tokens'] for x in samples)/5;o=sum(x['usage']['completion_tokens'] for x in samples)/5;n=3 if A[q]['canonical_sha256']==B[q]['canonical_sha256'] else 6;est=n*(i*.036+o*.5)/1e6;total+=est;per.append({'question_id':q,'requests':n,'actual_historical_mean_input':i,'actual_historical_mean_output_including_reasoning':o,'estimated_usd':est})
+committed=.207324700;res=.041844736;budget={'selection':'B (salience), per predeclared lower-overhead rule; no choice informed by gold','calls':len(order),'logical_arm_observations':60,'shared_unchanged_cases':[q for q in Q if A[q]['canonical_sha256']==B[q]['canonical_sha256']],'estimated_usd':total,'estimate_plus_10_percent':total*1.1,'prior_committed_including_q057':committed,'q057_liability_included_once':.008842312,'sequential_reservation':res,'forecast_peak':committed+res+total*1.1,'per_question':per,'method':'Historical billed input and output including reasoning, no cache discount; both arms preserve exact message content but token counts may differ after reordering. 10% buffer; first provider response updates forecast only, safety reservation unchanged. Prices last verified 0.036/M input and 0.50/M output; revalidate endpoint and limits. Hard cap authorization required; no retries; stop before next reservation exceeds cap.','stage':'native M1 screening only; unchanged Adaptive E5 evaluation required separately before any promotion'};(P/'MATCHED_BUDGET.json').write_text(json.dumps(budget,indent=2)+'\n')
+(P/'MATCHED_GATES.json').write_text(json.dumps({'evidence_integrity':'zero loss, duplication or boundary change','score':'positive paired official-score change','answer':'zero correct-to-wrong transitions on previously successful screening controls','severe_regressions':'none','citations':'no decrease in aggregate recall; report precision, recall, F1 and source support','abstention':'no false-abstention increase; preserve genuine NA','q004':'mandatory guard, historical regression unwaived','report':'per-question paired results, output usage, latency, physical calls and cost; distinguish scientific support from scorer agreement','e5':'native screening does not establish E5 effectiveness; before promotion, separate authorized matched exact E5 evaluation with actual early-stop, physical calls and cost'},indent=2)+'\n');print('prepared',len(rows),len(order),'est',total,'buffer',total*1.1,'peak',budget['forecast_peak'])

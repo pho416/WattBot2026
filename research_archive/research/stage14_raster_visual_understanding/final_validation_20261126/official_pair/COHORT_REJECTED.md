@@ -1,0 +1,2 @@
+# Rejected official cohort
+The eight-question cohort in `COHORT_INPUTS_FROZEN.json` is rejected. Its initial audit examined only the top-level shared ledger. A subsequent audit of `backbone_api_budget/allocations/*/global_budget.json` found all eight IDs in later native20 planner and/or answer evaluations, including `native20c` answer calls. It must not be presented as previously unexposed. No requests were built and no new provider calls were made. The frozen file and gold copy are retained for audit only.

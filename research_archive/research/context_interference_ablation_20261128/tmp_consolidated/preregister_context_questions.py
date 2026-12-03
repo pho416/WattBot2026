@@ -1,0 +1,18 @@
+import gzip,hashlib,json,re
+from pathlib import Path
+O=Path('outputs/research/context_interference_ablation_20261128');P=Path('outputs/research/cp_full60_stability_prep_20261128');select=json.loads((O/'CONTEXT_SELECTION_GOLD_FREE.json').read_text());qs={
+'q009':('Using the GPT-3 training energy of 1,287 MWh and the annual electricity consumption of 377,685 MWh for 35,000 U.S. households reported by jegham2025, approximately how many household-years does GPT-3 training consume?','119.27','Derived from the specified source operands; patterson2021 remains missing.'),
+'q029':('Using the 3.14 L/kWh U.S. electricity-generation water-consumption factor reported by li2025b and the 0.18 L/kWh AWS water-use effectiveness reported by amazon2023, what is the off-site-to-on-site ratio?','17.444444','Explicit comparison; U.S. generation versus global AWS scope remains noted.'),
+'q052':('According to the prose in luccioni2024, what is the upper endpoint of the reported multimodal-task energy range in kWh per 1,000 inferences?','2.9','Reported prose endpoint; no universal rounding rule.'),
+'q183':('According to Table 2 in luccioni2024, what is the reported mean energy in kWh per 1,000 image-generation inferences, retaining the table’s printed precision?','2.907','Reported table mean.'),
+'q004':('According to the prose in luccioni2025c, what multiplier is directly reported for Meta Llama 3 family training emissions relative to the five-cars estimate? Preserve the stated qualifier in the answer text.','40','Source says over 40x; historical regression remains unwaived.'),
+'q104':('In khan2025’s financial-sentiment task, what is Mistral-small’s emissions-before-optimization to emissions-after-optimization ratio, rounded to two decimal places?','1.33','Question explicitly supplies ratio direction and precision.'),
+'q108':('According to wu2021a, what percentage of a client device’s total carbon footprint is due to manufacturing?','74','Source-specific clarified control.'),
+'q324':('According to wu2021b, is it true that approximately 770 million people worldwide lack access to a stable electricity supply?','1','Boolean control; source-specific.'),
+'q326':('According to cottier2024, what is the reported range for total model-development compute divided by final-training-run compute?','[1.2,4]','Source-specific ratio and range.'),
+'q334':('According to erben2023, is it true that intercontinental training of high-granularity computer-vision models slowed performance by only 7% relative to local training?','1','Boolean control; comparison scope specified.'),
+'q444':('According to argerich2026’s batch-mode benchmark of ten GPUs, for what percentage of the tested language models was its most energy-efficient accelerator the best choice?','90','Scope and sample specified.'),
+'q541':('According to shen2024, how many experts are included in each mixture-of-experts layer of the JetMoE-8B architecture?','8','Model and layer specified.'),
+'q555':('According to samsi2024, without compression or quantization, what is the minimum number of NVIDIA V100 32GB GPUs needed for LLaMA-13B inference?','2','Hardware and no-compression scope specified.')}
+assert set(qs)==set(select);out={q:{'original_question':select[q]['original_question'],'clarified_question':v[0],'expected_clarified_answer_value':v[1],'interpretation':v[2],'clarified_question_not_original_understanding':True,'control_type':'target' if q in ('q009','q029','q052','q183','q004') else 'already_correct_exposed_source_disjoint_control'} for q,v in qs.items()}
+f=O/'PREREGISTERED_CLARIFIED_QUESTIONS.json';f.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print('clarified questions',len(out),'sha256',hashlib.sha256(f.read_bytes()).hexdigest())

@@ -1,0 +1,49 @@
+# Solution matrix: evidence before novelty
+
+Benefit is a **hypothesis** in every row; no numerical accuracy gains are invented.
+All decisions preserve native provenance, 122-PDF index and original scorer.
+Three realistic A/B/C strategies are compared for each principal bottleneck.
+
+| Bottleneck/strategy | Evidence and difference from current WattBot | Smallest component; source | Existing index/reindex/weights | Runtime and engineering/dependency risk | Citation integrity and decisive ablation |
+|---|---|---|---|---|---|
+| Passage coverage A: improve native incomplete-evidence page recovery **FIRST** | q243 correct document but missing parameter passage; q222 missing correct final document. Existing dense recovery can repeat the same pages; hierarchy scan currently requires exact rate. | Extend `kohaku_recovery.recover_incomplete` with bounded question-directed traversal; reuse `recover_source_hierarchy` traversal pattern and `pipeline.store.get_node/get_context`; source IDs never gold/ID rules. | Existing native hierarchy; **no reindex, no weights**. Cannot by itself recover q222 when its document never becomes eligible. | Low/medium engineering, CPU read-only traversal; no extra paid planner; same maximum two proof calls, potentially more prompt tokens. | Original node/page/PDF hashes retained; measure newly covered gold passage on allowed dev and paired end-to-end score, not just packet count. |
+| Passage coverage B: local OpenScholar passage reranking pattern | Native frequency/summed-score aggregation lacks a functioning learned cross-encoder in this production path. `PassageReranker` has windows/init but no current rerank method. | `ref_repos/OpenScholar/src/open_scholar.py::rerank_paragraphs_bge` and `OpenScholar.reranking_passages_cross_encoder`: score title/abstract/body and preserve index mapping. Do not copy citation-popularity bias or logging. | Can rerank recovered current candidate text; no 122-PDF rebuild. Existing reranker assets must first be verified; otherwise new separately licensed weights needed. | Medium engineering; Torch/FlagEmbedding, CPU feasible but slow; 11GB GPU feasibility needs isolated batch/memory probe. No extra LLM required. | Keep original source coordinates; gains must appear after selection without losing cross-paper passages; paired candidate recall versus selected recall. |
+| Passage coverage C: ColBERT short-list late interaction | Actual query-token/passage-token MaxSim differs materially from averaged Jina hierarchy vectors; relevant rare model/metric phrases may be retained. | Official `stanford-futuredata/ColBERT`, observed HEAD cc4f3dc91c0b45d2d08c251d9d95178285c65f1c; README verified, MIT declared. **Exact scoring-function source and license body still need review before copying.** | Rerank only the existing/future recovered short list with temporary token vectors; no global reindex. Full ColBERT retrieval would require a new multi-vector index. New pinned checkpoint required. | Medium/high dependency/memory maintenance; CPU or small GPU batches plausible, not measured. No .960 prediction. | Token scores are relevance, not operand entailment. Retain native packets and measure both recall and official answer/citation score. Not first experiment. |
+| Scope/header A: improve existing source-bound representation | q133 wrong low-rate scope; q222 wrong model/unit/cells. Current source membership, exact-rate guard and Decimal checks do not solve every entity/year boundary. | Extend question-derived scope checks in `source_selection.evaluate_source_bound` only after a separate experiment; preserve `evaluate_proof` and source headers. No new duplicate mandatory schema. | Same index and models; no weights/reindex. | Medium semantic/regression risk: lexical constraints can falsely abstain or reject valid synonyms; small prompt overhead. | Evaluate exact source scope/units on permitted cases; no gold-based runtime features. Require value and citation non-regression, especially Boolean/categorical. |
+| Scope/header B: local FinQA/TAGOP pure helpers | Already wired: FinQA row/header prose, TAGOP unique-quote grouping. What is missing is faithful header/footnote and entity association, not another operator list. | Existing `table_row_to_text`, `get_continuous_tag_slots`; preserve original cell/page metadata. FinQA `convert_test` selection-order pattern is a source comparator, **not `convert_train` gold insertion**. | Existing table packets; targeted original PDF pages only; no trained FinQA/TAGOP model or full reparse. | Medium; helper deps minimal, table geometry/footnote handling is the hard part. Copying finance scale heuristics/float executor would be unsafe. | Rendered prose navigation only, never citation quotation. Paired table operand/header correctness plus scorer value/F1. |
+| Scope/header C: Docling page-table structure component | Current PyMuPDF detection/Markdown rows may miss merged cells; TAGOP masks do not infer geometry. | Verified Docling source snapshot `TableStructureModel.predict_tables` (existing source-native notes) uses text cells and TableFormer; `CodeFormulaModel.__call__` is a different modality and excluded from table experiment. | Target diagnosed pages as sidecar packets; no full-corpus reindex. Separately pinned TableFormer assets needed. | High relative to A/B; isolated dependency environment; CPU first, later permitted 11GB GPU memory probe. Root code MIT; model licenses separate. | OCR/model transcription explicitly derived, with crop/PDF hash and boxes. Reject invented original-text offsets. Need confirmed geometry deficit before adoption. |
+| Citation chain A: current source fact/support-fact selection | q135 and original multi-paper cohorts have scorer-ref mismatch; broad irrelevant citation addition hurts precision. | Review `scientific.evaluate_proof`, `source_selection.evaluate_source_bound` and `submission_csv.prediction_row`; output only source IDs used by verified operands/assertions/support facts. | No index/weights changes. | Low/medium engineering; could drop legitimately necessary comparison evidence or over-cite contextual papers. | Audit precision/recall separately; semantic source validity not equivalent to gold citation exhaustiveness. |
+| Citation chain B: local PaperQA evidence selection | PaperQA already distinguishes original `Text` from summarized `Context`; MMR and `aget_evidence` differ from native frequency aggregation. Original 18 tied Kohaku, with much higher latency: no replacement evidence. | `Docs.aget_evidence`, `VectorStore.max_marginal_relevance_search`, original-context provenance via `paperqa_sources.PaperQASource`. Adapt a bounded selection pattern, not the entire agent/backbone. | Original Kohaku candidate packets can remain; whole PaperQA ingestion would duplicate index and is not justified. | Medium/high, generated summaries add paid subcalls and contamination risk; diversity can select irrelevant documents. | Summaries cannot stand in for original quotations. Require complete used cross-document chain and no citation F1 regression. |
+| Citation chain C: external ColBERT relevance reranking; Trident protocol comparator | Learned token relevance is source-backed code family; Trident multi-aspect annotation/structural lenses are verified paper methods but **unverified executable repository/license**. | Prefer reviewed ColBERT candidate-only ranking; keep Trident entity/section annotation as a hypothesis, not source-native integration. | Short-list text approach needs weights but no corpus rebuild; visual Trident pipeline would add more components. | Medium/high; two untested interventions must not be bundled. Trident code cannot be cloned on guessed URL. | Relevance cannot certify source entailment; evaluate used-source precision and complete operands before synthesis. |
+
+## Additional visual options, not a first-round architecture replacement
+
+- **Existing targeted PyMuPDF table recovery**: CPU, already wired, no weights;
+  first verify whether missing evidence is truly structural rather than absent page.
+- **MinerU**: existing source functions for table/formula layout, no runtime/model
+  integration; special license terms and dependency/model contracts. Isolated
+  page-only source fidelity probe needed. No broad parser replacement.
+- **DePlot**: chart crop → table transcription; existing pinned metadata
+  `google/deplot@6e76d62430da16986be3426bae32301fb9115397`, Apache-2.0, ~1.129GB
+  safetensors. Not a figure retriever, requires axes/legend/scale verification.
+- **UniMERNet**: formula crop → LaTeX, verified official source/README, observed
+  HEAD 5a2c80d96b1d2dba447ff18d873e5fb73ba03c35; exact checkpoint/weights license,
+  decoder functions and resource use still unverified. Not scientific equation solving.
+- **ColPali**: visual page patch retrieval, observed official source HEAD
+  97487f8871ff4d5d2284411fe61bdcd2cfe99894. Requires page-image representations
+  and model assets; not compatible with existing single-vector Jina index as a
+  drop-in. Full deployment entails separate visual index; no current justification.
+
+11GB RTX 2080 Ti suitability is **not measured** here. FP16 may be possible after
+isolated batch/crop limits, but BF16 must not be assumed. Shared GPU availability
+and model peak activation memory are explicit future gates. Source review alone
+does not establish dependency compatibility or inference cost.
+
+## Ranking rule
+
+Select A passage coverage first because an answer-bearing source omission is
+verified, the existing native hierarchy already contains the material, and the
+intervention can be tested without retraining, index rebuild or new weights.
+OpenScholar's actual scorer pattern and ColBERT are credible second comparators,
+not guaranteed improvements. Parser/visual upgrades need a confirmed different
+failure mechanism. No new repository was cloned during this round.
