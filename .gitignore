@@ -48,3 +48,12 @@ runs/
 # GPU154 migration archive (unzipped inside the repository root; never tracked)
 /WattBot2026_GPU154_Update/
 /WattBot2026_GPU154_Update.zip
+
+# Final archive: symlinks to server assets and local worktree artifacts
+/data
+/outputs
+/wt_*/
+*.log
+!archive/*.tar.zst
+!frozen/**/*.csv
+!research_archive/**
