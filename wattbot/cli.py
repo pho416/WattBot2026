@@ -5,6 +5,11 @@ from pathlib import Path
 
 
 def main(argv=None):
+    import sys as _sys
+    _argv = list(_sys.argv[1:] if argv is None else argv)
+    if _argv[:1] == ['ask']:       # argparse REMAINDER cannot start with an option; hand over directly
+        from .ask import main as ask_main
+        raise SystemExit(ask_main(_argv[1:]))
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
     s = sub.add_parser('inference', help='Canonical native+scientific runner: frozen profiles, offline validation and run-scoped checkpoints/CSV')
@@ -41,6 +46,8 @@ def main(argv=None):
         s.add_argument('--resume', action='store_true')
     s = sub.add_parser('cp', help='Opt-in canonical Frozen CP profiles (frozen_cp, candidate_v2): build | run; paid dispatch fails closed')
     s.add_argument('rest', nargs=argparse.REMAINDER, help='arguments of repro.cp_runtime.run_profile')
+    s = sub.add_parser('ask', help='Simple interface to the frozen candidate_v2 pipeline: one question, ids, a file or all; see wattbot ask --help')
+    s.add_argument('rest', nargs=argparse.REMAINDER)
     s = sub.add_parser('evaluate', help='Official Score.py grading of a completed development run')
     s.add_argument('--benchmark', type=Path, default=Path('outputs/core_v2/working_v1'))
     s.add_argument('--run', type=Path, required=True)
@@ -149,6 +156,9 @@ def main(argv=None):
     elif args.command == 'scientific-evaluate':
         from .scientific_run import evaluate
         result = evaluate(root, args.protocol.resolve(), args.output.resolve())
+    elif args.command == 'ask':
+        from .ask import main as ask_main
+        raise SystemExit(ask_main(args.rest))
     elif args.command == 'cp':
         from repro.cp_runtime.run_profile import main as cp_main
         raise SystemExit(cp_main(args.rest))
