@@ -25,7 +25,8 @@ def wire_bytes(request: Mapping[str, Any]) -> bytes:
 
 def assemble_cp(base_request: Mapping[str, Any], *, qid: str, question: str,
                 answer_unit: str, visible_node_ids: Sequence[str],
-                visual_record: Mapping[str, Any] | None) -> tuple[dict[str, Any], dict[str, Any]]:
+                visual_record: Mapping[str, Any] | None,
+                evidence_observer: Any | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     """Apply the existing R-v2 table+child settings followed by placement correction.
 
     The caller must supply the actual node IDs and visual receipt. A missing
@@ -66,11 +67,19 @@ def assemble_cp(base_request: Mapping[str, Any], *, qid: str, question: str,
         raise ValueError('Original source identifiers were lost')
     if not _REF.findall(after):
         raise ValueError('No visible evidence-source receipt; cannot validate citations')
-    return final, {'question_id': qid, 'base_sha256': digest(base),
-                   'recovery_sha256': digest(intermediate), 'request_sha256': digest(final),
-                   'wire_sha256': hashlib.sha256(data).hexdigest(), 'wire_bytes': len(data),
-                   'visible_ref_ids': sorted(set(_REF.findall(after))), 'recovery': recovery,
-                   'visual_present': bool(visual_record.get('v1_evidence'))}
+    receipt = {'question_id': qid, 'base_sha256': digest(base),
+               'recovery_sha256': digest(intermediate), 'request_sha256': digest(final),
+               'wire_sha256': hashlib.sha256(data).hexdigest(), 'wire_bytes': len(data),
+               'visible_ref_ids': sorted(set(_REF.findall(after))), 'recovery': recovery,
+               'visual_present': bool(visual_record.get('v1_evidence'))}
+    if evidence_observer is not None and evidence_observer.observe_final_evidence:
+        try:
+            evidence_observer.observe_stage_receipt('cp_recovery', recovery)
+            evidence_observer.observe_stage_receipt('cp_visual', visual_record)
+            receipt['final_evidence_observer'] = evidence_observer.final_evidence_manifest(final)
+        except Exception as exc:
+            receipt['final_evidence_observer'] = {'status': 'observer_failed', 'error': repr(exc)}
+    return final, receipt
 
 
 def validate_resume(record: Mapping[str, Any], rebuilt_request: Mapping[str, Any]) -> None:

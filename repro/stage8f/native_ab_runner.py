@@ -28,7 +28,7 @@ def _relocated(recorded, run):
     suffix after the reference run directory name is resolved under ``run``. Callers still hash-verify the file.
     """
     path = Path(recorded)
-    if path.is_file():
+    if (os.name == 'nt' or '\\' not in str(recorded)) and path.is_file():
         return path
     parts = str(recorded).replace('\\', '/').split('/')
     if run.name in parts:

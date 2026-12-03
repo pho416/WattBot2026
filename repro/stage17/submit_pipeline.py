@@ -680,6 +680,7 @@ async def run_unified_pipeline(
     v6_receipt_dirs: Sequence[Path] = (),
     planner_config: PlannerConfig | None = None,
     cp_offline_inputs: Mapping[str, Any] | None = None,
+    observe_final_evidence: bool = False,
     rafr_cache_seed_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute the complete experimental pipeline end-to-end (supports offline --dry-run and live resume)."""
@@ -767,7 +768,7 @@ async def run_unified_pipeline(
     db.close()
     xc = ExtractionCache()
     tracker = RankTracker()
-    lineage = LineageRecorder()  # Stage 18A: read-only observer (never alters retrieval/packing)
+    lineage = LineageRecorder(observe_final_evidence=observe_final_evidence)  # observation only
     c2_state: dict[str, Any] = {"terms": []}
 
     # Optional RAFR-v1 assets (loaded once if enabled)
@@ -973,6 +974,8 @@ async def run_unified_pipeline(
                             c2_receipt=built.get("c2_receipt"),
                             packer_expected=cfg.use_packer_v2,
                         )
+                        if observe_final_evidence:
+                            lineage.observe_stage_receipt("c2", built.get("c2_receipt"))
                         if cfg.use_vector_ties:
                             body, vrec = figure_ties.apply(
                                 body, q.question, q.answer_unit, node_ids,
@@ -1001,12 +1004,18 @@ async def run_unified_pipeline(
                                 raise RuntimeError("CP requires an explicit V1 visual-stage receipt")
                             final_req, cp_rcpt = assemble_cp(
                                 final_req, qid=qid, question=q.question, answer_unit=q.answer_unit,
-                                visible_node_ids=node_ids, visual_record=visual[qid])
+                                visible_node_ids=node_ids, visual_record=visual[qid],
+                                evidence_observer=lineage if observe_final_evidence else None)
                             pipe_rcpt["prv_planner"] = prv_planner_rcpt
                             pipe_rcpt["cp"] = cp_rcpt
                             pipe_rcpt["final_request_sha256"] = cp_rcpt["request_sha256"]
                             pipe_rcpt["final_wire_bytes"] = cp_rcpt["wire_bytes"]
                             pipe_rcpt["visible_ref_ids"] = cp_rcpt["visible_ref_ids"]
+                        if observe_final_evidence:
+                            lineage.observe_stage_receipt("vector_ties", vrec)
+                            lineage.observe_stage_receipt("rafr_visual", pipe_rcpt.get("rafr_visual"))
+                            manifest = lineage.final_evidence_manifest(final_req)
+                            lineage_rec["final_evidence_observer"] = manifest
                         pipe_rcpt["vector_policy"] = vrec.get("policy")
                         pipe_rcpt["planner_mode"] = planner_mode
                         pipe_rcpt["planner_query_count"] = len(queries)
@@ -1157,6 +1166,7 @@ def main() -> None:
     ap.add_argument("--planner-max-tokens", type=int, default=None)
     ap.add_argument("--planner-cache", action="append", default=[], help="Optional JSON/JSONL planner query cache path(s)")
     ap.add_argument("--v6-receipt-dir", action="append", default=[], help="Optional extra Stage 14 visual receipt cache dir(s)")
+    ap.add_argument("--observe-final-evidence", action="store_true", help="Default-off diagnostic metadata observer; no prompt changes")
     args = ap.parse_args()
 
     cfg = SubmissionPipelineConfig(
@@ -1178,6 +1188,7 @@ def main() -> None:
         budget_cap_usd=Decimal(args.budget_cap),
         qids_filter=qids,
         planner_cache_paths=[Path(p) for p in args.planner_cache],
+        observe_final_evidence=args.observe_final_evidence,
         v6_receipt_dirs=[Path(p) for p in args.v6_receipt_dir],
         planner_config=resolve_planner_config(
             args.planner_config,
