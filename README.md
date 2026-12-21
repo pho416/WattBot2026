@@ -29,7 +29,7 @@ credited in `docs/UPSTREAM.md`; no original contribution is claimed for them.
 
 ## 3. Quick start
 ```bash
-git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026      # private repo: needs access
+git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026
 # B. offline, free, no assets needed (any Python >= 3.9):
 python tools/verify_final_submission.py
 python frozen/assemble_portable.py /tmp/final.csv        # prints sha256 ... MATCH
