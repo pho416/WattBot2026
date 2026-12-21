@@ -12,7 +12,7 @@ KOHAKU_DIR=outputs/research/linux_migration_20261115/upstream/kohaku
 . .venv/bin/activate
 python -m pip install --upgrade pip
 # pinned core stack (CPU torch wheel is sufficient: the builders force CPU for query embeddings)
-python -m pip install -r repro/migration/requirements-core-linux.txt
+python -m pip install -r requirements-linux.lock.txt
 python -m pip install -e '.[test]' --no-deps   # the wattbot package itself (dependencies already pinned above)
 
 # pinned KohakuRAG source (imported from source; it is not installed from PyPI)

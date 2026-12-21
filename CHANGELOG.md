@@ -3,6 +3,26 @@
 Notable changes to this repository. Research decisions and negative results are in `docs/research/DECISION_LOG.md`;
 the repair-phase log is `docs/history/REPAIR_CHANGELOG.md`.
 
+## 2026-12-21: source layout, one final version
+
+- The final pipeline is in `src/wattbot/`, one package per stage (`corpus`, `retrieval`, `evidence`, `visual`,
+  `generation`, `grounding`, `submission`, `pipeline`, `native`). Modules were renamed for what they do; the mapping is
+  in `archive/RENAMES.md`.
+- Everything else (research stages, experiments, research runs, unused modules, their tests) is in `archive/`.
+  `pytest` collects only `tests/`; CI also runs `archive/tests` in a separate, non-blocking job.
+- One configuration, `configs/pipeline.json`, with one profile, `final` (submitted as `candidate_v2`). The
+  `frozen_cp` code path is removed; the 2026-12-01 registry and the earlier candidates are documented in
+  `archive/candidates/`. Fingerprint `7c9078d4` became `fcd6d7be` because it covers the profile name; the resolved
+  configuration is unchanged (tested).
+- CLI: `ask`, `pipeline`, `submit`, `recover`, `visual`, `finalize`, `verify`, `download`, `parse`, `index`. The old
+  CLI is `archive/wattbot_research/cli.py`.
+- New `wattbot finalize`: rebuilds `submission_final.csv` byte for byte from the frozen per-question predictions.
+- Fixes: `grounding/primary_attribution.py`, which the batch-1 cleanup archived by mistake, is back (the recovery passes
+  load it by path). The oversize-context trim, which was loaded from a side branch with `git show` at run time, is
+  now in `native/bd_c2_builder.py`.
+- The Linux lock file is `requirements-linux.lock.txt` at the root.
+- Tag `pre-restructure` marks the last commit before these changes.
+
 ## 2026-12-21: layout cleanup (batch 1)
 
 - Moved five superseded docs and the Stage 8B README to `docs/history/`; `download_corpus.py` to `scripts/`.

@@ -7,11 +7,11 @@ Full instructions for live inference, index rebuilding, offline reproduction and
 
 | | What it is | Needs | Costs |
 |---|---|---|---|
-| **A. Live inference** (`python -m wattbot ask …`) | runs the frozen `candidate_v2` pipeline on any question | assets (corpus, indexes, Jina model), OpenRouter key, Linux; GPU only for the optional multimodal mode | paid API calls |
+| **A. Live inference** (`python -m wattbot ask …`) | runs the final pipeline on any question | assets (corpus, indexes, Jina model), OpenRouter key, Linux; GPU only for the optional multimodal mode | paid API calls |
 | **B. Offline reproduction of the submitted CSV** | re-derives the submitted file from frozen artifacts | nothing but Python | free |
 
 ## 1. Installation (live inference)
-**Platform.** Linux x86_64, Python 3.11 (the pins in `repro/migration/requirements-core-linux.txt` were resolved for 3.11; 3.12+ untested).
+**Platform.** Linux x86_64, Python 3.11 (the pins in `requirements-linux.lock.txt` were resolved for 3.11; 3.12+ untested).
 **Status of this section:** the scripts below were written from the repository's own pinned files and commands but have **not been executed
 on a clean machine**. `ask`'s input handling, budget guards and output formatting are unit-tested offline (`tests/test_ask_cli.py`);
 the full retrieval/generation path was last run on the original server before it was cleaned up.
@@ -24,7 +24,7 @@ the full retrieval/generation path was last run on the original server before it
 | Competition files | download `train_QA.csv` and `test_Q.csv` from Kaggle into `data/raw/` | not redistributed; only needed for `--id/--ids/--all` and scoring. The official scorer `Score.py` is already at the repo root, unchanged (see `THIRD_PARTY_NOTICES.md`) |
 | Corpus, parsing, BM25 | `bash scripts/prepare_corpus.sh` | downloads 122 PDFs (~320 MB) from the public sources in `frozen/corpus/metadata.csv`, parses, builds `indexes/bm25` |
 | Jina embeddings v3 | `bash scripts/prepare_models.sh` | ~1.4 GB, revision `ab036b02…` |
-| Native KohakuRAG index | `python scripts/build_indexes.py native` | **slow, unverified** (embeds the whole corpus on CPU; wraps `wattbot.kohaku_live.prepare`) |
+| Native KohakuRAG index | `python scripts/build_indexes.py native` | **slow, unverified** (embeds the whole corpus on CPU; wraps `wattbot.native.kohaku_live.prepare`) |
 | FTS5 lexical sidecar | `python scripts/build_indexes.py sidecar` | **unverified**; wraps the Stage 8D builder; the production lexical retrieval reads it |
 | Check | `python -m wattbot ask --check` | lists every missing asset with the fix |
 
@@ -35,13 +35,13 @@ bundle is kept private by the author and not distributed, because it contains th
 Check a rebuild against production with `sha256sum -c docs/asset_sha256.txt`. Treat the index rebuild as the least-verified step.
 
 **Dependencies.** `pyproject.toml` is the one place that declares what the package needs (extras: `test`, `onnx`, `live`).
-The exact, hash-critical Linux pins are in `repro/migration/requirements-core-linux.txt`, which `scripts/setup_env.sh` installs.
-The optional GPU visual mode has its own pins (`repro/cp_runtime/visual_manifest.json`, torch 2.7.1+cu118) in a separate venv.
-Older requirement files are kept only as history in `repro/legacy/` and `repro/checkpoint_20261118/requirements-*.txt`.
+The exact, hash-critical Linux pins are in `requirements-linux.lock.txt`, which `scripts/setup_env.sh` installs.
+The optional GPU visual mode has its own pins (`src/wattbot/visual/visual_manifest.json`, torch 2.7.1+cu118) in a separate venv.
+Older requirement files are kept only as history in `archive/repro/legacy/` and `archive/repro/checkpoint_20261118/`.
 
 ### 1.2 Optional: multimodal (visual) mode
-`bash scripts/setup_visual.sh` (delegates to `python -m repro.cp_runtime.visual_setup install/verify`): separate venv, Qwen3.5-9B (A1-E0 figure
-extraction) and Qwen3-VL-Reranker-2B (RAFR), pins in `repro/cp_runtime/visual_manifest.json`. Without it use `--visual off`.
+`bash scripts/setup_visual.sh` (runs `python -m wattbot visual install` and `verify`): separate venv, Qwen3.5-9B (A1-E0 figure
+extraction) and Qwen3-VL-Reranker-2B (RAFR), pins in `src/wattbot/visual/visual_manifest.json`. Without it use `--visual off`.
 
 ### 1.3 Hardware (estimates; not benchmarked on a clean machine)
 | | Text-only | Multimodal |
@@ -53,9 +53,9 @@ extraction) and Qwen3-VL-Reranker-2B (RAFR), pins in `repro/cp_runtime/visual_ma
 
 ## 2. Inference
 `python -m wattbot ask` is a thin wrapper: it writes per-question input files and runs the existing
-`python -m wattbot cp run --profile candidate_v2` once per question in one run directory with a shared spend ledger. It reimplements nothing.
+`python -m wattbot pipeline run` (configuration: `configs/pipeline.json`) once per question in one run directory with a shared spend ledger. It reimplements nothing.
 Spending is refused unless you pass **both** `--budget-usd B` and `--yes-spend`; `--dry-run` shows exactly what would run with no API call.
-Cost reference: the 59-question dev evaluation of an earlier `candidate_v2` configuration cost USD 0.165 (≈ 0.003 per question, 257 calls); per-question latency was not recorded.
+Cost reference: the 59-question dev evaluation of an earlier configuration of this pipeline cost USD 0.165 (≈ 0.003 per question, 257 calls); per-question latency was not recorded.
 Always set a cap with headroom.
 
 | Goal | Command |
@@ -79,7 +79,7 @@ Always set a cap with headroom.
   unit        : <unit>
   reference   : <ref_id> - <document title>
   explanation : <one-to-two sentence justification citing the sources>
-  mode        : candidate_v2, text-only (visual stage disabled)
+  mode        : final pipeline, text-only (visual stage disabled)
 ```
 (format only; placeholders, not output from a real run). Files written to `--out`: `answers.json`, `answers.csv` (official submission columns), `run/`
 (ledger, checkpoint with raw samples, effective config), `logs/`.
@@ -89,9 +89,11 @@ See 1.1. Indexes, model caches, PNG caches and virtualenvs are never in Git.
 
 ## 4. Offline reproduction of the frozen 0.904 submission (free)
 ```bash
-python tools/verify_final_submission.py                       # SHA256, 317 rows, ids, diff vs base == {q077, q495}
-python frozen/assemble_portable.py /tmp/final.csv             # last step only, from the frozen evidence-completion CSV
-python -m pytest -q tests/test_final_submission_integrity.py
+python -m wattbot verify                                      # SHA256, 317 rows, ids, diff vs base == {q077, q495}
+python -m wattbot finalize --out /tmp/finalize                # strict export -> numeric serialization -> comparator rule,
+                                                              # from the frozen per-question predictions; byte-for-byte check
+python frozen/assemble_portable.py /tmp/final.csv             # last step only, standard library, any Python >= 3.9
+python -m pytest -q tests/test_final_submission_integrity.py tests/test_finalize.py
 ```
 Final SHA256 `d7673bcdd9ffc4474a2c924678097ae1a99fcc73ae6b0847e299fc322ec66e28`. The earlier lineage (0.899/0.897 partial-B CSVs, the
 evidence-completion candidate) is in `frozen/`; the raw provider responses behind them were kept off-repo. Regenerating them live is not expected to give the same file.

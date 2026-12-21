@@ -43,4 +43,8 @@ runs/
 
 # Tracked exceptions to the rules above
 !frozen/**/*.csv
-!research_archive/**
+!archive/**
+# ...but never bytecode or test caches, inside archive/ either
+__pycache__/
+*.py[cod]
+.pytest_cache/
