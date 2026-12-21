@@ -1,11 +1,7 @@
 """Synthetic lossless schema conversions; no inference or gold labels."""
 import pytest
 
-from wattbot.answer_serialization import (
-    serialize_answer, serialize_runtime_answer, serialize_semantic_candidate_answer,
-    serialize_proof_answer_value,
-    serialize_explicit_boolean_answer,
-)
+from wattbot.submission.serialization import serialize_answer, serialize_runtime_answer, serialize_semantic_candidate_answer, serialize_proof_answer_value, serialize_explicit_boolean_answer
 from wattbot.contracts import Question
 
 
@@ -58,8 +54,7 @@ def test_explicit_boolean_normalizer_only_maps_unambiguous_boolean_slot(question
 
 def test_answer_contract_prompt_is_an_opt_in_append_and_baseline_prompt_is_byte_identical():
     from types import SimpleNamespace
-    from wattbot.kohaku_live import (NATIVE_ANSWER_CONTRACT_CLARITY_V1,
-        native_answer_system_prompt)
+    from wattbot.native.kohaku_live import NATIVE_ANSWER_CONTRACT_CLARITY_V1, native_answer_system_prompt
     module = SimpleNamespace(ANSWER_SYSTEM_PROMPT='frozen system prompt')
     assert native_answer_system_prompt(module) == module.ANSWER_SYSTEM_PROMPT
     challenger = native_answer_system_prompt(module,

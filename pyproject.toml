@@ -24,16 +24,20 @@ live = ["openai==2.29.0", "kohakuvault==1.1.0", "einops==0.8.2", "huggingface_hu
 wattbot = "wattbot.cli:main"
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["wattbot*"]
+
+[tool.setuptools.package-data]
+"wattbot.visual" = ["visual_manifest.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src", "."]
 
 [tool.ruff]
 target-version = "py311"
 line-length = 120
-extend-exclude = ["research_archive", "repro/checkpoint_20261118"]
+extend-exclude = ["archive"]
 
 [tool.ruff.lint]
 # Errors only: syntax errors, undefined names, invalid comparisons. Style rules are not enforced on the existing code.

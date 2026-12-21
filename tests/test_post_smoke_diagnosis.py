@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 from wattbot.contracts import EvidenceError, Question
-from wattbot.scientific import refine
-from wattbot.source_selection import evaluate_source_bound
-from wattbot.operand_verification import verify_operand_bindings
+from wattbot.grounding.scientific import refine
+from wattbot.retrieval.source_selection import evaluate_source_bound
+from wattbot.grounding.operand_verification import verify_operand_bindings
 from test_scientific import packet, numeric_fact, answer
 
 
@@ -60,7 +60,7 @@ def test_recovery_can_follow_insufficiency_with_valid_bound_proof():
 
 
 def test_recovery_retry_transmits_missing_requirements_without_asserting_support():
-    from wattbot.scientific import proof_prompt
+    from wattbot.grounding.scientific import proof_prompt
     p = packet('Alpha training energy was 4 kWh.')
     prompts = []
     def complete(system, prompt):
@@ -78,7 +78,7 @@ def test_recovery_retry_transmits_missing_requirements_without_asserting_support
 
 def test_exact_identifier_discovery_ignores_gold_document_names_and_lookalike_versions():
     from types import SimpleNamespace
-    from wattbot.kohaku_recovery import question_anchor_pages
+    from wattbot.native.kohaku_recovery import question_anchor_pages
     corpus = SimpleNamespace(documents={'one': {}, 'two': {}, 'gold_name': {}}, chunks=[
         {'doc_id':'one','page_number':2,'text':'Atlas 2 training emissions table.','content_type':'table'},
         {'doc_id':'two','page_number':3,'text':'Atlas20 training emissions.','content_type':'text'}])
@@ -96,7 +96,7 @@ def test_nonretrieved_identifier_page_uses_native_identity_before_prompt(wrong_h
     from types import SimpleNamespace
     from dataclasses import replace
     from wattbot.contracts import ContractError
-    from wattbot.kohaku_recovery import recover_question_pages
+    from wattbot.native.kohaku_recovery import recover_question_pages
     from test_question_page_recovery import fixture_store
     pipeline, corpus, nodes, reads = fixture_store({})
     metadata = {'document_id':'new_doc','page':2,'source_sha256':'a'*64}
@@ -124,7 +124,7 @@ def test_nonretrieved_identifier_page_uses_native_identity_before_prompt(wrong_h
 def test_recovered_entity_table_is_not_starved_by_unrelated_preferred_pages():
     from types import SimpleNamespace
     from dataclasses import replace
-    from wattbot.kohaku_recovery import recover_geometry_tables
+    from wattbot.native.kohaku_recovery import recover_geometry_tables
     q = Question('synthetic','Compare Atlas2 training emissions with Boreal.', 'multiplier')
     sources = [replace(packet('Unrelated material.'),doc_id='dense_a',page=1,id='a'),
                replace(packet('Other material.'),doc_id='dense_b',page=2,id='b'),
@@ -139,7 +139,7 @@ def test_recovered_entity_table_is_not_starved_by_unrelated_preferred_pages():
 
 def test_identifier_discovery_remains_bounded_without_truncating_source():
     from types import SimpleNamespace
-    from wattbot.kohaku_recovery import question_anchor_pages
+    from wattbot.native.kohaku_recovery import question_anchor_pages
     corpus = SimpleNamespace(documents={str(i):{} for i in range(10)},chunks=[
         {'doc_id':str(i),'page_number':1,'text':'Atlas2 training emissions table.','content_type':'table'} for i in range(10)])
     assert len(question_anchor_pages(Question('fixture','Atlas2 training emissions?', 'kg'), corpus)) == 4
@@ -148,7 +148,7 @@ def test_identifier_discovery_remains_bounded_without_truncating_source():
 def test_metric_table_caption_breaks_same_entity_tie_without_inventing_proof():
     from types import SimpleNamespace
     from dataclasses import replace
-    from wattbot.kohaku_recovery import recover_geometry_tables
+    from wattbot.native.kohaku_recovery import recover_geometry_tables
     q = Question('synthetic','Compare Atlas2 training emissions with Boreal.', 'multiplier')
     sources = [replace(packet('Table 1: Quantization accuracy. Atlas2 and Boreal.'),doc_id='a_distractor',id='a'),
                replace(packet('Table 1: Reported training carbon emissions. Atlas2 and Boreal.'),doc_id='z_target',id='z')]
@@ -161,7 +161,7 @@ def test_metric_table_caption_breaks_same_entity_tie_without_inventing_proof():
 
 
 def test_recovery_navigation_recognizes_parameter_and_pretraining_inflections():
-    from wattbot.kohaku_recovery import page_terms
+    from wattbot.native.kohaku_recovery import page_terms
     assert page_terms('pretraining parameters') == page_terms('training parameter')
     # Recognition is lexical navigation only; contradictory/different source
     # claims still require the original scoped proof and operand verifier.
@@ -171,7 +171,7 @@ def test_recovery_navigation_recognizes_parameter_and_pretraining_inflections():
 def test_page_number_placeholders_do_not_consume_recovery_evidence_slots():
     import asyncio
     from types import SimpleNamespace
-    from wattbot.kohaku_recovery import recover_question_pages
+    from wattbot.native.kohaku_recovery import recover_question_pages
     from test_question_page_recovery import fixture_store
     pipeline, corpus, nodes, reads = fixture_store({'first':'Model parameter count is 8.',
                                                    'second':'Model parameter count is 9.'})

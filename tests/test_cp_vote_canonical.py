@@ -1,5 +1,5 @@
 import pytest
-from wattbot.cp_vote import select_exact_adaptive_e5
+from wattbot.grounding.exact_vote import select_exact_adaptive_e5
 
 
 def sample(value,ref):return {'parsed':{'answer_value':value,'ref_id':[ref]},'raw':ref}

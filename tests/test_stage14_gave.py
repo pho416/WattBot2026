@@ -2,8 +2,8 @@ import copy
 import json
 from pathlib import Path
 import pytest
-from repro.stage14_gave.structural import attach, check_binding, structure, rank_figures, scale_coordinates, structural_crop_box, crop_records, entity_panel_crop_box, compact_ocr, subplot_associations, subplot_crop_box
-from repro.stage14_gave.binding import independent_dual_axis_measure, independent_line_value_at_x, independent_scatter_min_at_x, independent_stacked_bar_argmax, independent_stacked_bar_measure, reconcile_visual_claims
+from wattbot.visual.gave.structural import attach, check_binding, structure, rank_figures, scale_coordinates, structural_crop_box, crop_records, entity_panel_crop_box, compact_ocr, subplot_associations, subplot_crop_box
+from wattbot.visual.gave.binding import independent_dual_axis_measure, independent_line_value_at_x, independent_scatter_min_at_x, independent_stacked_bar_argmax, independent_stacked_bar_measure, reconcile_visual_claims
 
 def test_structural_checks_do_not_claim_semantic_verification():
     s=structure([{'kind':'plot','bbox':[0,0,20,20]}],[{'text':'Model A','bbox':[1,2,3,4]}])
@@ -75,7 +75,7 @@ def test_entity_panel_crop_uses_local_query_entity_and_recovers_missed_axis_exte
 
 def test_stacked_total_correction_and_neighboring_category_control():
     import hashlib
-    from repro.stage14_gave.structural import entity_panel_crop_box
+    from wattbot.visual.gave.structural import entity_panel_crop_box
     root=Path(__file__).parents[1]
     base=root/'outputs/research/stage14_raster_visual_understanding/structural_first_20261126'
     image=base/'auto_q565_selected.png'; digest=hashlib.sha256(image.read_bytes()).hexdigest()
@@ -135,7 +135,7 @@ def test_side_by_side_subplots_keep_each_plot_and_its_subcaption():
     assert any('subplot (b)' in r and '1.4%' in r for r in evidence['relations'])
 
 def test_automatic_figure_evidence_is_in_exact_native_request():
-    from wattbot.native_c2_challenger import request_bytes
+    from wattbot.evidence.c2_requests import request_bytes
     root=Path(__file__).parents[1]
     base=root/'outputs/research/stage14_raster_visual_understanding/structural_first_20261126'
     artifact=json.loads((base/'auto_q565_native_gave.json').read_text())
@@ -150,7 +150,7 @@ def test_automatic_figure_evidence_is_in_exact_native_request():
     assert 'independent_stacked_bar_measurement' in body['messages'][1]['content']
 
 def test_stacked_component_share_uses_pixels_when_dual_axes_are_present():
-    from repro.stage14_gave.binding import independent_stacked_bar_measure
+    from wattbot.visual.gave.binding import independent_stacked_bar_measure
     root=Path(__file__).parents[1]
     base=root/'outputs/research/stage14_raster_visual_understanding/structural_first_20261126'
     digest='42b90643eb13df920e08b7fa73aca9f32d0c814fe216711daf0bb44ae13de006'

@@ -1,5 +1,5 @@
 import json
-from wattbot import cp_evirag_e5 as ev
+from wattbot.grounding import strategy_vote as ev
 
 REQ = {'model': 'm', 'messages': [{'role': 'system', 'content': 'S'}, {'role': 'user', 'content': '[ref_id=dodge2022] text\n\nReturn STRICT JSON'}]}
 

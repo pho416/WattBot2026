@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from repro.post_oracle.prv_unified import PRVConfig, apply_prv_post_retrieval, resolve_prv_planner_queries
+from wattbot.evidence.post_packer.unified import PRVConfig, apply_prv_post_retrieval, resolve_prv_planner_queries
 
 ROOT = Path(__file__).resolve().parents[1]
 FTS = ROOT / "outputs/research/stage8d_hybrid_evidence/offline_run_20261121_v13/authenticated_kohaku_nodes_fts5.sqlite"
@@ -66,7 +66,7 @@ def test_prv_post_retrieval_preserves_original_and_combines_r_and_v() -> None:
 def test_rv2_table_header_and_native_child_descent_reuse() -> None:
     if not FTS.is_file():
         return
-    from repro.post_oracle.selective_recovery import run_selective_evidence_recovery
+    from wattbot.evidence.post_packer.selective_recovery import run_selective_evidence_recovery
 
     # 1) Child descent on q176 oversized paragraph ebert2024:sec6:p6 reusing stitch_same_paragraph_neighbors
     sel176, rcpt176 = run_selective_evidence_recovery(
@@ -96,7 +96,7 @@ def test_rv2_table_header_and_native_child_descent_reuse() -> None:
 
 
 def test_s_single_newline_native_block_reordering() -> None:
-    from repro.post_oracle.evidence_prioritization import apply_evidence_prioritization
+    from wattbot.evidence.post_packer.prioritization import apply_evidence_prioritization
     body = {
         "messages": [
             {"role": "system", "content": "sys"},

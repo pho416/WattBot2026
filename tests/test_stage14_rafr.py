@@ -7,22 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from repro.stage14_rafr.figure_inventory import (
-    _is_caption_block,
-    resolve_visible_physical_pages,
-)
-from repro.stage14_rafr.rafr_adapter import (
-    classify_numeric_provenance,
-    evaluate_evidence_admission,
-    rafr_enrich_or_fallback,
-)
-from repro.stage14_rafr.rafr_ranker import (
-    assess_visual_need,
-    check_candidate_compatibility,
-    extract_question_requirements,
-    rank_rafr_candidates,
-)
-from wattbot.native_c2_challenger import ANSWER_CONTRACT_MARKER, SYSTEM_CONTRACT_PREFIX
+from wattbot.visual.rafr.figure_inventory import _is_caption_block, resolve_visible_physical_pages
+from wattbot.visual.rafr.admission import classify_numeric_provenance, evaluate_evidence_admission, rafr_enrich_or_fallback
+from wattbot.visual.rafr.ranker import assess_visual_need, check_candidate_compatibility, extract_question_requirements, rank_rafr_candidates
+from wattbot.evidence.c2_requests import ANSWER_CONTRACT_MARKER, SYSTEM_CONTRACT_PREFIX
 
 ROOT = Path(__file__).parents[1]
 P2 = ROOT / "outputs/research/stage14_raster_visual_understanding/final_validation_20261126/official_pair_v2"
@@ -244,7 +232,7 @@ def test_official_pair_v2_adapter_blocks_nonvisual_and_enriches_q504():
 
 
 def test_vl_reranker_fusion_and_manifest_preservation():
-    from repro.stage14_rafr.vl_reranker import apply_vl_scores
+    from wattbot.visual.rafr.vl_reranker import apply_vl_scores
 
     cands = [
         {"figure_id": "doc::p1::fig1", "document_id": "doc", "page": 1, "score": 0.85},

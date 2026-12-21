@@ -7,10 +7,10 @@ import threading
 
 import pytest
 
-from wattbot.api_budget import ModelLimit, SharedBudget
+from wattbot.generation.api_budget import ModelLimit, SharedBudget
 from wattbot.common import digest, file_hash
 from wattbot.contracts import ContractError
-from wattbot.llm_io import TransportError
+from wattbot.generation.llm_io import TransportError
 from wattbot.storage import save
 
 
@@ -134,7 +134,7 @@ def test_transport_failure_is_sanitized_and_not_retried(budget, limits):
 
 def timeout_exception_workspace(tmp_path, monkeypatch, *, multiarm=False):
     """Build only the two exact immutable failures named by the user authorization."""
-    from wattbot.api_budget import _AUTHORIZED_UNVERIFIED_TIMEOUTS, _TIMEOUT_ACKNOWLEDGMENT
+    from wattbot.generation.api_budget import _AUTHORIZED_UNVERIFIED_TIMEOUTS, _TIMEOUT_ACKNOWLEDGMENT
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-test-credential')
     root = tmp_path.resolve()
     directory = root / 'outputs' / 'research' / 'backbone_api_budget'
@@ -223,7 +223,7 @@ def test_timeout_ack_does_not_carry_future_failure_or_mutated_history(tmp_path, 
 
 
 def accepted_failure_workspace(tmp_path, monkeypatch):
-    from wattbot.api_budget import _AUTHORIZED_UNVERIFIED_TIMEOUTS
+    from wattbot.generation.api_budget import _AUTHORIZED_UNVERIFIED_TIMEOUTS
     root = tmp_path.resolve()
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-test-credential')
     budget = SharedBudget.for_workspace(root)
@@ -498,7 +498,7 @@ def single_writer_receipt(tmp_path, **changes):
 def test_fidelity_alone_cannot_dispatch_without_windows_confirmation(tmp_path, monkeypatch, limits):
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-test-credential')
     guard = workspace_gate(tmp_path)
-    monkeypatch.setattr('wattbot.api_budget.bounded_call', lambda *args: pytest.fail('must not dispatch'))
+    monkeypatch.setattr('wattbot.generation.api_budget.bounded_call', lambda *args: pytest.fail('must not dispatch'))
     before = guard.path.read_bytes()
     with pytest.raises(ContractError, match='WINDOWS_SINGLE_WRITER_NOT_CONFIRMED'):
         guard.call('kohaku', 'q', limits, request(), pricing_verified=True)
@@ -527,8 +527,8 @@ def test_changed_windows_confirmation_halts_before_reservation(tmp_path, monkeyp
     elif change == 'delete':
         receipt.unlink()
     else:
-        monkeypatch.setattr('wattbot.api_budget.socket.gethostname', lambda: 'another-host')
-    monkeypatch.setattr('wattbot.api_budget.bounded_call', lambda *args: pytest.fail('must not dispatch'))
+        monkeypatch.setattr('wattbot.generation.api_budget.socket.gethostname', lambda: 'another-host')
+    monkeypatch.setattr('wattbot.generation.api_budget.bounded_call', lambda *args: pytest.fail('must not dispatch'))
     before = guard.path.read_bytes()
     with pytest.raises(ContractError, match='single-writer confirmation changed'):
         guard.call('paperqa', 'q', limits, request(), pricing_verified=True)
@@ -545,7 +545,7 @@ def test_confirmed_canonical_transport_still_reserves_every_request(tmp_path, mo
         assert entry['status'] == 'reserved'
         physical_calls.append(entry['candidate'])
         return response()
-    monkeypatch.setattr('wattbot.api_budget.bounded_call', synthetic_transport)
+    monkeypatch.setattr('wattbot.generation.api_budget.bounded_call', synthetic_transport)
     for candidate in ('kohaku_source_native', 'paperqa_source_native', 'repaired_wattbot'):
         guard.call(candidate, 'q', limits, request(), pricing_verified=True)
     assert physical_calls == ['kohaku_source_native', 'paperqa_source_native', 'repaired_wattbot']
@@ -563,7 +563,7 @@ def test_rejected_confirmation_revokes_previous_in_memory_authorization(tmp_path
     guard.authorize_single_writer(single_writer_receipt(tmp_path))
     with pytest.raises(ContractError, match='WINDOWS_SINGLE_WRITER_NOT_CONFIRMED'):
         guard.authorize_single_writer(single_writer_receipt(tmp_path, windows_workers_stopped=False))
-    monkeypatch.setattr('wattbot.api_budget.bounded_call', lambda *args: pytest.fail('must not dispatch'))
+    monkeypatch.setattr('wattbot.generation.api_budget.bounded_call', lambda *args: pytest.fail('must not dispatch'))
     with pytest.raises(ContractError, match='WINDOWS_SINGLE_WRITER_NOT_CONFIRMED'):
         guard.call('kohaku', 'q', limits, request(), pricing_verified=True)
     assert guard.receipt()['new_api_calls'] == 0

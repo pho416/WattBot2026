@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.evidence_chains import EvidenceChainAssembler
-from wattbot.semantic_proof_integration import prepare_view
-from wattbot.scientific import evaluate_proof
-from wattbot.operand_verification import verify_operand_bindings
+from wattbot.evidence.chains import EvidenceChainAssembler
+from wattbot.evidence.semantic_navigation import prepare_view
+from wattbot.grounding.scientific import evaluate_proof
+from wattbot.grounding.operand_verification import verify_operand_bindings
 from test_evidence_chains import _table_evidence, table_contract
 from test_pdf_tables import fixture_packet, numeric_proof, native_fixture
-from wattbot.pdf_tables import table_packet
+from wattbot.corpus.pdf_tables import table_packet
 from test_scientific import packet, numeric_fact, answer
 from test_step5_adversarial import relation_observation
 from step5_cases import RELATION_CASES, NUMERIC_CASES, RelationCase
@@ -185,7 +185,7 @@ def fixture_metrics():
     rows = []
     for case in RELATION_CASES:
         question, contract, native, corpus = case.inputs()
-        from wattbot.evidence_chains import canonical_kohaku_evidence
+        from wattbot.evidence.chains import canonical_kohaku_evidence
         evidence = canonical_kohaku_evidence(native, corpus)
         snapshot = copy.deepcopy([asdict(item.packet) for item in evidence])
         coverage = EvidenceChainAssembler().assemble(question, contract, evidence)
@@ -203,7 +203,7 @@ def fixture_metrics():
     rows += [table_observation(case) for case in TABLE_CASES]
     rows += [proof_observation(case) for case in PROOF_CASES]
     from test_evidence_chains import source_evidence
-    from wattbot.evidence_chains import EvidenceAssessment
+    from wattbot.evidence.chains import EvidenceAssessment
     for name, text, truth in NUMERIC_CASES:
         question = Question('synthetic_numeric', 'What is the parameter count of Model A?', 'parameters')
         contract = replace(proof_contract(question), facts=(), relations=(), dependencies=())
@@ -215,7 +215,7 @@ def fixture_metrics():
             citation_operand_correct=all(item.packet.text[a.start:a.end] == a.quote for a in row.support_anchors)
                 if row.support_anchors else None,
             relevant_retained=asdict(item.packet) == before, reason=row.reason))
-    from wattbot.question_requirements import ScopeRequirement
+    from wattbot.evidence.question_requirements import ScopeRequirement
     for dimension, phrase, text, truth in [
         ('time', 'in 2021', 'Model A in 2021 has 6 parameters.', True),
         ('time', 'in 2021', 'Model A in 2020 was compared with Model B in 2021.', False),

@@ -1,9 +1,9 @@
 import json
 import pytest
-from wattbot.cp_inference import run_cp_answer_stage
-from repro.stage15.stage15_runner import parse_native_answer
-from repro.stage17.submit_pipeline import validate_and_ground_citations
-from experiments.model_probe_v1.test_layer2_runner import REQ,RAW,Q,U,META
+from wattbot.generation.answer_stage import run_cp_answer_stage
+from wattbot.generation.native_answer import parse_native_answer
+from wattbot.pipeline.builder import validate_and_ground_citations
+from layer2_fixture import REQ,RAW,Q,U,META
 
 
 def test_mocked_answer_stage_runs_three_samples_and_one_verifier():

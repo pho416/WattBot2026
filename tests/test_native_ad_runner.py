@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from repro.stage8f.native_ab_runner import verified_jina_materialization
+from wattbot.native.ab_runner import verified_jina_materialization
 
 
 def test_resolves_only_hash_verified_local_jina_materialization():

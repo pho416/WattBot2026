@@ -1,6 +1,6 @@
 import copy
 import pytest
-from repro.post_oracle.prompt_placement import relocate_post_cue_evidence
+from wattbot.evidence.post_packer.prompt_placement import relocate_post_cue_evidence
 
 def test_relocation_preserves_every_character_and_messages():
     req = {'messages': [{'role': 'system', 'content': 'system'}, {'role': 'user', 'content': 'context\n\nJSON Answer:\n\n[ref_id=a]\nevidence\n[/ref_id=a]'}], 'temperature': 0}

@@ -10,21 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from repro.stage17.answer_contract_v2 import (
-    CONTRACT_MARKER,
-    AnswerContractV2Config,
-    apply_answer_contract_v2,
-)
-from repro.stage17.submit_pipeline import (
-    SUBMISSION_COLUMNS,
-    SubmissionPipelineConfig,
-    apply_unified_post_retrieval,
-    export_submission_csv,
-    load_metadata_index,
-    load_planner_cache,
-    load_validated_checkpoint,
-    validate_and_ground_citations,
-)
+from wattbot.generation.answer_contract import CONTRACT_MARKER, AnswerContractV2Config, apply_answer_contract_v2
+from wattbot.pipeline.builder import SUBMISSION_COLUMNS, SubmissionPipelineConfig, apply_unified_post_retrieval, export_submission_csv, load_metadata_index, load_planner_cache, load_validated_checkpoint, validate_and_ground_citations
 from wattbot.common import digest
 
 S17_DIR = ROOT / "outputs/research/stage17_finalization/stage17_20261126"
@@ -149,7 +136,7 @@ def test_citation_validation_drops_out_of_context_and_unknown_refs() -> None:
 
 
 def test_planner_cache_loader_supports_json_and_jsonl(tmp_path: Path) -> None:
-    from repro.stage16.run_controlled_eval import N20_DIR, S13_DIR
+    from wattbot.retrieval.packing.controlled_eval import N20_DIR, S13_DIR
 
     j1 = tmp_path / "manifest.json"
     j1.write_text(json.dumps({"items": [{"question_id": "q001", "planner_queries": ["a", "b"]}]}), encoding="utf-8")
@@ -188,7 +175,7 @@ def test_checkpoint_resume_rejects_dry_run_contamination_and_config_mismatch(tmp
     loaded = load_validated_checkpoint(ckpt, expected_config_sha256=cfg_a.config_sha256(), expected_dry_run=True)
     assert "q511" in loaded
 
-    from repro.stage17.submit_pipeline import verify_checkpoint_request_identity
+    from wattbot.pipeline.builder import verify_checkpoint_request_identity
 
     assert verify_checkpoint_request_identity(
         loaded["q511"],
@@ -214,10 +201,7 @@ def test_checkpoint_resume_rejects_dry_run_contamination_and_config_mismatch(tmp
 
 
 def test_live_visual_cache_keys_cover_all_dependencies() -> None:
-    from repro.stage17.live_visual_runtime import (
-        compute_v6_receipt_cache_key,
-        compute_vl_reranker_cache_key,
-    )
+    from wattbot.visual.live_runtime import compute_v6_receipt_cache_key, compute_vl_reranker_cache_key
 
     base_cands = [{"figure_id": "d::p1::f1", "image_sha256": "img1", "caption": "cap1", "source_context": "ctx1"}]
     k0 = compute_vl_reranker_cache_key(question="Q?", requirement="R", rendered_cands=base_cands, revision="rev1", dpi=144, max_pixels=393216, impl_sha256="impl1")
@@ -250,8 +234,8 @@ def test_live_visual_cache_keys_cover_all_dependencies() -> None:
 
 
 def test_rafr_admission_rejects_entity_disjoint_q576_and_preserves_complementary_evidence() -> None:
-    from repro.stage14_rafr.rafr_adapter import evaluate_evidence_admission
-    from repro.stage14_rafr.rafr_ranker import extract_question_requirements
+    from wattbot.visual.rafr.admission import evaluate_evidence_admission
+    from wattbot.visual.rafr.ranker import extract_question_requirements
 
     # 1. Numeric prose idiom "per-search figure" must NOT trigger explicit visual_cues
     q576 = (
@@ -304,7 +288,7 @@ def test_rafr_admission_rejects_entity_disjoint_q576_and_preserves_complementary
 
 
 def test_selected_a1_e0_perception_defaults_and_cache_key() -> None:
-    from repro.stage17.live_visual_runtime import compute_a1_e0_receipt_cache_key
+    from wattbot.visual.live_runtime import compute_a1_e0_receipt_cache_key
 
     cfg = SubmissionPipelineConfig()
     assert cfg.visual_perception == "a1_e0"

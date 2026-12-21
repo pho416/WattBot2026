@@ -1,5 +1,5 @@
 import json
-from repro.cp_runtime import visual_assets as va, visual_setup as vs
+from wattbot.visual import assets as va, setup as vs
 
 
 def test_manifest_pins_full_revisions():

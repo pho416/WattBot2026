@@ -16,15 +16,9 @@ from types import SimpleNamespace
 import pytest
 
 from wattbot.contracts import Question
-from wattbot.evidence_chains import (
-    EvidenceAssessment, EvidenceChainAssembler, ProcessingOutcome, Step3Route,
-    SupportState,
-)
-from wattbot.evidence_gap_recovery import (
-    EvidenceGapRecoveryController, RecoveryBatch, RecoveryExecutionStatus,
-    RecoveryLimits,
-)
-from wattbot.question_requirements import ScopeRequirement, TableRequirement
+from wattbot.evidence.chains import EvidenceAssessment, EvidenceChainAssembler, ProcessingOutcome, Step3Route, SupportState
+from wattbot.evidence.gap_recovery import EvidenceGapRecoveryController, RecoveryBatch, RecoveryExecutionStatus, RecoveryLimits
+from wattbot.evidence.question_requirements import ScopeRequirement, TableRequirement
 from test_evidence_chains import (count_contract, get_chain, get_requirement,
     source_evidence, _training_emissions_table, _training_emissions_table_contract)
 
@@ -149,7 +143,7 @@ def test_oversized_recovery_receipt_fails_closed_with_explicit_bounded_status():
     assert payload.get("final_decision", {}).get("eligible_requirement_ids", []) == []
     assert all(row["assessment"] == "UNASSESSED" for row in payload.get("requirements", []))
     assert len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) <= 4096
-    from wattbot.semantic_proof_integration import prepare_view
+    from wattbot.evidence.semantic_navigation import prepare_view
     view, reason = prepare_view(question, requirements, report.initial_coverage, initial, report)
     assert view is None
     assert "INVALID_OR_INCOMPLETE_RECOVERY" in reason
@@ -596,7 +590,7 @@ def test_local_table_extraction_failure_does_not_block_independent_index_recover
 
 
 def test_canonical_page_context_adapter_recovers_missing_table_structure(monkeypatch):
-    from wattbot.kohaku_production import KohakuWattBot
+    from wattbot.native.kohaku_production import KohakuWattBot
 
     question = _question()
     requirements = _table_contract(question)
@@ -637,7 +631,7 @@ def test_canonical_page_context_adapter_recovers_missing_table_structure(monkeyp
 
 
 def test_wrong_page_from_local_context_adapter_is_technical_and_not_recovery():
-    from wattbot.kohaku_production import KohakuWattBot
+    from wattbot.native.kohaku_production import KohakuWattBot
 
     question = _question()
     requirements = _table_contract(question)
@@ -669,7 +663,7 @@ def test_wrong_page_from_local_context_adapter_is_technical_and_not_recovery():
 
 
 def test_wrong_table_header_is_rejected_even_on_expected_source_page():
-    from wattbot.kohaku_production import KohakuWattBot
+    from wattbot.native.kohaku_production import KohakuWattBot
 
     question = _question()
     requirements = _table_contract(question)
@@ -694,7 +688,7 @@ def test_wrong_table_header_is_rejected_even_on_expected_source_page():
 
 
 def test_already_present_faithful_page_context_causes_zero_local_lookups():
-    from wattbot.kohaku_production import KohakuWattBot
+    from wattbot.native.kohaku_production import KohakuWattBot
 
     question = _question()
     requirements = _table_contract(question)
@@ -720,7 +714,7 @@ def test_already_present_faithful_page_context_causes_zero_local_lookups():
 
 
 def test_table_page_budget_prefers_page_with_both_operands_and_metric_context():
-    from wattbot.kohaku_production import _rank_table_page_candidates
+    from wattbot.native.kohaku_production import _rank_table_page_candidates
 
     question = Question("q_table_page_rank",
         "Compare training emissions for Model A and Model B", "ratio")
@@ -749,8 +743,8 @@ def test_table_page_budget_prefers_page_with_both_operands_and_metric_context():
 
 
 def test_canonical_answer_path_keeps_recovery_opt_in_and_diagnostic_only(monkeypatch):
-    from wattbot import kohaku_live
-    from wattbot.kohaku_production import KohakuWattBot
+    from wattbot.native import kohaku_live
+    from wattbot.native.kohaku_production import KohakuWattBot
 
     question = _question()
     requirements = count_contract(question)

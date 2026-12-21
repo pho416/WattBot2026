@@ -1,6 +1,6 @@
 import copy
 import pytest
-from repro.cp_runtime import assembly
+from wattbot.pipeline import assembly
 from wattbot.common import digest
 
 

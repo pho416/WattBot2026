@@ -5,7 +5,7 @@ import json
 import pytest
 
 from wattbot.contracts import ContractError, EvidencePacket, SourceSpan
-from wattbot.paperqa_sources import PaperQASource
+from wattbot.native.paperqa_sources import PaperQASource
 
 
 def packet(text="|Model|Cost (zettaFLOPs)|\n|GPT-3|376.41 ± 53.77|\nEstimated 2024"):

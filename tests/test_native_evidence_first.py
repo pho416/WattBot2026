@@ -8,9 +8,9 @@ from types import SimpleNamespace
 from pathlib import Path
 
 from wattbot.contracts import ContractError, Question
-from wattbot.kohaku_live import answer, render_source_locator_context
-from wattbot.kohaku_production import KohakuWattBot
-from wattbot.submission_run import canonical_profile
+from wattbot.native.kohaku_live import answer, render_source_locator_context
+from wattbot.native.kohaku_production import KohakuWattBot
+from wattbot.native.submission_run import canonical_profile
 import pytest
 
 

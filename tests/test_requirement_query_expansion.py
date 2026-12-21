@@ -2,10 +2,8 @@ import asyncio
 from dataclasses import replace
 
 from wattbot.contracts import Question
-from wattbot.question_requirements import parse_requirement_response
-from wattbot.requirement_query_expansion import (
-    RequirementAwareQueryPlanner, supplementary_requirement_queries,
-)
+from wattbot.evidence.question_requirements import parse_requirement_response
+from wattbot.retrieval.query_expansion import RequirementAwareQueryPlanner, supplementary_requirement_queries
 from test_question_requirements import blank_response
 
 

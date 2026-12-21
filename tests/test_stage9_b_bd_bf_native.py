@@ -2,10 +2,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-from repro.stage9_b_bd_bf_native import (
-    ARMS, BYTE_LIMIT, MAX_OUTPUT, NEW_RUN_CAP, NEW_RUN_RESERVE,
-    NEW_RUN_WORKING, OUTPUT_PRICE, INPUT_PRICE, PLANNER_OUTPUT,
-)
+from wattbot.native.bd_requests import ARMS, BYTE_LIMIT, MAX_OUTPUT, NEW_RUN_CAP, NEW_RUN_RESERVE, NEW_RUN_WORKING, OUTPUT_PRICE, INPUT_PRICE, PLANNER_OUTPUT
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / 'outputs/research/stage9_b_bd_bf_native/stage9_b_bd_bf_253cc83f_666bd47f'

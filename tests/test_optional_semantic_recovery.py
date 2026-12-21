@@ -4,9 +4,9 @@ import copy
 from pathlib import Path
 from types import SimpleNamespace
 
-from wattbot.api_budget import ModelLimit
+from wattbot.generation.api_budget import ModelLimit
 from wattbot.contracts import Question
-from wattbot.kohaku_production import KohakuWattBot
+from wattbot.native.kohaku_production import KohakuWattBot
 
 
 class OfflineBudget:
@@ -67,7 +67,7 @@ def bot_fixture(*, optional, planner=None, assessor=None):
 
 
 def test_accepted_candidate_baseline_answer_skips_optional_semantic_operations(monkeypatch):
-    from wattbot import kohaku_live
+    from wattbot.native import kohaku_live
 
     planner, assessor = AdapterSpy(), AdapterSpy()
     bot = bot_fixture(optional=True, planner=planner, assessor=assessor)
@@ -102,7 +102,7 @@ def test_accepted_candidate_baseline_answer_skips_optional_semantic_operations(m
 
 
 def test_semantic_candidate_initial_contract_matches_submitted_candidate():
-    from wattbot.submission_run import canonical_profile
+    from wattbot.native.submission_run import canonical_profile
 
     root = Path(__file__).resolve().parents[1]
     _, candidate_profile, _ = canonical_profile(root, 'candidate')
@@ -154,7 +154,7 @@ def test_structured_table_gap_is_recoverable_but_other_proof_failures_are_not():
 
 
 def test_optional_recovery_allows_one_retry_and_keeps_baseline_abstention_on_failure(monkeypatch):
-    from wattbot import evidence_chains
+    from wattbot.evidence import chains as evidence_chains
 
     planner, assessor = AdapterSpy(), AdapterSpy()
     bot = bot_fixture(optional=True, planner=planner, assessor=assessor)

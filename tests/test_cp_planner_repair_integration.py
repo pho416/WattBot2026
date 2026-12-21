@@ -5,9 +5,9 @@ falls back to the deterministic clause decomposition.
 """
 import json
 from decimal import Decimal
-from repro.cp_runtime.mock_pipeline import MODEL
-from repro.cp_runtime.profiles import CPProfileRun
-from experiments.model_probe_v1.test_layer2_runner import REQ, RAW, META
+from wattbot.pipeline.dispatch import MODEL
+from wattbot.pipeline.runtime import CPProfileRun
+from layer2_fixture import REQ, RAW, META
 
 QUESTION = ("Which consumes more energy per query, the Zeta retrieval system or the Eta ranking system, "
             "and by how many times does one exceed the other?")

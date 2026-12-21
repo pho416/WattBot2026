@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 from wattbot.contracts import Question
-from wattbot.kohaku_live import NATIVE_ANSWER_CONTRACT_CLARITY_V1, answer
-from wattbot.submission_run import stage9_answer_contract_promoted
+from wattbot.native.kohaku_live import NATIVE_ANSWER_CONTRACT_CLARITY_V1, answer
+from wattbot.native.submission_run import stage9_answer_contract_promoted
 
 
 @dataclass

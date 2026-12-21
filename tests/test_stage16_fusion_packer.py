@@ -9,13 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from repro.stage16.builder_restore import verify_persistent_jina_assets
-from repro.stage16.fusion_packer import (
-    RankTracker,
-    fusion_preserving_select_and_pack,
-    is_redundant_same_doc_overlap,
-    is_trivial_stub,
-)
+from wattbot.retrieval.packing.builder_restore import verify_persistent_jina_assets
+from wattbot.retrieval.packing.base import RankTracker, fusion_preserving_select_and_pack, is_redundant_same_doc_overlap, is_trivial_stub
 
 
 def _snip(nid: str, doc: str, text: str) -> SimpleNamespace:
@@ -141,7 +136,7 @@ def test_persistent_jina_assets_verified() -> None:
 
 
 def test_safe_dense_dedup_preserves_distinct_sources_and_merges_provenance() -> None:
-    from repro.stage16.fusion_packer_v2 import safe_dedupe_dense_snippets, safe_dedupe_serialized_body
+    from wattbot.retrieval.packing.packer import safe_dedupe_dense_snippets, safe_dedupe_serialized_body
 
     snips = [
         _snip("docA:s1", "docA", "Exact same text block."),
@@ -177,7 +172,7 @@ def test_safe_dense_dedup_preserves_distinct_sources_and_merges_provenance() -> 
 
 
 def test_packer_v2_preserves_second_same_doc_span_over_giant_off_gold_table() -> None:
-    from repro.stage16.fusion_packer_v2 import fusion_preserving_select_and_pack_v2
+    from wattbot.retrieval.packing.packer import fusion_preserving_select_and_pack_v2
 
     dense = [_snip("other:s0", "other", "Background sentence.")]
     gs_1 = _snip("greenserv2026:sec2:p2", "greenserv2026", "GreenServ dynamic routing reduces LLM inference energy. " * 20)

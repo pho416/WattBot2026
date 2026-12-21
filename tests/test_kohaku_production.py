@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from wattbot.api_budget import ModelLimit, SharedBudget
+from wattbot.generation.api_budget import ModelLimit, SharedBudget
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot import kohaku_production, source_selection
-from wattbot.kohaku_production import KohakuWattBot, NativeBudget, selected_head
+from wattbot.native import kohaku_production; from wattbot.retrieval import source_selection
+from wattbot.native.kohaku_production import KohakuWattBot, NativeBudget, selected_head
 
 
 def test_reject_unmeasured_head(tmp_path):

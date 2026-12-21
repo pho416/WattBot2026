@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from repro.cp_runtime.numeric_normalize import normalize_value as nv
+from wattbot.submission.numeric_normalize import normalize_value as nv
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'data' / 'raw'))
 import Score as sc  # noqa: E402  (official scorer, unmodified)

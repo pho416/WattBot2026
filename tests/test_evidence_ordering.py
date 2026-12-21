@@ -2,7 +2,7 @@ from dataclasses import asdict
 import pytest
 
 from wattbot.contracts import ContractError, EvidencePacket, Question, SourceSpan
-from wattbot.evidence_ordering import build_prompt, order_evidence
+from wattbot.evidence.ordering import build_prompt, order_evidence
 
 
 def packet(identifier, doc, text, page=1, source="a" * 64):
@@ -134,7 +134,7 @@ def test_integration_orders_only_the_proof_prompt_and_records_feature_trace(monk
     import asyncio
     import json
     from types import SimpleNamespace
-    from wattbot import evidence_selection, kohaku_production
+    from wattbot.evidence import selection as evidence_selection; from wattbot.native import kohaku_production
 
     question = Question("synthetic", "In the campus cooling evaluation, what load did the test chiller reach?", "MW")
     noise = packet("noise", "noise", "A campus survey measured attendance.", source="b" * 64)
@@ -195,7 +195,7 @@ def test_integration_orders_only_the_proof_prompt_and_records_feature_trace(monk
 
 def test_all_canonical_profiles_keep_ordering_off_by_default():
     from pathlib import Path
-    from wattbot.submission_run import canonical_profile
+    from wattbot.native.submission_run import canonical_profile
 
     root = Path(__file__).resolve().parents[1]
     for name in ("baseline", "control", "candidate"):
@@ -205,7 +205,7 @@ def test_all_canonical_profiles_keep_ordering_off_by_default():
 
 def test_ordering_does_not_turn_an_insufficient_reply_into_an_answer():
     import json
-    from wattbot.scientific import refine
+    from wattbot.grounding.scientific import refine
     from wattbot.contracts import EvidenceError
 
     question = Question("synthetic", "What load did the prototype reach in the field evaluation?", "MW")

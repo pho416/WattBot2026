@@ -1,6 +1,6 @@
 import sqlite3
 
-from wattbot import cp_evidence_completion as ec
+from wattbot.evidence import completion as ec
 
 Q = 'How many gallons of water per year will the Beaver Dam Meta data center campus withdraw in 2024?'
 
@@ -84,14 +84,14 @@ def test_verify_answer_types():
 
 def test_api_receipt_schema_without_network(tmp_path, monkeypatch):
     import importlib.util, pathlib
-    spec = importlib.util.spec_from_file_location('a1api', pathlib.Path(__file__).resolve().parents[1] / 'repro/cp_runtime/a1e0_api.py')
+    spec = importlib.util.spec_from_file_location('a1api', pathlib.Path(__file__).resolve().parents[1] / 'src/wattbot/visual/a1e0_api.py')
     api = importlib.util.module_from_spec(spec); spec.loader.exec_module(api)
     assert api._fence('```json\n{"a": 1}\n```') == {'a': 1} and api._fence('garbage') is None
 
 
 def test_api_provider_reuses_only_same_question_receipts(tmp_path, monkeypatch):
     import hashlib, importlib.util, pathlib
-    spec = importlib.util.spec_from_file_location('a1api2', pathlib.Path(__file__).resolve().parents[1] / 'repro/cp_runtime/a1e0_api.py')
+    spec = importlib.util.spec_from_file_location('a1api2', pathlib.Path(__file__).resolve().parents[1] / 'src/wattbot/visual/a1e0_api.py')
     api = importlib.util.module_from_spec(spec); spec.loader.exec_module(api)
     tpl = tmp_path / 'tpl.txt'; tpl.write_text('Q: {question}', encoding='utf-8'); monkeypatch.setattr(api.lv, 'V6_PROMPT_TEMPLATE', tpl)
     q = 'What was the 2005 value?'

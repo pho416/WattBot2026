@@ -2,7 +2,7 @@
 server cleanup, and the sidecar builder was previously only invoked from the Stage 8D research script. Treat as UNVERIFIED.
 
   python scripts/build_indexes.py native    # KohakuRAG KVault (native.db + manifest.json); slow (embeds the whole corpus on CPU), needs the Jina model
-  python scripts/build_indexes.py sidecar   # authenticated FTS5 sidecar over the native nodes (read by repro.stage13.lexical_ranking.FTS)
+  python scripts/build_indexes.py sidecar   # authenticated FTS5 sidecar over the native nodes (read by wattbot.retrieval.lexical_ranking.FTS)
 """
 import asyncio, json, shutil, sqlite3, sys, tempfile
 from pathlib import Path
@@ -15,16 +15,16 @@ SIDECAR = ROOT / 'outputs/research/stage8d_hybrid_evidence/offline_run_20261121_
 
 
 def native():
-    from wattbot.kohaku_live import prepare
+    from wattbot.native.kohaku_live import prepare
     asyncio.run(prepare(ROOT, REFERENCE, NATIVE))
 
 
 def sidecar():
-    from wattbot.corpus import Corpus
-    from wattbot.kohaku_live import upstream
+    from wattbot.corpus.store import Corpus
+    from wattbot.native.kohaku_live import upstream
     upstream(REFERENCE)
     from kohakurag.datastore import KVaultNodeStore
-    from repro.stage8d.run_offline import SourceAuthenticator, build_authenticated_bm25_sidecar
+    from wattbot.native.offline_replay import SourceAuthenticator, build_authenticated_bm25_sidecar
     if not (NATIVE / 'native.db').is_file():
         sys.exit('build the native index first')
     SIDECAR.parent.mkdir(parents=True, exist_ok=True)

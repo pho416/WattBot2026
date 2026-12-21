@@ -2,9 +2,8 @@ import hashlib
 
 import fitz
 
-from wattbot.stage8d_sources import (extract_boundary_pairs, valid_table_continuation,
-                                    table_continuation_pairs)
-from repro.stage8d.run_evidence_quality import make_table_continuation_snippet
+from wattbot.retrieval.source_spans import extract_boundary_pairs, valid_table_continuation, table_continuation_pairs
+from wattbot.native.evidence_quality import make_table_continuation_snippet
 
 
 def _page(text, physical, *, content_class="text", toc=None):

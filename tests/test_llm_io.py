@@ -7,10 +7,10 @@ import urllib.error
 
 import pytest
 
-from wattbot.llm_io import TransportError, request_json
+from wattbot.generation.llm_io import TransportError, request_json
 from wattbot.common import digest
-from wattbot.transport import _worker, bounded_call, ENDPOINT
-from wattbot.generation import BudgetSpec, BudgetedOpenRouter
+from wattbot.generation.transport import _worker, bounded_call, ENDPOINT
+from wattbot.generation.reservations import BudgetSpec, BudgetedOpenRouter
 from wattbot.contracts import ContractError
 
 

@@ -12,13 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from repro.stage15.stage15_runner import (
-    ModelResponseError,
-    Stage15BudgetLedger,
-    build_arm_request_body,
-    conservative_reservation_usd,
-    parse_native_answer,
-)
+from wattbot.generation.native_answer import ModelResponseError, Stage15BudgetLedger, build_arm_request_body, conservative_reservation_usd, parse_native_answer
 
 S15_DIR = ROOT / "outputs/research/stage15_native_reasoning/stage15_20261126"
 

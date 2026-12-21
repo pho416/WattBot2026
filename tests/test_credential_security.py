@@ -5,7 +5,7 @@ import json
 import stat
 
 import pytest
-from wattbot import credential_security as security
+from wattbot import credentials as security
 from wattbot.contracts import ContractError
 
 SID = 'S-1-5-21-1-2-3-1001'
@@ -183,7 +183,7 @@ def test_reparse_file_rejected_before_reading_acl(monkeypatch):
 
 
 def test_native_handles_released_before_windows_temporary_cleanup():
-    from wattbot.submission_run import close_native_store
+    from wattbot.native.submission_run import close_native_store
     calls = []
     store = SimpleNamespace(_executor=SimpleNamespace(shutdown=lambda **kw: calls.append(kw)),
                             _kv=SimpleNamespace(close=lambda: calls.append('kv')),

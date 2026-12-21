@@ -1,7 +1,7 @@
 """Synthetic checks of the contrastive verifier prototype (no real questions, no gold)."""
 import json
-from repro.cp_runtime.contrastive_verifier import verify
-from repro.stage15.stage15_runner import parse_native_answer
+from wattbot.grounding.contrastive_verifier import verify
+from wattbot.generation.native_answer import parse_native_answer
 
 
 def request(question, unit, context):
@@ -50,7 +50,7 @@ def test_mismatch_without_replacement_is_unresolved_and_never_changes_the_answer
     assert r['decision'] == 'UNRESOLVED' and 'new_answer_value' not in r
 
 
-from repro.cp_runtime.contrastive_verifier import _parallel_roles, _group
+from wattbot.grounding.contrastive_verifier import _parallel_roles, _group
 
 Q3 = 'Using the national average water consumption of power plants and the facility water use effectiveness, how many times larger is the former?'
 BAD = raw('8', 'National average water consumption is as high as 2.0 L/kWh and WUE is 0.25 L/kWh. Dividing 2.0 by 0.25 gives 8.', ['srcB', 'srcD'])

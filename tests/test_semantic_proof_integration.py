@@ -9,12 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from wattbot.api_budget import ModelLimit
+from wattbot.generation.api_budget import ModelLimit
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.evidence_chains import EvidenceChainAssembler, canonical_kohaku_evidence
-from wattbot.evidence_chains import ProcessingOutcome, EvidenceAssessment
-from wattbot.kohaku_production import KohakuWattBot
-from wattbot.semantic_proof_integration import append_navigation, prepare_view
+from wattbot.evidence.chains import EvidenceChainAssembler, canonical_kohaku_evidence
+from wattbot.evidence.chains import ProcessingOutcome, EvidenceAssessment
+from wattbot.native.kohaku_production import KohakuWattBot
+from wattbot.evidence.semantic_navigation import append_navigation, prepare_view
 from test_evidence_chains import count_contract
 
 
@@ -64,9 +64,9 @@ async def invoke(monkeypatch, *, semantic=False, ordering=False, contract=None, 
                  recovery=False, operand_guard=False, native_override=None, verifier_capture=None,
                  recovered_native=None, recovered_items=None, question=QUESTION, corpus_override=None,
                  proof_recoverer=None, completion_factory=Completion, diagnostics=None):
-    from wattbot import kohaku_live
-    from wattbot import kohaku_recovery
-    from wattbot.evidence_gap_recovery import EvidenceGapRecoveryController, RecoveryBatch
+    from wattbot.native import kohaku_live
+    from wattbot.native import kohaku_recovery
+    from wattbot.evidence.gap_recovery import EvidenceGapRecoveryController, RecoveryBatch
     native = copy.deepcopy(native_override) if native_override is not None else fixture_native()
     if recovery and native_override is None:
         native['evidence'] = [native['evidence'][1]]
@@ -110,7 +110,7 @@ async def invoke(monkeypatch, *, semantic=False, ordering=False, contract=None, 
     async def no_recovery(*_args, **_kwargs): return [], {'offline_injected': True}
     monkeypatch.setattr(kohaku_recovery, 'recover_incomplete', proof_recoverer or no_recovery)
     if verifier_capture is not None:
-        from wattbot import source_selection
+        from wattbot.retrieval import source_selection
         evaluator = source_selection.evaluate_source_bound
         def captured_evaluator(root, raw, q, packets):
             record = {'packets': [asdict(packet) for packet in packets], 'raw': copy.deepcopy(raw)}
@@ -233,7 +233,7 @@ def test_same_text_node_collision_never_maps_unseen_anchor():
     coverage = EvidenceChainAssembler().assemble(QUESTION, contract, original)
     view, _ = prepare_view(QUESTION, contract, coverage, original)
     assert view is not None
-    from wattbot.scientific import native_packets
+    from wattbot.grounding.scientific import native_packets
     packets = native_packets(native, corpus)
     prompt = json.dumps({'original_sources': [x.id for x in packets]})
     output = append_navigation(QUESTION, packets, prompt, view,
@@ -280,7 +280,7 @@ def test_semantic_proof_rejects_source_valid_fact_outside_requested_claim_chain(
     assert off['proof_attempts'][0]['issues'] == []
     assert off['submission']['answer_value'] == '9'
 
-    from wattbot import semantic_proof_integration
+    from wattbot.evidence import semantic_navigation as semantic_proof_integration
     # B isolates the old behavior: it adds semantic navigation but omits the
     # newly proposed fact-to-target-chain check. The same source-valid wrong
     # target is therefore still accepted.
@@ -314,7 +314,7 @@ def test_candidate_operand_guard_keeps_reject_native_fallback(monkeypatch):
 
 
 def test_strict_flag_profile_and_experimental_config():
-    from wattbot.submission_run import canonical_profile
+    from wattbot.native.submission_run import canonical_profile
     for name in ('baseline', 'control', 'candidate'):
         _, config, _ = canonical_profile(ROOT, name)
         assert config.get('semantic_proof_integration_enabled', False) is False
@@ -325,7 +325,7 @@ def test_strict_flag_profile_and_experimental_config():
 
 @pytest.mark.parametrize('profile', ['baseline', 'control', 'candidate'])
 def test_canonical_profile_rejects_wrong_type_or_unmet_semantic_dependencies(monkeypatch, profile):
-    from wattbot import submission_run
+    from wattbot.native import submission_run
     original_read = submission_run.read
     path = ROOT / 'configs/inference' / (profile + '.json')
     original = original_read(path)
@@ -365,7 +365,7 @@ def test_raw_recovery_dict_and_stale_question_hash_are_excluded():
 
 
 def test_canonical_prepare_flattens_only_opted_in_policy_in_temp_root(monkeypatch, tmp_path):
-    from wattbot import submission_run
+    from wattbot.native import submission_run
     original_read = submission_run.read
     _, control, _ = submission_run.canonical_profile(ROOT, 'control')
     _, experimental, _ = submission_run.canonical_profile(ROOT, 'semantic_step4')
@@ -406,7 +406,7 @@ def test_canonical_prepare_flattens_only_opted_in_policy_in_temp_root(monkeypatc
 
 
 def test_production_constructor_flag_is_strict_and_independent(monkeypatch, tmp_path):
-    from wattbot import kohaku_production
+    from wattbot.native import kohaku_production
     policy_path = tmp_path / 'policy.json'
     limits = ModelLimit('example/model', '0.1', '0.1', 1048576)
     with monkeypatch.context() as patch:
@@ -433,10 +433,10 @@ def test_production_constructor_flag_is_strict_and_independent(monkeypatch, tmp_
 
 
 def test_saved_real_kohaku_node_replay_maps_exact_source_without_retrieval():
-    from wattbot.corpus import Corpus
-    from wattbot.question_requirements import parse_requirement_response
-    from wattbot.scientific import native_packets
-    from wattbot.source_selection import source_prompt
+    from wattbot.corpus.store import Corpus
+    from wattbot.evidence.question_requirements import parse_requirement_response
+    from wattbot.grounding.scientific import native_packets
+    from wattbot.retrieval.source_selection import source_prompt
     receipt = json.loads((ROOT / 'outputs/research/semantic_evidence_program/step2/test_receipts/'
                           'saved_kohaku_explicit_relation.json').read_text())
     source_path = ROOT / receipt['source_record']
@@ -497,7 +497,7 @@ def test_forged_anchor_never_enters_verified_navigation(change):
     modified = replace(coverage, requirements=rows, chains=chains)
     view, reason = prepare_view(QUESTION, contract, modified, evidence)
     if view is not None:
-        from wattbot.scientific import native_packets
+        from wattbot.grounding.scientific import native_packets
         packets = native_packets(native, corpus)
         prompt = '{}'
         rendered = append_navigation(QUESTION, packets, prompt, view,
@@ -545,7 +545,7 @@ def test_navigation_byte_and_full_request_bounds(monkeypatch):
     evidence = canonical_kohaku_evidence(native, corpus)
     coverage = EvidenceChainAssembler().assemble(QUESTION, contract, evidence)
     view, _ = prepare_view(QUESTION, contract, coverage, evidence)
-    from wattbot.scientific import native_packets
+    from wattbot.grounding.scientific import native_packets
     packets = native_packets(native, corpus)
     prompt = '{}'
     allowed = ModelLimit('example/model', '0.1', '0.1', 1048576, 8192, 512000)
@@ -556,7 +556,7 @@ def test_navigation_byte_and_full_request_bounds(monkeypatch):
         max_output_tokens = allowed.max_output_tokens
         def request(self, _kwargs): raise ContractError('full request byte cap')
     assert append_navigation(QUESTION, packets, prompt, view, Reject(), 'system') == prompt
-    from wattbot import semantic_proof_integration as module
+    from wattbot.evidence import semantic_navigation as module
     navigation_bytes = len(json.dumps(json.loads(rendered)['semantic_evidence_navigation'],
                                       ensure_ascii=False).encode())
     monkeypatch.setattr(module, 'NAVIGATION_BYTE_LIMIT', navigation_bytes)
@@ -582,8 +582,8 @@ def test_navigation_byte_and_full_request_bounds(monkeypatch):
 
 def four_mode_receipt(monkeypatch):
     """Observed injected canonical requests; also used for the saved audit JSON."""
-    from wattbot.scientific import native_packets
-    from wattbot.source_selection import source_prompt
+    from wattbot.grounding.scientific import native_packets
+    from wattbot.retrieval.source_selection import source_prompt
     native = fixture_native()
     corpus = SimpleNamespace(documents={doc: {'source_sha256': hashlib.sha256(doc.encode()).hexdigest()}
                                       for doc in DOCS})

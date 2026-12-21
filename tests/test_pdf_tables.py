@@ -9,9 +9,9 @@ import pytest
 
 from wattbot.common import file_hash
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.corpus import Corpus
-from wattbot.pdf_tables import extract_table_packets, table_packet
-from wattbot.scientific import evaluate_proof, native_packets, proof_prompt, refine
+from wattbot.corpus.store import Corpus
+from wattbot.corpus.pdf_tables import extract_table_packets, table_packet
+from wattbot.grounding.scientific import evaluate_proof, native_packets, proof_prompt, refine
 
 
 def native_fixture(external=False):

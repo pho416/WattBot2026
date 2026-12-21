@@ -8,10 +8,10 @@ import json
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.evidence_selection import evaluate_selection, operand_inventory, question_contract
-from wattbot.kohaku_recovery import recover_incomplete, recover_native
-from wattbot.scientific import evaluate_proof, numbers, refine
-from wattbot.upstream_mechanisms import helpers
+from wattbot.evidence.selection import evaluate_selection, operand_inventory, question_contract
+from wattbot.native.kohaku_recovery import recover_incomplete, recover_native
+from wattbot.grounding.scientific import evaluate_proof, numbers, refine
+from wattbot.evidence.upstream_mechanisms import helpers
 from test_scientific import answer, numeric_fact, packet
 
 

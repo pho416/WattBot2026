@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_figure_vector_extractor import BLUE, GREEN, RED, draw_chart, sha, totals  # noqa: E402
 
 from wattbot.contracts import ContractError
-from wattbot.figure_vector_extractor import _split_label, extract_bar_charts, figure_regions
+from wattbot.visual.vector_figures import _split_label, extract_bar_charts, figure_regions
 
 ROOT = Path(__file__).resolve().parents[1]
 

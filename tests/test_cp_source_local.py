@@ -1,7 +1,7 @@
 import sqlite3
 import pytest
-from wattbot.cp_source_local import source_local_recover
-from repro.cp_runtime import pipeline_config as pc
+from wattbot.retrieval.source_local import source_local_recover
+from wattbot.pipeline import config as pc
 
 TAIL = '\n\nReturn STRICT JSON with the following keys\n\nJSON Answer:'
 

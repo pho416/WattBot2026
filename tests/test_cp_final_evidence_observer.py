@@ -1,8 +1,8 @@
 import copy,gzip,hashlib,json
 from pathlib import Path
 from types import SimpleNamespace
-from repro.cp_runtime import assembly
-from repro.stage18a.lineage import LineageRecorder
+from wattbot.pipeline import assembly
+from wattbot.evidence.lineage import LineageRecorder
 from wattbot.common import digest
 
 def test_stage_observation_only_copies_existing_metadata():

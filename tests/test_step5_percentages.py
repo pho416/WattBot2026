@@ -6,9 +6,9 @@ from decimal import Decimal
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.operand_verification import verify_operand_bindings
-from wattbot.scientific import evaluate_proof
-from wattbot.source_selection import evaluate_source_bound
+from wattbot.grounding.operand_verification import verify_operand_bindings
+from wattbot.grounding.scientific import evaluate_proof
+from wattbot.retrieval.source_selection import evaluate_source_bound
 from test_scientific import answer, numeric_fact
 from test_operand_verification import packet
 from test_semantic_proof_integration import ROOT
@@ -143,7 +143,7 @@ def test_computed_energy_ratio_preserves_authoritative_dimensions(denominator_un
 @pytest.mark.parametrize('wrong_column', [False, True])
 def test_reported_table_efficiency_keeps_exact_column_identity(wrong_column):
     from test_pdf_tables import native_fixture, numeric_proof
-    from wattbot.pdf_tables import table_packet
+    from wattbot.corpus.pdf_tables import table_packet
     native = native_fixture()
     native.header.names = ['Model', 'Efficiency (%)', 'Failure rate (%)']
     native.extract = lambda: [native.header.names, ['Alpha', '25', '25'], ['Beta', '20', '8']]
@@ -160,8 +160,8 @@ def test_reported_table_efficiency_keeps_exact_column_identity(wrong_column):
 def test_efficiency_canonical_refine_keeps_source_proof_and_off_prompt(monkeypatch, operand_guard):
     import json
     from test_semantic_proof_integration import fixture_native, invoke, run, Completion
-    from wattbot.scientific import native_packets
-    from wattbot.source_selection import source_prompt
+    from wattbot.grounding.scientific import native_packets
+    from wattbot.retrieval.source_selection import source_prompt
     from types import SimpleNamespace
     import hashlib
     q = Question('efficiency_canonical', 'Alpha efficiency?', '%')

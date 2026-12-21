@@ -5,7 +5,7 @@ import sys
 import pytest
 
 from wattbot.contracts import ContractError
-from wattbot.production_run import configure_native_environment
+from wattbot.native.production_run import configure_native_environment
 
 
 def test_missing_local_cache_blocks_download(tmp_path):

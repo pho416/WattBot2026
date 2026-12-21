@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from wattbot.api_budget import SharedBudget
+from wattbot.generation.api_budget import SharedBudget
 from wattbot.common import file_hash
 from wattbot.contracts import ContractError
-from wattbot.openrouter_resume import WaferLimit
-from wattbot.run_budget import RunBudget
+from wattbot.generation.openrouter_resume import WaferLimit
+from wattbot.generation.run_budget import RunBudget
 from wattbot.storage import save
 
 LIMITS = WaferLimit('deepseek/deepseek-v4.1-flash-1017', '.038', '.5', 1048576, 8192, 512000)
@@ -52,12 +52,12 @@ def campaign(tmp_path, monkeypatch):
     monkeypatch.setattr(RunBudget, '_verify_preflight', lambda self: None)
     monkeypatch.setattr(RunBudget, 'authorize_single_writer', lambda *args: None)
     monkeypatch.setattr(RunBudget, '_require_single_writer', lambda *args: None)
-    monkeypatch.setattr('wattbot.submission_run.verify_sources', lambda *args: None)
+    monkeypatch.setattr('wattbot.native.submission_run.verify_sources', lambda *args: None)
     credit_checks = []
     def credit(*args):
         credit_checks.append(True)
         return {'available_after_holds': '5.00'}
-    monkeypatch.setattr('wattbot.submission_run.canonical_credit_route', credit)
+    monkeypatch.setattr('wattbot.native.submission_run.canonical_credit_route', credit)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'offline-only-fixture-key')
     calls = []
     def transport(body, deadline):
@@ -70,7 +70,7 @@ def campaign(tmp_path, monkeypatch):
         return {'id': 'offline-response-' + str(len(calls)), 'provider': 'Wafer',
                 'choices': [{'finish_reason': 'stop', 'message': {'content': '{}'}}],
                 'usage': {'cost': .001, 'prompt_tokens': 10, 'completion_tokens': 2}}
-    monkeypatch.setattr('wattbot.transport.bounded_call', transport)
+    monkeypatch.setattr('wattbot.generation.transport.bounded_call', transport)
     state = {'root': tmp_path, 'bindings': bindings, 'auths': auths, 'grant': grant, 'grant_path': grant_path,
              'calls': calls, 'credit_checks': credit_checks}
     def create(cohort):
@@ -119,7 +119,7 @@ def test_next_maximum_liability_cannot_cross_working_ceiling(campaign):
 def test_unknown_charge_retains_reservation_and_blocks_other_phase(campaign, monkeypatch):
     budget = campaign['create']('smoke')
     def timeout(*args): raise TimeoutError('Offline uncertain POST')
-    monkeypatch.setattr('wattbot.transport.bounded_call', timeout)
+    monkeypatch.setattr('wattbot.generation.transport.bounded_call', timeout)
     with pytest.raises(ContractError, match='uncertain POST'):
         call(budget)
     entry = budget._read()['entries'][0]
@@ -131,7 +131,7 @@ def test_unknown_charge_retains_reservation_and_blocks_other_phase(campaign, mon
 
 def test_reserve_cannot_be_spent_when_actual_account_credit_is_low(campaign, monkeypatch):
     budget = campaign['create']('smoke')
-    monkeypatch.setattr('wattbot.submission_run.canonical_credit_route', lambda *args: {'available_after_holds': '.50001'})
+    monkeypatch.setattr('wattbot.native.submission_run.canonical_credit_route', lambda *args: {'available_after_holds': '.50001'})
     with pytest.raises(ContractError, match='safety reserve cannot fit'):
         call(budget)
     assert not campaign['calls'] and not budget._read()['entries']
@@ -164,7 +164,7 @@ def test_campaign_journal_cannot_be_replaced_by_a_new_phase(campaign):
 
 def test_incomplete_response_holds_billed_cost_and_stops_resume(campaign, monkeypatch):
     budget = campaign['create']('smoke')
-    monkeypatch.setattr('wattbot.transport.bounded_call', lambda *args: {'id': 'offline-length', 'provider': 'Wafer',
+    monkeypatch.setattr('wattbot.generation.transport.bounded_call', lambda *args: {'id': 'offline-length', 'provider': 'Wafer',
         'usage': {'cost': .001}, 'choices': [{'finish_reason': 'length', 'message': {'content': '{}'}}]})
     with pytest.raises(ContractError, match='Incomplete output'):
         call(budget)
@@ -177,7 +177,7 @@ def test_incomplete_response_holds_billed_cost_and_stops_resume(campaign, monkey
 def test_current_price_or_account_check_failure_never_dispatches(campaign, monkeypatch):
     budget = campaign['create']('smoke')
     def failed(*args): raise ContractError('Route price changed')
-    monkeypatch.setattr('wattbot.submission_run.canonical_credit_route', failed)
+    monkeypatch.setattr('wattbot.native.submission_run.canonical_credit_route', failed)
     with pytest.raises(ContractError, match='Route price changed'):
         call(budget)
     assert not campaign['calls'] and not budget._read()['entries']
@@ -185,8 +185,8 @@ def test_current_price_or_account_check_failure_never_dispatches(campaign, monke
 
 def test_campaign_resume_preserves_completed_smoke_snapshot(tmp_path, monkeypatch):
     import asyncio
-    import wattbot.submission_run as runner
-    import wattbot.run_budget as funding
+    import wattbot.native.submission_run as runner
+    import wattbot.generation.run_budget as funding
     root = tmp_path
     smoke = root / 'outputs/runs/smoke'
     full = root / 'outputs/runs/full'

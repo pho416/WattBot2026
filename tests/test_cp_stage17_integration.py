@@ -1,6 +1,6 @@
 import asyncio
 import pytest
-from repro.stage17.submit_pipeline import SubmissionPipelineConfig, run_unified_pipeline
+from wattbot.pipeline.builder import SubmissionPipelineConfig, run_unified_pipeline
 
 
 def test_cp_rejects_live_before_creating_directory(tmp_path):
@@ -26,7 +26,7 @@ def test_cp_explicit_rows_cannot_read_default_questions(tmp_path):
 
 def test_strict_export_rejects_missing_or_duplicate_predictions_before_writing(tmp_path):
     import json
-    from repro.stage17.submit_pipeline import export_submission_csv
+    from wattbot.pipeline.builder import export_submission_csv
     rows=[{'id':'s','question':'Synthetic?','answer_unit':'is_blank'}]
     ckpt=tmp_path/'records.jsonl'; out=tmp_path/'submission.csv'
     ckpt.write_text('')

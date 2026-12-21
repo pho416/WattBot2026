@@ -8,11 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question, SourceSpan
-from wattbot.evidence_chains import EvidenceChainAssembler, canonical_kohaku_evidence
-from wattbot.semantic_proof_integration import (
-    append_navigation, claim_chain_readiness, prepare_view,
-)
-from wattbot.scientific import native_packets
+from wattbot.evidence.chains import EvidenceChainAssembler, canonical_kohaku_evidence
+from wattbot.evidence.semantic_navigation import append_navigation, claim_chain_readiness, prepare_view
+from wattbot.grounding.scientific import native_packets
 from test_semantic_proof_integration import (
     Completion, DOCS, QUESTION, ROOT, fixture_native, invoke, proof_contract, run,
 )
@@ -31,7 +29,7 @@ def context(native=None):
 
 
 def render(view, packets, question=QUESTION):
-    from wattbot.api_budget import ModelLimit
+    from wattbot.generation.api_budget import ModelLimit
     limits = ModelLimit('example/model', '0.1', '0.1', 1048576, 8192, 512000)
     return append_navigation(question, packets, '{}', view, limits, 'system')
 
@@ -178,7 +176,7 @@ def test_navigation_lines_match_existing_verifier_for_unicode_line_breaks(separa
     contract, coverage, evidence, packets = context(native)
     view, reason = prepare_view(QUESTION, contract, coverage, evidence)
     assert view is not None, reason
-    from wattbot.scientific import span
+    from wattbot.grounding.scientific import span
     nav = json.loads(render(view, packets))['semantic_evidence_navigation']
     for anchor in nav['source_anchors']:
         packet = next(p for p in packets if p.id == anchor['proof_packet_id'])
@@ -201,7 +199,7 @@ def test_recovered_packet_is_checked_by_actual_evaluator_and_citable(monkeypatch
     assert capture[0]['decision'] == 'accepted'
     recovered = next(packet for packet in capture[0]['packets'] if packet['doc_id'] == 'study-paper')
     assert recovered['text'] == DOCS['study-paper']
-    from wattbot.source_selection import evaluate_source_bound
+    from wattbot.retrieval.source_selection import evaluate_source_bound
     from wattbot.contracts import EvidencePacket
     packets = []
     for data in capture[0]['packets']:
@@ -250,7 +248,7 @@ def test_invalid_typed_recovery_report_is_rejected(monkeypatch, change):
     elif change == 'provenance':
         report = replace(report, rounds=tuple(replace(row, node_provenance=()) for row in report.rounds))
     elif change == 'failure':
-        from wattbot.evidence_gap_recovery import RecoveryExecutionStatus
+        from wattbot.evidence.gap_recovery import RecoveryExecutionStatus
         report = replace(report, execution_status=RecoveryExecutionStatus.RETRIEVAL_FAILED)
     elif change == 'no_progress':
         report = replace(report, stop_reason='NO_COVERAGE_PROGRESS')
@@ -266,7 +264,7 @@ def test_invalid_typed_recovery_report_is_rejected(monkeypatch, change):
 def test_step3_return_value_is_typed_until_step4_consumes_it(monkeypatch):
     result, completion, bot = run(invoke(monkeypatch, semantic=True, recovery=True,
         contract=proof_contract(QUESTION)))
-    from wattbot.evidence_gap_recovery import EvidenceGapRecoveryReport
+    from wattbot.evidence.gap_recovery import EvidenceGapRecoveryReport
     typed = bot.last_evidence_gap_recovery_report
     assert isinstance(typed, EvidenceGapRecoveryReport)
     assert typed.recovered_evidence_ids
@@ -278,7 +276,7 @@ def test_step3_return_value_is_typed_until_step4_consumes_it(monkeypatch):
 
 
 def test_repeated_question_and_failure_reset_locked_state(monkeypatch):
-    from wattbot import kohaku_live
+    from wattbot.native import kohaku_live
     async def exercise():
         _, completion, bot = await invoke(monkeypatch, semantic=True, recovery=True,
             contract=proof_contract(QUESTION))
@@ -350,7 +348,7 @@ def test_source_valid_numeric_distractors_do_not_complete_navigation(monkeypatch
     ('model_version', 'version 1', 'version 2'),
 ])
 def test_unresolved_scope_dependency_cannot_be_dropped(dimension, requested, actual):
-    from wattbot.question_requirements import RequirementDependency, ScopeRequirement
+    from wattbot.evidence.question_requirements import RequirementDependency, ScopeRequirement
     question = Question('scope', QUESTION.question + ' Use ' + requested + '.', 'parameters')
     contract = proof_contract(question)
     contract = replace(contract,
@@ -367,7 +365,7 @@ def test_unresolved_scope_dependency_cannot_be_dropped(dimension, requested, act
 
 def test_source_valid_unet_dataset_paraphrase_stays_semantically_pending():
     from test_evidence_chains import source_evidence
-    from wattbot.question_requirements import RequirementEntity, RelationRequirement, RequirementTarget
+    from wattbot.evidence.question_requirements import RequirementEntity, RelationRequirement, RequirementTarget
     question = Question('unet', 'Was U-net trained on LIDC?', 'is_blank')
     base = proof_contract(question)
     contract = replace(base, answer_type='boolean',
@@ -412,7 +410,7 @@ def test_completion_failures_remain_distinct_from_proof_insufficiency(monkeypatc
             if kind == 'provider':
                 raise RuntimeError('injected provider failure')
             return {'content': '{invalid JSON', 'response_id': 'injected'}
-    from wattbot.llm_io import ModelResponseError
+    from wattbot.generation.llm_io import ModelResponseError
     expected = RuntimeError if kind == 'provider' else ModelResponseError
     with pytest.raises(expected):
         run(invoke(monkeypatch, semantic=True, contract=proof_contract(QUESTION),
@@ -421,7 +419,7 @@ def test_completion_failures_remain_distinct_from_proof_insufficiency(monkeypatc
 
 @pytest.mark.parametrize('binding', ['correct', 'wrong_row', 'wrong_column', 'invented_value', 'wrong_unit', 'invented_quote'])
 def test_recovered_structured_packet_uses_real_table_and_operand_verifiers(monkeypatch, binding):
-    from wattbot.evidence_chains import KohakuEvidence
+    from wattbot.evidence.chains import KohakuEvidence
     from test_table_geometry import adapted_fixture
     from test_pdf_tables import numeric_proof
     import hashlib
@@ -544,7 +542,7 @@ def test_actual_8192_navigation_byte_boundary_keeps_only_complete_groups():
 
 
 def test_actual_512000_serialized_request_boundary_omits_optional_navigation():
-    from wattbot.api_budget import ModelLimit
+    from wattbot.generation.api_budget import ModelLimit
     contract, coverage, evidence, packets = context()
     view, _ = prepare_view(QUESTION, contract, coverage, evidence)
     limits = ModelLimit('example/model', '0.1', '0.1', 1048576, 8192, 512000)
@@ -567,7 +565,7 @@ def test_actual_512000_serialized_request_boundary_omits_optional_navigation():
 
 
 def test_mutation_between_prompt_and_evaluator_is_rejected(monkeypatch):
-    from wattbot import kohaku_production
+    from wattbot.native import kohaku_production
     original_converter = kohaku_production.native_packets
     captured = {}
     def capture_packets(*args, **kwargs):

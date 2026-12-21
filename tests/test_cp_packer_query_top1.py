@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from repro.stage16.fusion_packer import RankTracker
-from repro.stage16.fusion_packer_v2 import fusion_preserving_select_and_pack_v2 as pack, query_top1_hits
+from wattbot.retrieval.packing.base import RankTracker
+from wattbot.retrieval.packing.packer import fusion_preserving_select_and_pack_v2 as pack, query_top1_hits
 
 
 def _s(nid, text):
@@ -136,7 +136,7 @@ def test_shared_top1_hit_is_not_duplicated_across_queries():
 
 def test_registry_switch_is_candidate_v2_only_and_off_restores_the_previous_fingerprint():
     import pytest
-    from repro.cp_runtime.pipeline_config import ConfigDriftError, resolve_effective_config as rec
+    from wattbot.pipeline.config import ConfigDriftError, resolve_effective_config as rec
     default = rec('candidate_v2', source_local_mode='off'); off = rec('candidate_v2', packer_mode='off', source_local_mode='off')
     assert default['packer_mode'] == 'on' and default['fingerprint'].startswith('3d8eeab7')   # identical to the live A/B-tested configuration
     assert default['packer_mode'] == 'on' and default['components']['packer_query_top1']['config']['llm_calls'] == 0
@@ -148,8 +148,8 @@ def test_registry_switch_is_candidate_v2_only_and_off_restores_the_previous_fing
 
 
 def test_frozen_b5_wrapper_forwards_the_flag_only_when_enabled():
-    import repro.stage17.submit_pipeline as s17
-    from repro.cp_runtime.frozen_b5 import frozen_b5_config
+    import wattbot.pipeline.builder as s17
+    from wattbot.retrieval.b5_settings import frozen_b5_config
     seen = []
     original = s17.fusion_preserving_select_and_pack_v2
     s17.fusion_preserving_select_and_pack_v2 = lambda d, c, q, **kw: (seen.append(kw.get('query_top1_admission')), ([], {}))[1]

@@ -1,9 +1,9 @@
 import json
 from decimal import Decimal
 import pytest
-from repro.cp_runtime.mock_pipeline import MODEL, PROVIDER
-from repro.cp_runtime.profiles import CPProfileRun, PROFILES
-from experiments.model_probe_v1.test_layer2_runner import REQ, RAW, META
+from wattbot.pipeline.dispatch import MODEL, PROVIDER
+from wattbot.pipeline.runtime import CPProfileRun, PROFILES
+from layer2_fixture import REQ, RAW, META
 
 ROW = {'id': 'synthetic', 'question': 'Which model is named?', 'answer_unit': 'name'}
 
@@ -94,7 +94,7 @@ def test_unsettled_call_blocks_next_and_cap_still_enforced(tmp_path):
 
 
 def test_p1_queries_reach_guarded_repair_and_default_is_none(tmp_path, monkeypatch):
-    import repro.cp_runtime.profiles as prof
+    import wattbot.pipeline.runtime as prof
     seen = []
     real = prof.resolve_prv_planner_queries
     def spy(**kw):

@@ -1,6 +1,6 @@
 import json
-from wattbot.cp_scope_v2 import (answer_term_applies, make_answer_term_request, make_scope_v2_request, ANSWER_TERM_INSTRUCTIONS, SCOPE_V2_INSTRUCTIONS)
-from wattbot.cp_inference import run_cp_answer_stage
+from wattbot.generation.scope_prompt import answer_term_applies, make_answer_term_request, make_scope_v2_request, ANSWER_TERM_INSTRUCTIONS, SCOPE_V2_INSTRUCTIONS
+from wattbot.generation.answer_stage import run_cp_answer_stage
 
 REQ = {'model': 'm', 'messages': [{'role': 'system', 'content': 'base system'}, {'role': 'user', 'content': '[ref_id=a2020] some text'}], 'max_tokens': 100}
 

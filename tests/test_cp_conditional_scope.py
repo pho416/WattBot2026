@@ -1,9 +1,9 @@
 import json, re
 from decimal import Decimal
-from repro.cp_runtime.conditional_scope import routing
-from repro.cp_runtime.mock_pipeline import MODEL
-from repro.cp_runtime.profiles import CPProfileRun
-from experiments.model_probe_v1.test_layer2_runner import REQ, RAW, META
+from wattbot.generation.conditional_scope import routing
+from wattbot.pipeline.dispatch import MODEL
+from wattbot.pipeline.runtime import CPProfileRun
+from layer2_fixture import REQ, RAW, META
 
 ROW = {'id': 'syn', 'question': 'Which model is named?', 'answer_unit': 'name'}
 

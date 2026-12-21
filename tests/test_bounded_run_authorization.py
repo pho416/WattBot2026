@@ -5,9 +5,9 @@ import pytest
 
 from wattbot.common import file_hash
 from wattbot.contracts import ContractError
-from wattbot.run_budget import bounded_caps_valid
+from wattbot.generation.run_budget import bounded_caps_valid
 from wattbot.storage import save
-import wattbot.submission_run as runner
+import wattbot.native.submission_run as runner
 
 
 def _bound_fixture(tmp_path, monkeypatch):

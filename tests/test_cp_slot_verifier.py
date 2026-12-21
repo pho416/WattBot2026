@@ -1,5 +1,5 @@
 import json
-from wattbot.cp_slot_verifier import applies, edge_trim, apply_slot_verifier
+from wattbot.grounding.slot_verifier import applies, edge_trim, apply_slot_verifier
 
 Q441 = 'Power purchase agreements are an economy-wide effect that enables what to be expanded globally?'
 Q291 = 'what is it considering doing to its initially proposed development?'
@@ -43,7 +43,7 @@ def test_B_applies_only_answer_value_and_A_keeps():
 
 def test_registry_default_off_keeps_fingerprint_and_frozen_cp_refuses():
     import pytest
-    from repro.cp_runtime import pipeline_config as pc
+    from wattbot.pipeline import config as pc
     assert pc.resolve_effective_config('candidate_v2')['fingerprint'].startswith('7c9078d4')            # default unchanged
     on = pc.resolve_effective_config('candidate_v2', slot_mode='on')
     assert on['slot_mode'] == 'on' and on['fingerprint'] != pc.resolve_effective_config('candidate_v2')['fingerprint']
@@ -52,7 +52,7 @@ def test_registry_default_off_keeps_fingerprint_and_frozen_cp_refuses():
 
 
 def test_answer_stage_slot_hook_runs_after_layer2_and_changes_only_the_answer_value():
-    from wattbot.cp_inference import run_cp_answer_stage
+    from wattbot.generation.answer_stage import run_cp_answer_stage
     req = {'model': 'm', 'messages': [{'role': 'system', 'content': 's'}, {'role': 'user', 'content': '[ref_id=a2020] text'}]}
     content = json.dumps({'explanation': 'e', 'answer': 'global renewable energy capacity', 'answer_value': 'global renewable energy capacity', 'ref_id': ['a2020']})
     disp = lambda body: {'choices': [{'finish_reason': 'stop', 'message': {'content': content}}]}

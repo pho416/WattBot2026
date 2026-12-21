@@ -8,13 +8,13 @@ import pytest
 from wattbot.contracts import ContractError
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('local_canonical_adapter', ROOT / 'repro/local/canonical_offline.py')
+SPEC = importlib.util.spec_from_file_location('local_canonical_adapter', ROOT / 'archive/repro/local/canonical_offline.py')
 ADAPTER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ADAPTER)
 
 
 def test_exact_mapping_preserves_numerics_features_and_model():
-    config = json.loads((ROOT / 'repro/local/runtime.json').read_text())
+    config = json.loads((ROOT / 'archive/repro/local/runtime.json').read_text())
     original = {'model': 'deepseek/deepseek-v4.1-flash-1017', 'provider': 'Wafer',
                 'budget': '3.00', 'temperature': 0, 'features': {'source_operand_verification': True},
                 'path': config['historical_repository'] + '/data/papers',
@@ -26,7 +26,7 @@ def test_exact_mapping_preserves_numerics_features_and_model():
 
 
 def test_mapping_rejects_escape_and_does_not_guess_foreign_prefix():
-    config = json.loads((ROOT / 'repro/local/runtime.json').read_text())
+    config = json.loads((ROOT / 'archive/repro/local/runtime.json').read_text())
     with pytest.raises(ContractError, match='escapes'):
         ADAPTER.resolve(ROOT, config['historical_repository'] + '/../other', config)
     foreign = config['historical_repository'] + '-other/data'
@@ -35,8 +35,8 @@ def test_mapping_rejects_escape_and_does_not_guess_foreign_prefix():
 
 def test_configuration_science_and_historical_protocol_unchanged(tmp_path):
     from wattbot.common import file_hash
-    from wattbot.submission_run import canonical_profile
-    config = ROOT / 'repro/local/runtime.json'
+    from wattbot.native.submission_run import canonical_profile
+    config = ROOT / 'archive/repro/local/runtime.json'
     original_path, original_settings, original_historical = canonical_profile(ROOT, 'candidate')
     protocol = ROOT / 'outputs/submission/trial_01/protocol.json'
     before = file_hash(protocol)
@@ -50,7 +50,7 @@ def test_configuration_science_and_historical_protocol_unchanged(tmp_path):
     assert receipt['profile_settings_identical']
     semantic = json.loads((ROOT / 'configs/inference/semantic_candidate.json').read_text())
     semantic_config = tmp_path / 'semantic_runtime.json'
-    semantic_runtime = json.loads((ROOT / 'repro/local/runtime.json').read_text())
+    semantic_runtime = json.loads((ROOT / 'archive/repro/local/runtime.json').read_text())
     semantic_runtime['profile'] = 'semantic_candidate'
     semantic_config.write_text(json.dumps(semantic_runtime))
     semantic_local, semantic_receipt = ADAPTER.configuration(semantic_config, tmp_path / 'semantic')
@@ -62,7 +62,7 @@ def test_configuration_science_and_historical_protocol_unchanged(tmp_path):
 
 
 def test_provider_call_and_remote_socket_rejected_without_dispatch():
-    from wattbot.api_budget import SharedBudget
+    from wattbot.generation.api_budget import SharedBudget
     import socket
     with ADAPTER.zero_dispatch():
         with pytest.raises(ContractError, match='prohibits'):

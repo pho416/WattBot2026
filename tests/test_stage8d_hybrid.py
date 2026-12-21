@@ -3,11 +3,7 @@ import sqlite3
 
 import pytest
 
-from wattbot.stage8d_hybrid import (
-    aggregate_query_rankings, dense_preserving_union, needs_local_continuation,
-    fts5_or_query, reciprocal_rank_fusion, same_source_page, scientific_query_tokens,
-    valid_paragraph_continuation, bounded_dense_preserving_union,
-)
+from wattbot.retrieval.dense_preserving import aggregate_query_rankings, dense_preserving_union, needs_local_continuation, fts5_or_query, reciprocal_rank_fusion, same_source_page, scientific_query_tokens, valid_paragraph_continuation, bounded_dense_preserving_union
 
 
 def hit(identifier, doc="paper", page=1, source_hash="a" * 64, text="evidence"):
