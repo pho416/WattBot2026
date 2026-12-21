@@ -152,7 +152,7 @@ post-production interventions.
 | `repro/stage*/` | stage implementations used by production (stage13 builder, stage14 RAFR/GAVE visual, stage16 packer, stage17 pipeline, stage18a lineage) and research stages |
 | `repro/post_oracle`, `repro/m1_scn`, `experiments/`, … | research-only experiment code |
 | `configs/` | frozen production configurations |
-| `tests/` | pytest suite (offline) |
+| `tests/` | pytest suite (offline). `python -m pytest` runs the clean-clone suite (CI); `--assets` adds tests that need local data/indexes/outputs. Linux/macOS (some modules use `fcntl`). See `tests/conftest.py` |
 | `frozen/` | final submission, lineage CSVs, corpus manifest (`corpus/metadata.csv`) |
 | `archive/` | `research_outputs_light.tar.zst` (all small receipts/reports/ledgers under the former `outputs/`, 28,659 files) |
 | `research_archive/` | Markdown reports and Python scripts of every research run (same relative layout as the former `outputs/`) |
