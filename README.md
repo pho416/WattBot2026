@@ -62,7 +62,8 @@ the full retrieval/generation path was last run on the original server before it
 **Important caveat on indexes.** The original native index was built from a specific corpus snapshot and is bound by hash
 (`docs/ASSET_MANIFEST.md`: chunks `190cc354…`, parse manifest `34ef6121…`, index manifest `33b17c7e…`). Re-downloaded PDFs may differ
 from the originals; if the hash gates fail, the rebuilt index is not the production index and results may differ. The original index
-bundle was not archived in this repository (it is ~0.5 GB and rebuildable in principle). Treat the index rebuild as the least-verified step.
+bundle is kept private by the author and not distributed, because it contains the extracted full text of the corpus papers.
+Check a rebuild against production with `sha256sum -c docs/asset_sha256.txt`. Treat the index rebuild as the least-verified step.
 
 **Dependencies.** `pyproject.toml` is the one place that declares what the package needs (extras: `test`, `onnx`, `live`).
 The exact, hash-critical Linux pins are in `repro/migration/requirements-core-linux.txt`, which `scripts/setup_env.sh` installs.
