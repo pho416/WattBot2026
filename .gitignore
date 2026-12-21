@@ -26,6 +26,7 @@ runs/
 *.onnx
 *.npy
 *.npz
+*.tar.zst
 
 # Secrets and local credentials
 .env
@@ -41,6 +42,5 @@ runs/
 /WattBot2026_GPU154_Update.zip
 
 # Tracked exceptions to the rules above
-!archive/*.tar.zst
 !frozen/**/*.csv
 !research_archive/**

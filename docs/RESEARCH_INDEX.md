@@ -1,7 +1,8 @@
 # Research index
 
-Paths: `R/` = `research_archive/research/` (reports and scripts in Git); receipts, ledgers and per-question JSON are in
-`archive/research_outputs_light.tar.zst` (extract at repo root; entries begin `research/…`, `submission…`). Raw API dumps
+Paths: `R/` = `research_archive/research/` (reports and scripts in Git); receipts, ledgers and per-question JSON were
+compressed in `archive/research_outputs_light.tar.zst`, removed from the repository and its history on 2026-12-21 (the owner
+keeps a private copy). Raw API dumps
 (large jsonl responses/requests, PNG caches, indexes) were **not** put in Git; see `docs/RESTORE.md`.
 Full chronological record with matched results and decisions: `docs/research/DECISION_LOG.md`, `docs/research/PROMOTION_REGISTRY.md`.
 Earlier-stage summary: `R/RESEARCH_SUMMARY.md`, `R/RESEARCH_INVENTORY.md`, `R/RESEARCH_COMPLETION_QC.md`.
