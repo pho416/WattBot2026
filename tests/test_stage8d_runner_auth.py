@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from repro.stage8d.run_offline import SourceAuthenticator
+from wattbot.native.offline_replay import SourceAuthenticator
 from wattbot.common import file_hash
 
 

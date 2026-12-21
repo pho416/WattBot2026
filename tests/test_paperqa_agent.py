@@ -4,7 +4,7 @@ import asyncio
 import pytest
 
 from wattbot.contracts import ContractError
-from wattbot.paperqa_agent import native_model_transport
+from wattbot.native.paperqa_agent import native_model_transport
 
 
 def test_actual_litellm_tool_schema_and_parser_are_retained():

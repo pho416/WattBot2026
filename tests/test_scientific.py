@@ -3,8 +3,8 @@ import json
 from decimal import Decimal
 import pytest
 from wattbot.contracts import ContractError,EvidenceError,EvidencePacket,Question,SourceSpan
-from wattbot.corpus import table_rows
-from wattbot.scientific import evaluate_proof,numbers,refine
+from wattbot.corpus.store import table_rows
+from wattbot.grounding.scientific import evaluate_proof, numbers, refine
 
 def packet(text):
     return EvidencePacket('source','paper','source',1,'a'*64,text,[SourceSpan(0,len(text),text)],table=table_rows(text))

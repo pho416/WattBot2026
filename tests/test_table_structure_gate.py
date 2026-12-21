@@ -8,10 +8,10 @@ import pytest
 
 from wattbot.common import file_hash
 from wattbot.contracts import EvidenceError, EvidencePacket, Question, SourceSpan
-from wattbot.operand_verification import verify_operand_bindings
-from wattbot.pdf_tables import extract_table_packets, row_label_columns
-from wattbot.scientific import evaluate_proof, numbers
-from wattbot.source_selection import evaluate_source_bound
+from wattbot.grounding.operand_verification import verify_operand_bindings
+from wattbot.corpus.pdf_tables import extract_table_packets, row_label_columns
+from wattbot.grounding.scientific import evaluate_proof, numbers
+from wattbot.retrieval.source_selection import evaluate_source_bound
 from test_pdf_tables import fixture_packet, numeric_proof
 
 

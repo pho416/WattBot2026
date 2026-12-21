@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 import pytest
-from repro.stage14_gave.native_integration_v6 import auto_enrich_v6, enrich_or_fallback, SOURCE_KEYS
+from wattbot.visual.gave.receipts import auto_enrich_v6, enrich_or_fallback, SOURCE_KEYS
 
 ROOT = Path(__file__).parents[1]
 BASE = ROOT/'outputs/research/stage14_raster_visual_understanding/structural_first_20261126'
@@ -19,7 +19,7 @@ def fixtures():
     return body, selected, receipt, config, BASE/'auto_q565_selected.png'
 
 def run(body, selected, receipt, config, image, fallback=False):
-    with patch('repro.stage14_gave.native_integration_v6.source_candidates', return_value=[selected]):
+    with patch('wattbot.visual.gave.receipts.source_candidates', return_value=[selected]):
         return (enrich_or_fallback if fallback else auto_enrich_v6)(body, [], ROOT, receipt, image, expected_config=config)
 
 def test_valid_receipt_enriches_exact_request():

@@ -2,10 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from wattbot.structure_aware import (
-    build_evidence_groups, dedupe_exact_authenticated_spans, select_groups, table_structure_status,
-    verified_table_text,
-)
+from wattbot.evidence.structure_aware import build_evidence_groups, dedupe_exact_authenticated_spans, select_groups, table_structure_status, verified_table_text
 
 
 def packet(node_id, text, *, document_id="doc", page=1, source_sha256="abc"):

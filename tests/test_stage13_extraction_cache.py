@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-from repro.stage13.extraction_cache import ExtractionCache
+from wattbot.corpus.extraction_cache import ExtractionCache
 
 
 class FakePage:

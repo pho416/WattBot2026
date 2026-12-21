@@ -5,9 +5,9 @@ from pathlib import Path
 from types import SimpleNamespace
 import pytest
 
-from repro.stage8f import native_multiarm_runner as runner
-from wattbot import api_budget
-from wattbot.api_budget import ModelLimit
+from wattbot.native import multiarm as runner
+from wattbot.generation import api_budget
+from wattbot.generation.api_budget import ModelLimit
 
 
 def test_prospective_strata_use_question_metadata_only():
@@ -115,7 +115,7 @@ def test_single_writer_check_ignores_only_identified_credential_probe():
 
 
 def test_timeout_acknowledgment_is_immutable_on_runner_resume(tmp_path):
-    from wattbot.api_budget import _AUTHORIZED_UNVERIFIED_TIMEOUTS
+    from wattbot.generation.api_budget import _AUTHORIZED_UNVERIFIED_TIMEOUTS
     (tmp_path/'EXPERIMENT_PROTOCOL.json').write_text(json.dumps({
         'run_id':'frozen-run','question_ids':['q001']}),encoding='utf-8')
     ledger=tmp_path/'global_budget.json'

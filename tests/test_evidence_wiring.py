@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from wattbot.contracts import ContractError, Question
-from wattbot.kohaku_recovery import PAGE_RECOVERY_LIMITS, pack_recovery, recover_incomplete, recover_geometry_tables
-from wattbot.scientific import refine
+from wattbot.native.kohaku_recovery import PAGE_RECOVERY_LIMITS, pack_recovery, recover_incomplete, recover_geometry_tables
+from wattbot.grounding.scientific import refine
 from test_scientific import packet
 
 
@@ -55,7 +55,7 @@ def test_packer_checks_actual_request_deduplicates_and_skips_oversize():
 
 def test_question_to_second_proof_recovers_late_retrieved_document(monkeypatch):
     """The source is already retrieved, but its measurement page was absent."""
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     sources, nodes = [], {}
     for i in range(12):
         doc = f'doc{i}'

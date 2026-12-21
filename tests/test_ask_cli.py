@@ -103,7 +103,7 @@ def test_prepare_inputs_has_no_visual_receipts(tmp_path):
 
 def test_command_targets_production_profile_and_visual_flag(tmp_path):
     cmd = ask.build_command(tmp_path / 'i.json', tmp_path, Decimal('0.1'), 'off', python='py')
-    assert cmd[:6] == ['py', '-m', 'wattbot', 'cp', 'run', '--profile'] and cmd[6] == 'candidate_v2'
+    assert cmd[:5] == ['py', '-m', 'wattbot', 'pipeline', 'run'] and '--profile' not in cmd
     assert cmd[cmd.index('--visual') + 1] == 'off' and '--i-authorize-paid-calls' in cmd
 
 
@@ -192,6 +192,5 @@ def test_cli_dispatches_ask_before_argparse(monkeypatch):
     from wattbot import cli
     called = {}
     monkeypatch.setattr(ask, 'main', lambda argv: called.setdefault('argv', argv) and 0)
-    with pytest.raises(SystemExit):
-        cli.main(['ask', '--check'])
+    assert cli.main(['ask', '--check']) == 0
     assert called['argv'] == ['--check']

@@ -4,14 +4,14 @@ import zipfile
 
 import pytest
 
-from wattbot.api_budget import ModelLimit, SharedBudget
+from wattbot.generation.api_budget import ModelLimit, SharedBudget
 from wattbot.contracts import ContractError
-from wattbot.scientific_run import ProofCompletion, frozen_system
+from wattbot.native.scientific_run import ProofCompletion, frozen_system
 
 
 def test_preserved_prompt_includes_all_literal_suffixes(tmp_path):
     with zipfile.ZipFile(tmp_path / 'source_snapshot.zip', 'x') as archive:
-        archive.writestr('wattbot/scientific.py', 'SYSTEM="base"\nSYSTEM+=" schema example"\n')
+        archive.writestr('src/wattbot/grounding/scientific.py', 'SYSTEM="base"\nSYSTEM+=" schema example"\n')
     assert frozen_system(tmp_path) == 'base schema example'
 
 

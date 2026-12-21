@@ -3,7 +3,7 @@
 q389 failed to build for every candidate because ``_partial_table_candidates`` passed
 each single visual-subrow dict to ``render_verified_visual_subrow_group`` (which needs
 the complete detector-row group). The fix lives in the experiment-scoped
-``repro/native_a_vs_bd_c2/table_group_fix.py`` because the shared runner is hash-pinned.
+``src/wattbot/native/table_group_fix.py`` because the shared runner is hash-pinned.
 Uses the real authenticated kim2025 PDF table.
 """
 import json
@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from repro.native_a_vs_bd_c2 import table_group_fix as fix
-from repro.stage8f import native_multiarm_runner as runner
-from wattbot.stage8d_sources import table_records
-from wattbot.structure_aware import verified_table_row_relations, verified_table_visual_subrows
+from wattbot.native import table_group_fix as fix
+from wattbot.native import multiarm as runner
+from wattbot.retrieval.source_spans import table_records
+from wattbot.evidence.structure_aware import verified_table_row_relations, verified_table_visual_subrows
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TABLE = "kim2025:pdf9:table1"
 
 

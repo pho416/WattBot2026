@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from repro.stage18f.protected_expansion import apply_protected_post_pack_expansion
+from wattbot.retrieval.expansion.protected import apply_protected_post_pack_expansion
 
 
 def test_protected_expansion_preserves_order_and_respects_separate_budget():

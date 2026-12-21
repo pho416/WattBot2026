@@ -1,16 +1,16 @@
-"""Integration of the deterministic verifier into the candidate_v2 answer stage (synthetic; no gold, no network)."""
+"""Integration of the deterministic verifier into the final answer stage (synthetic; no gold, no network)."""
 import json
 from functools import partial
 
 import pytest
 
-import repro.cp_runtime.verifier_stage as vs
-from repro.cp_runtime.pipeline_config import ConfigDriftError, resolve_effective_config
-from repro.cp_runtime.verifier_stage import apply_verifier
-from repro.stage15.stage15_runner import parse_native_answer
-from repro.stage17.submit_pipeline import validate_and_ground_citations
+import wattbot.grounding.verifier_stage as vs
+from wattbot.pipeline.config import ConfigDriftError, resolve_effective_config
+from wattbot.grounding.verifier_stage import apply_verifier
+from wattbot.generation.native_answer import parse_native_answer
+from wattbot.pipeline.builder import validate_and_ground_citations
 from tests.test_cp_contrastive_verifier import CTX, CTX2, raw, request
-from wattbot.cp_inference import run_cp_answer_stage
+from wattbot.generation.answer_stage import run_cp_answer_stage
 
 META = {k: {} for k in ('srcA', 'srcB', 'srcC', 'srcD')}
 Q_TOP = 'What is the energy, in kWh per 1,000 queries, at the very top of the range reported across tasks?'
@@ -32,7 +32,7 @@ def run(question, unit, ctx, content, *, enabled, l2=None):
         visible = {'srcA', 'srcB', 'srcC', 'srcD'}
         return apply_verifier(effective, selected, question, unit, parse_native_answer=parse_native_answer,
                               validate_and_ground_citations=validate_and_ground_citations, visible=visible, metadata_index=META)
-    out = run_cp_answer_stage(request(question, unit, ctx), question, unit, candidate_v2=True, metadata_index=META, dispatch=dispatch,
+    out = run_cp_answer_stage(request(question, unit, ctx), question, unit, metadata_index=META, dispatch=dispatch,
                               parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
                               serialize=lambda g: g, verifier=verifier if enabled else None)
     return out, seen
@@ -111,18 +111,8 @@ def test_blank_answer_is_not_verified():
 
 
 def test_verifier_disabled_default_and_config_isolation():
-    off = resolve_effective_config('candidate_v2', verifier_mode='off', packer_mode='off', source_local_mode='off')
+    off = resolve_effective_config('final', verifier_mode='off', packer_mode='off', source_local_mode='off')
     assert 'verifier_mode' not in off and 'deterministic_verifier' not in off['components']
-    assert off['fingerprint'].startswith('33cff655') and resolve_effective_config('frozen_cp')['fingerprint'].startswith('96e80359')
-    on = resolve_effective_config('candidate_v2', verifier_mode='on', packer_mode='off', source_local_mode='off')
+    assert off['fingerprint'].startswith('6a174453')
+    on = resolve_effective_config('final', verifier_mode='on', packer_mode='off', source_local_mode='off')
     assert on['fingerprint'] != off['fingerprint'] and on['components']['deterministic_verifier']['config']['llm_calls'] == 0
-    with pytest.raises(ConfigDriftError):
-        resolve_effective_config('frozen_cp', verifier_mode='on')
-
-
-def test_frozen_cp_run_refuses_the_verifier(tmp_path):
-    from decimal import Decimal
-    from repro.cp_runtime.profiles import CPProfileRun
-    r = CPProfileRun(out_dir=tmp_path, cap=Decimal('1'), transport=lambda *_: (_ for _ in ()).throw(AssertionError('no dispatch')), existing_reservation=Decimal('0'))
-    with pytest.raises(ValueError, match='candidate_v2 component'):
-        r.run_profile_case({'id': 'q', 'question': 'x', 'answer_unit': 'kWh'}, profile='frozen_cp', build_cp_request=None, metadata_index={}, verifier=True)

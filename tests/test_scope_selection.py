@@ -7,8 +7,8 @@ import json
 import pytest
 
 from wattbot.contracts import ContractError, Question
-from wattbot.kohaku_recovery import recover_question_pages
-from wattbot.scope_selection import ScopeSelector
+from wattbot.native.kohaku_recovery import recover_question_pages
+from wattbot.retrieval.scope_selection import ScopeSelector
 from test_question_page_recovery import fixture_store, run_recovery
 from test_scientific import packet
 
@@ -151,9 +151,9 @@ def test_generic_metric_in_initial_context_does_not_certify_missing_operand():
 
 
 def test_scope_selector_is_wired_through_real_production_proof(tmp_path, monkeypatch):
-    import wattbot.scope_selection as selection
+    import wattbot.retrieval.scope_selection as selection
     from test_question_page_recovery import test_real_source_proof_recovers_missing_operand_in_production_callback
-    import wattbot.kohaku_production as production
+    import wattbot.native.kohaku_production as production
     original_read = production.read
     observed = []
     original_retain = selection.ScopeSelector.retain
@@ -170,7 +170,7 @@ def test_scope_selector_is_wired_through_real_production_proof(tmp_path, monkeyp
 
 @pytest.mark.parametrize('value,recovery,controlled', [('true',True,True),(True,False,True),(True,True,False)])
 def test_strict_scope_flag(tmp_path, monkeypatch, value, recovery, controlled):
-    import wattbot.kohaku_production as production
+    import wattbot.native.kohaku_production as production
     monkeypatch.setattr(production, 'selected_head', lambda path: 'source_bound_scientific')
     policy = tmp_path / 'policy.json'
     policy.write_text(json.dumps({'scope_operand_selection': value, 'question_page_recovery': recovery,

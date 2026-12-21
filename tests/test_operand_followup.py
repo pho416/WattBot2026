@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from wattbot.contracts import ContractError, Question
-from wattbot.kohaku_production import KohakuWattBot
-from wattbot.kohaku_recovery import operand_recovery_queries, recover_incomplete, recover_question_pages
+from wattbot.native.kohaku_production import KohakuWattBot
+from wattbot.native.kohaku_recovery import operand_recovery_queries, recover_incomplete, recover_question_pages
 from test_question_page_recovery import fixture_store
 from test_scientific import packet
 
@@ -106,7 +106,7 @@ def test_new_pool_uses_multi_document_sources_without_root_order_exclusion():
 
 
 def test_empty_query_branch_routes_once_without_appending_the_pool(monkeypatch):
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     pipeline, corpus, nodes, reads = fixture_store({'target': 'Atlas2 training emissions 40 tCO2e; Boreal 2 tCO2e.'})
     calls = []
     async def native(pipeline, question, corpus, queries):
@@ -121,7 +121,7 @@ def test_empty_query_branch_routes_once_without_appending_the_pool(monkeypatch):
 
 
 def test_existing_proof_queries_and_rate_override_take_priority(monkeypatch):
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     calls = []
     async def native(pipeline, question, corpus, queries):
         calls.append(queries)
@@ -138,7 +138,7 @@ def test_existing_proof_queries_and_rate_override_take_priority(monkeypatch):
 
 
 def test_failed_followup_and_empty_pool_preserve_base(monkeypatch):
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     base = [packet('Original context.')]
     async def fail(*args):
         raise OSError('offline search unavailable')
@@ -151,7 +151,7 @@ def test_failed_followup_and_empty_pool_preserve_base(monkeypatch):
 
 @pytest.mark.parametrize('flag,controlled,pages', [('true', True, True), (True, False, True), (True, True, False)])
 def test_flag_requires_explicit_controlled_policy(tmp_path, monkeypatch, flag, controlled, pages):
-    import wattbot.kohaku_production as production
+    import wattbot.native.kohaku_production as production
     monkeypatch.setattr(production, 'selected_head', lambda path: 'source_bound_scientific')
     policy = tmp_path / 'policy.json'
     policy.write_text(json.dumps({'operand_query_fallback': flag, 'question_page_recovery': pages,
@@ -161,7 +161,7 @@ def test_flag_requires_explicit_controlled_policy(tmp_path, monkeypatch, flag, c
 
 
 def test_default_off_does_not_derive_operand_queries(monkeypatch):
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     async def native(pipeline, question, corpus, queries):
         assert queries == [question.question]
         return [], {}
@@ -171,7 +171,7 @@ def test_default_off_does_not_derive_operand_queries(monkeypatch):
 
 
 def test_retention_timeout_and_request_rejection_leave_original_context(monkeypatch):
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     async def native(*args):
         return [], {'evidence': []}
     async def timeout(*args, **kwargs):
@@ -195,8 +195,8 @@ def test_generic_query_helper_has_no_diagnostic_or_source_literals():
 
 def test_production_callback_retains_bound_operands_before_second_proof(tmp_path, monkeypatch):
     from pathlib import Path
-    import wattbot.kohaku_production as production
-    from wattbot.api_budget import ModelLimit
+    import wattbot.native.kohaku_production as production
+    from wattbot.generation.api_budget import ModelLimit
     from test_scientific import answer, numeric_fact
     root = Path(__file__).resolve().parents[1]
     text = 'Atlas2 training emissions 40 tCO2e; Boreal training emissions 2 tCO2e.'

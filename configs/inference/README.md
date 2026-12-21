@@ -1,6 +1,11 @@
-﻿# Canonical Kohaku inference profiles
+﻿# KohakuRAG answer-head profiles
 
-The canonical inference command `python -m wattbot inference` uses the submitted KohakuRAG retrieval and source-bound answer path. **`candidate` is the submitted Kohaku baseline.** `semantic_candidate` is an opt-in extension of that exact initial path.
+These profiles configure the KohakuRAG backbone runners in `src/wattbot/native/`. The final pipeline
+(`configs/pipeline.json`) does not choose among them: its request builder pins `candidate.json` by hash. The other
+profiles are the ablations measured during development; they are loaded by name by `wattbot.native.submission_run`
+and by the research-era command `python -m wattbot_research.cli inference` (see `archive/README.md`).
+
+The original description follows. It uses the KohakuRAG retrieval and source-bound answer path. **`candidate` is the submitted Kohaku baseline.** `semantic_candidate` is an opt-in extension of that exact initial path.
 
 | Profile | Purpose | Initial behavior | Optional semantic operations |
 | --- | --- | --- | --- |

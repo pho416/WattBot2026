@@ -6,20 +6,7 @@ from pathlib import Path
 import pytest
 
 from wattbot.contracts import ContractError, Question
-from wattbot.question_requirements import (
-    COMPARATORS,
-    ENTITY_ROLES,
-    IDENTITY_STATES,
-    INTERPRETATION_STATES,
-    NUMERIC_ROLES,
-    OPERATORS,
-    QuestionRequirementPlanner,
-    RELATION_INTERPRETATION_STATES,
-    SCOPE_DIMENSIONS,
-    SOURCE_KINDS,
-    VALUE_TYPES,
-    parse_requirement_response,
-)
+from wattbot.evidence.question_requirements import COMPARATORS, ENTITY_ROLES, IDENTITY_STATES, INTERPRETATION_STATES, NUMERIC_ROLES, OPERATORS, QuestionRequirementPlanner, RELATION_INTERPRETATION_STATES, SCOPE_DIMENSIONS, SOURCE_KINDS, VALUE_TYPES, parse_requirement_response
 
 
 def blank_response(*, status="unresolved", note="Interpretation not established."):
@@ -343,9 +330,9 @@ def test_cyclic_dependencies_and_duplicate_cross_type_ids_are_rejected():
 
 
 def test_canonical_kohaku_answer_invokes_opt_in_planner_before_retrieval(monkeypatch, tmp_path):
-    from wattbot import kohaku_live
-    from wattbot.kohaku_production import KohakuWattBot
-    from wattbot.api_budget import ModelLimit
+    from wattbot.native import kohaku_live
+    from wattbot.native.kohaku_production import KohakuWattBot
+    from wattbot.generation.api_budget import ModelLimit
 
     q = Question("synthetic", "For Benchmark X, what parameter count was reported?", "parameters")
     order = []
@@ -401,7 +388,7 @@ def test_canonical_kohaku_answer_invokes_opt_in_planner_before_retrieval(monkeyp
 
 
 def test_canonical_profiles_keep_semantic_planning_off():
-    from wattbot.submission_run import canonical_profile
+    from wattbot.native.submission_run import canonical_profile
     root = Path(__file__).resolve().parents[1]
     for profile in ("baseline", "control", "candidate"):
         _, config, _ = canonical_profile(root, profile)

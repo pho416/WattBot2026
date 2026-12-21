@@ -4,17 +4,8 @@ from pathlib import Path
 import pytest
 
 from wattbot.common import file_hash
-from wattbot.stage8d_sources import table_records
-from wattbot.structure_aware import (
-    render_verified_table_cell_relation,
-    render_verified_table_row_relation,
-    render_verified_visual_subrow,
-    render_verified_visual_subrow_group,
-    table_structure_status,
-    verified_table_cell_relations,
-    verified_table_row_relations,
-    verified_table_visual_subrows,
-)
+from wattbot.retrieval.source_spans import table_records
+from wattbot.evidence.structure_aware import render_verified_table_cell_relation, render_verified_table_row_relation, render_verified_visual_subrow, render_verified_visual_subrow_group, table_structure_status, verified_table_cell_relations, verified_table_row_relations, verified_table_visual_subrows
 
 
 class _Table:

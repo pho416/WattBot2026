@@ -2,8 +2,8 @@ from decimal import Decimal
 
 import pytest
 
-from wattbot import cp_evirag_retrieval as er
-from wattbot import cp_evirag_graph as eg
+from wattbot.retrieval import role_retrieval as er
+from wattbot.retrieval import claim_graph as eg
 
 TAIL = '\n\nReturn STRICT JSON with the following keys:\n- explanation'
 
@@ -81,7 +81,7 @@ def test_graph_boost_forces_new_role_passage_into_graph():
 
 def test_shared_cap_counts_in_flight_across_workers(tmp_path, monkeypatch):
     import importlib.util, sys, pathlib
-    p = pathlib.Path(__file__).resolve().parents[1] / 'repro/cp_runtime/evirag_retrieval_regen.py'
+    p = pathlib.Path(__file__).resolve().parents[1] / 'src/wattbot/pipeline/role_retrieval_pass.py'
     spec = importlib.util.spec_from_file_location('err', p); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     a = m.SharedCap(tmp_path / 'cap.json', Decimal('0.10')); b = m.SharedCap(tmp_path / 'cap.json', Decimal('0.10'))
     a.reserve(Decimal('0.04')); b.reserve(Decimal('0.04'))                       # two workers in flight: 0.08

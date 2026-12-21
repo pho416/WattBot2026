@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from wattbot import native_c2_challenger as c2
+from wattbot.evidence import c2_requests as c2
 from wattbot.contracts import ContractError
-from wattbot.stage10a_evidence_recovery import AuthenticatedTextSpan
+from wattbot.evidence.same_document_recovery import AuthenticatedTextSpan
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = c2.ANSWER_CONTRACT_MARKER
@@ -197,7 +197,7 @@ def test_all_24_frozen_requests_match_stage10a_without_network(monkeypatch):
         raise AssertionError("network/provider call during offline preparation")
     monkeypatch.setattr(socket.socket, "connect", blocked)
     monkeypatch.setattr(socket, "create_connection", blocked)
-    import wattbot.llm_io as llm_io
+    import wattbot.generation.llm_io as llm_io
     monkeypatch.setattr(llm_io, "request_json", blocked)
     sys.path.insert(0, str(ROOT / "repro/stage11a"))
     import prepare_frozen

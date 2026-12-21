@@ -11,10 +11,10 @@ from pathlib import Path
 import fitz
 import pytest
 
-from wattbot import figure_evidence as fe
-from wattbot import native_c2_challenger as c2
+from wattbot.visual import figure_evidence as fe
+from wattbot.evidence import c2_requests as c2
 from wattbot.contracts import ContractError
-from wattbot.figure_vector_extractor import extract_bar_charts, figure_regions
+from wattbot.visual.vector_figures import extract_bar_charts, figure_regions
 
 ROOT = Path(__file__).resolve().parents[1]
 RED, BLUE, GREEN, GRAY = (0.8, 0.1, 0.1), (0.1, 0.3, 0.8), (0.2, 0.6, 0.2), (0.5, 0.5, 0.5)

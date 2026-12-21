@@ -7,13 +7,12 @@ from pathlib import Path
 import pytest
 
 from test_campaign_budget import campaign, LIMITS
-from wattbot.campaign_authorization import (IMPLEMENTATION_FILES, append_campaign_amendment,
-    authorize_campaign_smoke, campaign_state, runtime_protocol)
+from wattbot.generation.campaign_authorization import IMPLEMENTATION_FILES, append_campaign_amendment, authorize_campaign_smoke, campaign_state, runtime_protocol
 from wattbot.common import file_hash
 from wattbot.contracts import ContractError
-from wattbot.run_budget import RunBudget
+from wattbot.generation.run_budget import RunBudget
 from wattbot.storage import save
-from wattbot.submission_run import verify_sources as original_verify_sources
+from wattbot.native.submission_run import verify_sources as original_verify_sources
 ORIGINAL_PREFLIGHT = RunBudget._verify_preflight
 
 
@@ -138,14 +137,14 @@ def test_per_question_and_new_run_request_limit_preserve_old_counters(amended):
 
 def test_insufficient_credit_rejects_without_new_journal_entry(amended, monkeypatch):
     s = amended; s['apply'](); b = s['fresh']()
-    monkeypatch.setattr('wattbot.submission_run.canonical_credit_route', lambda *args: {'available_after_holds': '.50001'})
+    monkeypatch.setattr('wattbot.native.submission_run.canonical_credit_route', lambda *args: {'available_after_holds': '.50001'})
     with pytest.raises(ContractError, match='safety reserve'):
         dispatch(s)
     assert not b._read()['entries'] and not s['calls']
 
 
 def test_crash_before_head_publish_is_idempotently_recoverable(amended, monkeypatch):
-    import wattbot.campaign_authorization as module
+    import wattbot.generation.campaign_authorization as module
     s = amended; save_real = module.save
     def crash(path, value):
         if path.name == 'amendments.json': raise OSError('simulated crash before atomic head')
@@ -223,7 +222,7 @@ def test_original_campaign_maximum_still_applies_after_amendment(amended):
 
 
 def test_crash_after_head_before_run_approval_resumes(amended, monkeypatch):
-    import wattbot.campaign_authorization as module
+    import wattbot.generation.campaign_authorization as module
     s = amended; real_save = module.immutable_save
     def crash(path, value):
         if Path(path).name == 'authorization.amended.json': raise OSError('approval crash')

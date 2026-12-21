@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.scientific import evaluate_proof
-from wattbot.source_selection import evaluate_source_bound, rate_requirements, source_coordinates, source_prompt
-from wattbot.kohaku_recovery import recover_source_hierarchy
+from wattbot.grounding.scientific import evaluate_proof
+from wattbot.retrieval.source_selection import evaluate_source_bound, rate_requirements, source_coordinates, source_prompt
+from wattbot.native.kohaku_recovery import recover_source_hierarchy
 from types import SimpleNamespace
 import asyncio
 from test_scientific import answer, packet

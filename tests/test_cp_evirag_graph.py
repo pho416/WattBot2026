@@ -1,6 +1,6 @@
 import json
-from wattbot import cp_evirag_graph as eg
-from wattbot import cp_evirag_e5 as ev
+from wattbot.retrieval import claim_graph as eg
+from wattbot.grounding import strategy_vote as ev
 
 C = lambda n: [{'id': f'c{i}', 'text': '', 'chunk_id': '', 'doc_id': ''} for i in range(n)]
 E = lambda a, b, l: {'source': a, 'target': b, 'label': l, 'cda7': None}

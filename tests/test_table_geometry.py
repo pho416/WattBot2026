@@ -11,13 +11,13 @@ import pytest
 
 from wattbot.common import digest, file_hash
 from wattbot.contracts import ContractError, EvidenceError, Question, EvidencePacket, SourceSpan
-from wattbot.corpus import Corpus
-from wattbot.kohaku_recovery import recover_geometry_tables, PAGE_RECOVERY_LIMITS
-from wattbot.operand_verification import verify_operand_bindings
-from wattbot.pdf_tables import extract_table_packets
-from wattbot.scientific import evaluate_proof, proof_prompt
-from wattbot.source_selection import evaluate_source_bound
-from wattbot.table_geometry import geometry_packet, numeric_cell_binding, validate_geometry_packet
+from wattbot.corpus.store import Corpus
+from wattbot.native.kohaku_recovery import recover_geometry_tables, PAGE_RECOVERY_LIMITS
+from wattbot.grounding.operand_verification import verify_operand_bindings
+from wattbot.corpus.pdf_tables import extract_table_packets
+from wattbot.grounding.scientific import evaluate_proof, proof_prompt
+from wattbot.retrieval.source_selection import evaluate_source_bound
+from wattbot.corpus.table_geometry import geometry_packet, numeric_cell_binding, validate_geometry_packet
 from test_pdf_tables import numeric_proof
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -328,7 +328,7 @@ def test_generic_cross_document_geometry_comparison():
     {'table_geometry_adapter': True},
     {'table_geometry_adapter': True, 'controlled_experiment': True, 'operand_query_fallback': True}])
 def test_geometry_feature_flag_requires_controlled_source_verification(tmp_path, monkeypatch, policy):
-    import wattbot.kohaku_production as production
+    import wattbot.native.kohaku_production as production
     monkeypatch.setattr(production, 'selected_head', lambda path: 'native')
     path = tmp_path / 'policy.json'
     path.write_text(json.dumps(policy))
@@ -346,9 +346,9 @@ def test_attached_note_excluding_requested_metric_rejected():
 
 @pytest.mark.parametrize('enabled,recovered_count', [(False, 0), (True, 0), (True, 6), (True, 23)])
 def test_opt_in_production_proof_recovery_without_inference(tmp_path, monkeypatch, gao_geometry, enabled, recovered_count):
-    import wattbot.kohaku_production as production
-    import wattbot.kohaku_recovery as recovery
-    from wattbot.api_budget import ModelLimit
+    import wattbot.native.kohaku_production as production
+    import wattbot.native.kohaku_recovery as recovery
+    from wattbot.generation.api_budget import ModelLimit
     question = allowed_question('q222')
     traces = json.loads((ROOT / 'outputs/research/round2d_operand_followup/VARIANT_TRACES.json').read_text())
     saved = traces['q222_A']['final_evidence']

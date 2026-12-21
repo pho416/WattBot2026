@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.corpus import Corpus
-from wattbot.generation import BudgetSpec, BudgetedOpenRouter
-from wattbot.runner import export
+from wattbot.corpus.store import Corpus
+from wattbot.generation.reservations import BudgetSpec, BudgetedOpenRouter
+from wattbot.native.runner import export
 from wattbot.common import digest
 
 ROOT=Path(__file__).resolve().parents[1]

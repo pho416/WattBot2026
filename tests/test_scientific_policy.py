@@ -1,5 +1,5 @@
 """Synthetic categorical scope guard tests, without question-specific rules."""
-from wattbot.scientific_policy import preserve_categorical_scope
+from wattbot.grounding.scientific_policy import preserve_categorical_scope
 
 
 def test_source_supported_native_term_not_expanded():

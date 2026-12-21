@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from wattbot.contracts import ContractError, EvidenceError, Question
-from wattbot.kohaku_production import KohakuWattBot
-from wattbot.operand_verification import identifier_present, verify_operand_bindings
-from wattbot.scientific import evaluate_proof, refine
+from wattbot.native.kohaku_production import KohakuWattBot
+from wattbot.grounding.operand_verification import identifier_present, verify_operand_bindings
+from wattbot.grounding.scientific import evaluate_proof, refine
 from test_scientific import answer, numeric_fact, packet as original_packet
 
 
@@ -150,8 +150,8 @@ def test_linked_cell_footnote_exposes_mixed_lifecycle_boundary():
 def test_real_production_callback_applies_guard_and_blocks_native_substitution(tmp_path, monkeypatch):
     import asyncio
     from types import SimpleNamespace
-    import wattbot.kohaku_production as production
-    from wattbot.api_budget import ModelLimit
+    import wattbot.native.kohaku_production as production
+    from wattbot.generation.api_budget import ModelLimit
     root = Path(__file__).resolve().parents[1]
     sources, raw = sources_and_proof()
     for fact in raw['facts']:
@@ -223,7 +223,7 @@ def test_unresolved_binding_never_silently_accepts_native_fallback():
                                                         (True, True, False, False),
                                                         (True, True, True, True)])
 def test_new_flag_is_strict_and_requires_isolated_A(tmp_path, monkeypatch, flag, controlled, followup, scope):
-    import wattbot.kohaku_production as production
+    import wattbot.native.kohaku_production as production
     monkeypatch.setattr(production, 'selected_head', lambda path: 'source_bound_scientific')
     path = tmp_path / 'policy.json'
     path.write_text(json.dumps({'source_operand_verification': flag, 'controlled_experiment': controlled,

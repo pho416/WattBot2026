@@ -8,15 +8,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from wattbot.api_budget import ModelLimit
+from wattbot.generation.api_budget import ModelLimit
 from wattbot.contracts import ContractError, EvidencePacket, Question, SourceSpan
-from wattbot.evidence_chains import (
-    EvidenceAssessment, EvidenceChainAssembler, KohakuEvidence, ProcessingOutcome,
-    SourceHierarchy, SourceContextState, Step3Route, SupportState,
-    canonical_kohaku_evidence, serialize_coverage_diagnostics,
-)
-from wattbot.question_requirements import parse_requirement_response
-from wattbot.question_requirements import QuestionRequirementPlanner
+from wattbot.evidence.chains import EvidenceAssessment, EvidenceChainAssembler, KohakuEvidence, ProcessingOutcome, SourceHierarchy, SourceContextState, Step3Route, SupportState, canonical_kohaku_evidence, serialize_coverage_diagnostics
+from wattbot.evidence.question_requirements import parse_requirement_response
+from wattbot.evidence.question_requirements import QuestionRequirementPlanner
 
 
 def count_contract(question, *, benchmark="Benchmark X", model="Model A", unit="parameters",
@@ -639,8 +635,8 @@ def test_canonical_evidence_rejects_document_hash_page_or_hierarchy_mismatch():
 
 
 def test_canonical_kohaku_runtime_runs_step2_only_when_enabled_and_keeps_result(monkeypatch):
-    from wattbot import kohaku_live
-    from wattbot.kohaku_production import KohakuWattBot
+    from wattbot.native import kohaku_live
+    from wattbot.native.kohaku_production import KohakuWattBot
 
     question = Question("q_synthetic", "For Benchmark X, what parameter count was reported for Model A?", "parameters")
     contract = count_contract(question)

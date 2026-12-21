@@ -5,12 +5,12 @@ import json
 
 import pytest
 
-from wattbot.api_budget import ModelLimit, SharedBudget
+from wattbot.generation.api_budget import ModelLimit, SharedBudget
 from wattbot.common import file_hash
 from wattbot.contracts import ContractError
-from wattbot.submission_budget import ReplayBudgetView, SubmissionBudget
-from wattbot.submission_csv import load_test, prediction_row, read_table, validate_rows, validate_value, write_submission
-from wattbot.submission_run import SubmissionNativeBudget, SubmissionProofCompletion, forecast
+from wattbot.generation.submission_budget import ReplayBudgetView, SubmissionBudget
+from wattbot.submission.csv_export import load_test, prediction_row, read_table, validate_rows, validate_value, write_submission
+from wattbot.native.submission_run import SubmissionNativeBudget, SubmissionProofCompletion, forecast
 
 
 FIELDS = ['id', 'question', 'answer', 'answer_value', 'answer_unit', 'ref_id', 'ref_url', 'supporting_materials', 'explanation', 'Cohort']
@@ -218,7 +218,7 @@ def test_provider_extension_compatibility_replays_without_another_paid_request(t
 
 
 def test_timeout_resume_retains_full_liability_and_replay_ignores_no_success(tmp_path, monkeypatch):
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
@@ -246,7 +246,7 @@ def test_timeout_resume_retains_full_liability_and_replay_ignores_no_success(tmp
 
 
 def test_transient_transport_retries_retain_each_liability_and_exact_body(tmp_path, monkeypatch):
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
@@ -271,7 +271,7 @@ def test_transient_transport_retries_retain_each_liability_and_exact_body(tmp_pa
 
 
 def test_live_transport_retries_are_bounded_and_fully_reserved(tmp_path, monkeypatch):
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
@@ -283,7 +283,7 @@ def test_live_transport_retries_are_bounded_and_fully_reserved(tmp_path, monkeyp
     def fail(body, deadline, **options):
         dispatched.append(body)
         raise TransportError('The read operation timed out')
-    monkeypatch.setattr('wattbot.submission_budget.submission_transport', fail)
+    monkeypatch.setattr('wattbot.generation.submission_budget.submission_transport', fail)
     with pytest.raises(ContractError, match='unknown-attempt ceiling'):
         budget.call('trial_scientific', 'test_one', limits, request, pricing_verified=True)
     receipt = budget.receipt()
@@ -296,7 +296,7 @@ def test_live_transport_retries_are_bounded_and_fully_reserved(tmp_path, monkeyp
 
 
 def test_nontransient_transport_failure_still_blocks(tmp_path, monkeypatch):
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
@@ -311,7 +311,7 @@ def test_nontransient_transport_failure_still_blocks(tmp_path, monkeypatch):
 
 
 def test_rate_limit_retry_obeys_provider_delay_and_retains_reservation(tmp_path, monkeypatch):
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
@@ -319,11 +319,11 @@ def test_rate_limit_retry_obeys_provider_delay_and_retains_reservation(tmp_path,
     monkeypatch.setattr(budget, '_require_single_writer', lambda: None)
     delays = []
     now = [1000.0]
-    monkeypatch.setattr('wattbot.submission_budget.time.time', lambda: now[0])
+    monkeypatch.setattr('wattbot.generation.submission_budget.time.time', lambda: now[0])
     def sleep(seconds):
         delays.append(seconds)
         now[0] += seconds
-    monkeypatch.setattr('wattbot.submission_budget.time.sleep', sleep)
+    monkeypatch.setattr('wattbot.generation.submission_budget.time.sleep', sleep)
     limits = ModelLimit('vendor/model', '1', '4', 200000, max_output_tokens=1024)
     request = {'model': limits.model, 'messages': [{'role': 'user', 'content': 'test'}]}
     response = {'id': 'synthetic', 'usage': {'cost': '.01'},
@@ -335,7 +335,7 @@ def test_rate_limit_retry_obeys_provider_delay_and_retains_reservation(tmp_path,
             raw = json.dumps({'error': {'code': 429, 'metadata': {'retry_after_seconds': 180}}})
             raise TransportError('HTTP 429', raw_response=raw, http_status=429)
         return response
-    monkeypatch.setattr('wattbot.submission_budget.submission_transport', limited)
+    monkeypatch.setattr('wattbot.generation.submission_budget.submission_transport', limited)
     assert budget.call('trial_scientific', 'test_one', limits, request, pricing_verified=True) == response
     assert sum(delays) == 210
     assert len(attempts) == 2 and attempts[0] == attempts[1]
@@ -393,12 +393,12 @@ def test_paid_incomplete_output_retains_cost_and_is_not_replayed_as_success(tmp_
 
 
 def test_four_confirmed_429s_restart_without_spending_or_relaxing_guards(tmp_path, monkeypatch):
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     from wattbot.storage import save
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
-    monkeypatch.setattr('wattbot.submission_budget.time.time', lambda: 1000.0)
+    monkeypatch.setattr('wattbot.generation.submission_budget.time.time', lambda: 1000.0)
     limits = ModelLimit('vendor/model', '1', '4', 200000, max_output_tokens=1024)
     request = {'model': limits.model, 'messages': [{'role': 'user', 'content': 'test'}]}
     success = {'id': 'complete', 'usage': {'cost': '.001'},
@@ -436,7 +436,7 @@ def test_four_confirmed_429s_restart_without_spending_or_relaxing_guards(tmp_pat
 
 def test_legacy_429_reclassification_preserves_review_and_full_reservation(tmp_path, monkeypatch):
     from wattbot.common import digest
-    from wattbot.llm_io import TransportError
+    from wattbot.generation.llm_io import TransportError
     from wattbot.storage import save
     development, authorization = allocation(tmp_path)
     budget = SubmissionBudget(tmp_path, authorization)
@@ -464,7 +464,7 @@ def test_legacy_429_reclassification_preserves_review_and_full_reservation(tmp_p
 
 
 def test_rate_limit_headers_and_dates_are_not_clipped_or_misclassified():
-    from wattbot.submission_budget import rate_limit_details
+    from wattbot.generation.submission_budget import rate_limit_details
     raw = {'error': {'code': 429, 'metadata': {'retry_after_seconds': 180}}}
     error = {'http_status': 429, 'raw_response': json.dumps(raw)}
     assert rate_limit_details(error, {'Retry-After': '600'})['retry_after_seconds'] == 600
@@ -503,7 +503,7 @@ def test_orphan_reserved_request_is_not_cleared_on_restart(tmp_path, monkeypatch
 def test_batch_resume_preserves_completed_prediction_and_exports_automatically(tmp_path, monkeypatch):
     import asyncio
     from wattbot.storage import save
-    import wattbot.submission_run as runner
+    import wattbot.native.submission_run as runner
     output = tmp_path / 'trial'
     output.mkdir()
     originals = [original(), dict(original(), id='test_two')]
@@ -562,16 +562,16 @@ def test_submission_transport_preserves_actual_retry_after_header(tmp_path, monk
     import urllib.error
     from wattbot.common import digest
     from wattbot.storage import save
-    from wattbot.submission_budget import submission_http_worker
+    from wattbot.generation.submission_budget import submission_http_worker
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-credential')
-    monkeypatch.setattr('wattbot.submission_budget.time.time', lambda: 1000.0)
+    monkeypatch.setattr('wattbot.generation.submission_budget.time.time', lambda: 1000.0)
     body = {'model': 'vendor/model', 'messages': [{'role': 'user', 'content': 'test'}]}
     save(tmp_path / 'global_budget.json', {'entries': [{'number': 1, 'status': 'reserved', 'request_hash': digest(body)}]})
     raw = json.dumps({'error': {'code': 429, 'metadata': {'retry_after_seconds': 180}}})
     def reject(*arguments, **options):
         raise urllib.error.HTTPError('https://openrouter.ai/api/v1/chat/completions', 429,
             'rate limited', {'Retry-After': '600'}, io.BytesIO(raw.encode()))
-    monkeypatch.setattr('wattbot.submission_budget.urllib.request.build_opener', lambda *arguments: SimpleNamespace(open=reject))
+    monkeypatch.setattr('wattbot.generation.submission_budget.urllib.request.build_opener', lambda *arguments: SimpleNamespace(open=reject))
     messages = []
     connection = SimpleNamespace(send=messages.append, close=lambda: None)
     submission_http_worker(connection, body, 30, tmp_path)

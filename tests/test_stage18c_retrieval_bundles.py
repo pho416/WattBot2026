@@ -7,18 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from repro.stage13 import lexical_ranking as lr
-from repro.stage18b.demand_manifest import build_demand_manifest
-from repro.stage18c.c2_unit_recovery import detect_measure_classes, evaluate_c2_unit_gate
-from repro.stage18c.evidence_bundles import BundleWeights, evaluate_bundle_objective, select_relational_bundle_shadow
-from repro.stage18c.retrieval_controls import (
-    TREATMENTS,
-    aggregate_cross_query_rrf,
-    classify_node_kind,
-    kind_aware_admit,
-    run_per_query_retrieval,
-)
-from repro.stage18c.sentence_stitching import parse_sentence_node_id, stitch_same_paragraph_neighbors
+from wattbot.retrieval import lexical_ranking as lr
+from wattbot.evidence.demand_manifest import build_demand_manifest
+from wattbot.evidence.unit_recovery import detect_measure_classes, evaluate_c2_unit_gate
+from wattbot.evidence.bundles import BundleWeights, evaluate_bundle_objective, select_relational_bundle_shadow
+from wattbot.retrieval.lexical.controls import TREATMENTS, aggregate_cross_query_rrf, classify_node_kind, kind_aware_admit, run_per_query_retrieval
+from wattbot.retrieval.lexical.sentence_stitching import parse_sentence_node_id, stitch_same_paragraph_neighbors
 
 
 def test_classify_node_kind_and_kind_aware_floor_preserves_short_nodes():

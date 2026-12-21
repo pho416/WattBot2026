@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wattbot.fusion import reciprocal_rank_fusion
-from wattbot.neural_context import passage_windows
+from wattbot.retrieval.fusion import reciprocal_rank_fusion
+from wattbot.retrieval.neural_context import passage_windows
 
 
 def hit(cid, doc, score):
@@ -49,9 +49,9 @@ class RetrievalTests(unittest.TestCase):
 
 
 
-from wattbot.corpus import Corpus
+from wattbot.corpus.store import Corpus
 from wattbot.contracts import QuestionPlan,Slot,RetrievedCandidates
-from wattbot.retrieval import TokenBudget,assemble,grouped_candidates
+from wattbot.retrieval.hybrid import TokenBudget, assemble, grouped_candidates
 
 
 def structural_corpus():

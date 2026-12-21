@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_relocated_maps_foreign_receipt_paths_into_run(tmp_path):
-    from repro.stage8f.native_ab_runner import _relocated
+    from wattbot.native.ab_runner import _relocated
     run = tmp_path / 'run_20261120T100507Z_a96987b5de'
     target = run / 'runtime3_cache' / 'model_runtime_cache' / 'hub' / 'blob'
     target.parent.mkdir(parents=True)
@@ -23,7 +23,7 @@ def test_relocated_maps_foreign_receipt_paths_into_run(tmp_path):
 
 
 def test_relocated_leaves_unrelated_paths(tmp_path):
-    from repro.stage8f.native_ab_runner import _relocated
+    from wattbot.native.ab_runner import _relocated
     run = tmp_path / 'run_x'
     assert _relocated('E:\\elsewhere\\file', run) == Path('E:\\elsewhere\\file')
 
@@ -31,7 +31,7 @@ def test_relocated_leaves_unrelated_paths(tmp_path):
 def test_extraction_cache_root_env_override(tmp_path, monkeypatch):
     pytest.importorskip('fitz')
     monkeypatch.setenv('WATTBOT_EXTRACTION_CACHE', str(tmp_path / 'xc'))
-    import repro.stage13.extraction_cache as xc
+    import wattbot.corpus.extraction_cache as xc
     try:
         xc = importlib.reload(xc)
         assert xc.DEFAULT_ROOT == tmp_path / 'xc'
@@ -43,7 +43,7 @@ def test_extraction_cache_root_env_override(tmp_path, monkeypatch):
 
 def test_extraction_cache_identity_has_no_paths(tmp_path):
     pytest.importorskip('fitz')
-    from repro.stage13.extraction_cache import ExtractionCache
+    from wattbot.corpus.extraction_cache import ExtractionCache
     pdf = tmp_path / 'a.pdf'
     pdf.write_bytes(b'%PDF-1.4 test')
     c = ExtractionCache(tmp_path / 'xc')

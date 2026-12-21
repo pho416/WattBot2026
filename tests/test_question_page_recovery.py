@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 from wattbot.contracts import ContractError, Question
-from wattbot.kohaku_production import KohakuWattBot
-from wattbot.kohaku_recovery import PAGE_RECOVERY_LIMITS, recover_incomplete, recover_question_pages
-from wattbot.scientific import refine
+from wattbot.native.kohaku_production import KohakuWattBot
+from wattbot.native.kohaku_recovery import PAGE_RECOVERY_LIMITS, recover_incomplete, recover_question_pages
+from wattbot.grounding.scientific import refine
 from test_scientific import packet
 
 
@@ -197,7 +197,7 @@ def test_missing_descriptions_must_be_strings():
 
 
 def test_disabled_flag_preserves_recovery_output(monkeypatch):
-    import wattbot.kohaku_recovery as recovery
+    import wattbot.native.kohaku_recovery as recovery
     async def native(*args):
         return [], {'queries': ['question']}
     async def forbidden(*args, **kwargs):
@@ -214,7 +214,7 @@ def test_disabled_flag_preserves_recovery_output(monkeypatch):
     (True, 'true', True, 'source_bound_scientific'),
     (True, True, False, 'source_bound_scientific'), (True, True, True, 'native')])
 def test_experimental_flag_requires_strict_policy(tmp_path, monkeypatch, value, controlled, span, head):
-    import wattbot.kohaku_production as production
+    import wattbot.native.kohaku_production as production
     monkeypatch.setattr(production, 'selected_head', lambda path: head)
     policy = tmp_path / 'policy.json'
     policy.write_text(json.dumps({'question_page_recovery': value, 'controlled_experiment': controlled,
@@ -224,14 +224,14 @@ def test_experimental_flag_requires_strict_policy(tmp_path, monkeypatch, value, 
 
 
 def test_full_callback_integration_recovers_before_second_proof(tmp_path, monkeypatch):
-    import wattbot.kohaku_production as production
-    from wattbot.api_budget import ModelLimit
+    import wattbot.native.kohaku_production as production
+    from wattbot.generation.api_budget import ModelLimit
     pipeline, corpus, nodes, reads = fixture_store({'new': 'Model parameter count in 2022 is 4.'})
     monkeypatch.setattr(production, 'selected_head', lambda path: 'source_bound_scientific')
     monkeypatch.setattr(production.Corpus, 'load', lambda root: corpus)
     monkeypatch.setattr(production, 'preserve_categorical_scope', lambda result, native: result)
-    import wattbot.source_selection as selection
-    from wattbot.scientific import proof_prompt
+    import wattbot.retrieval.source_selection as selection
+    from wattbot.grounding.scientific import proof_prompt
     monkeypatch.setattr(selection, 'source_prompt', lambda root, *args, **kwargs: proof_prompt(*args, **kwargs))
     monkeypatch.setattr(selection, 'plain_source_control', lambda *args: {})
     monkeypatch.setattr(selection, 'evaluate_source_bound', lambda root, raw, question, packets:
@@ -274,8 +274,8 @@ def test_accepted_proof_does_not_trigger_recovery():
 
 def test_real_source_proof_recovers_missing_operand_in_production_callback(tmp_path, monkeypatch):
     from pathlib import Path
-    import wattbot.kohaku_production as production
-    from wattbot.api_budget import ModelLimit
+    import wattbot.native.kohaku_production as production
+    from wattbot.generation.api_budget import ModelLimit
     from test_scientific import answer, numeric_fact
     root = Path(__file__).resolve().parents[1]
     pipeline, corpus, nodes, reads = fixture_store({'new': 'The model used 4 kWh in 2022.'})
@@ -316,7 +316,7 @@ def test_real_source_proof_recovers_missing_operand_in_production_callback(tmp_p
 
 def test_wrong_page_cannot_supply_an_operand_from_another_page():
     from wattbot.contracts import EvidenceError
-    from wattbot.scientific import evaluate_proof
+    from wattbot.grounding.scientific import evaluate_proof
     from test_scientific import answer, numeric_fact
     pipeline, corpus, nodes, reads = fixture_store({'page1': 'Model energy is 2 kWh in 2022.',
                                                    'page2': 'Model energy is 7 kWh in 2022.'})
@@ -333,7 +333,7 @@ def test_wrong_page_cannot_supply_an_operand_from_another_page():
 
 
 def test_actual_request_context_bound_rejects_addition_without_erasing_base():
-    from wattbot.api_budget import ModelLimit
+    from wattbot.generation.api_budget import ModelLimit
     pipeline, corpus, nodes, reads = fixture_store({'new': 'Model parameter count in 2022 ' * 60})
     source = packet('Base source must remain unchanged.')
     before = replace(source)
@@ -378,7 +378,7 @@ def test_missing_denominator_remains_unanswered_after_recovery():
 
 
 def test_retrieved_distractor_documents_do_not_automatically_enter_citations():
-    from wattbot.scientific import evaluate_proof
+    from wattbot.grounding.scientific import evaluate_proof
     from test_scientific import answer, numeric_fact
     source = packet('Energy is 2 kWh.')
     distractor = replace(packet('Another model uses 8 kWh.'), id='other', doc_id='other_paper', page=8)
@@ -405,7 +405,7 @@ def test_scope_distractor_saturation_is_an_explicit_candidate_limitation():
     ('Birch used 9 kWh in 2022.', 'How much energy did Cedar use in 2022?')])
 def test_source_membership_is_not_general_year_or_entity_entailment(text, question_text):
     from pathlib import Path
-    from wattbot.source_selection import evaluate_source_bound
+    from wattbot.retrieval.source_selection import evaluate_source_bound
     from test_scientific import answer, numeric_fact
     raw = answer([numeric_fact('energy', '9', 'kWh')], {'fact': 'energy'})
     result = evaluate_source_bound(Path(__file__).resolve().parents[1], raw,
@@ -416,7 +416,7 @@ def test_source_membership_is_not_general_year_or_entity_entailment(text, questi
 
 def test_wrong_table_header_unit_is_still_rejected():
     from wattbot.contracts import EvidenceError
-    from wattbot.scientific import evaluate_proof
+    from wattbot.grounding.scientific import evaluate_proof
     from test_scientific import answer, numeric_fact
     source = packet('| Model | kWh | liters |\n|---|---|---|\n| Cedar | 2 | 9 |')
     raw = answer([numeric_fact('energy', '9', 'kWh', cell={'row': 0, 'column': 2})], {'fact': 'energy'})

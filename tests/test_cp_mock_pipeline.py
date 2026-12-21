@@ -1,7 +1,7 @@
 import json
 from decimal import Decimal
 import pytest
-from repro.cp_runtime.mock_pipeline import MockCPRun, MODEL, PROVIDER
+from wattbot.pipeline.dispatch import MockCPRun, MODEL, PROVIDER
 
 ROW={'id':'synthetic','question':'Which model is named?','answer_unit':'name'}
 META={'paper':{'id':'paper','title':'Paper','url':'https://example.org','citation':'','year':''}}
@@ -76,8 +76,8 @@ def test_pin_and_cost_errors_stay_unresolved(tmp_path):
 
 
 def test_orchestrator_connects_to_stage17_builder_contract(tmp_path,monkeypatch):
- from repro.cp_runtime.mock_pipeline import stage17_builder
- import repro.stage17.submit_pipeline as stage17
+ from wattbot.pipeline.dispatch import stage17_builder
+ import wattbot.pipeline.builder as stage17
  async def fake_stage17(**kwargs):
   row=kwargs['cp_offline_inputs']['rows'][0]
   queries=kwargs['cp_offline_inputs']['p0_queries_by_q'][row['id']]

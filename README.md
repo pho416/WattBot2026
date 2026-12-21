@@ -60,12 +60,13 @@ flowchart LR
   V --> A([value · unit · ref_ids · explanation])
 ```
 
-This is profile `candidate_v2`, config fingerprint `7c9078d4` (`configs/authoritative_pipeline.json`). Each stage is
+The whole configuration is one file, [`configs/pipeline.json`](configs/pipeline.json) (profile `final`; it was called
+`candidate_v2` during the competition, see [`archive/candidates/`](archive/candidates/README.md)). Each stage is
 described in [`docs/research/AUTHORITATIVE_PIPELINE.md`](docs/research/AUTHORITATIVE_PIPELINE.md). Borrowed mechanisms
 (KohakuRAG, EviRAG and others) are credited in [`docs/UPSTREAM.md`](docs/UPSTREAM.md), and no original contribution is
 claimed for them.
 
-The submitted file is **not** the output of a single live run. It combines the `candidate_v2` run with three selective
+The submitted file is **not** the output of a single live run. It combines the run of this pipeline with three selective
 post-production steps: EviRAG-derived regeneration, two answers recovered from figures, and a rule that writes `>600` as
 `600`. Live runs are also stochastic. The full lineage is in
 [`frozen/submission_final_20261203/PROVENANCE.md`](frozen/submission_final_20261203/PROVENANCE.md).
@@ -78,6 +79,8 @@ git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026
 # 1. Check and re-derive the submitted file: offline, free, any Python >= 3.9
 python tools/verify_final_submission.py           # OK: submission_final.csv intact
 python frozen/assemble_portable.py /tmp/final.csv  # sha256 ... MATCH
+# after `pip install -e .`: rebuild it from the frozen per-question predictions, byte for byte
+python -m wattbot finalize
 
 # 2. Browse every answer in a local web page: no assets, no API key
 python demo/build_data.py && python -m http.server -d demo 8000   # open http://127.0.0.1:8000
@@ -119,14 +122,28 @@ against it.
 
 | Path | Content |
 |---|---|
-| `wattbot/` | core library: parsing, indexing, retrieval, grounding, serialization, CP/E5/verifier modules, `wattbot ask` CLI |
-| `repro/` | production runner (`cp_runtime/`), stage implementations (`stage*/`), research experiment code |
-| `configs/` | frozen production configurations |
+| `src/wattbot/` | the final pipeline, one package per stage (below) |
+| `configs/pipeline.json` | the final configuration; `configs/inference/` holds the KohakuRAG answer-head profiles it builds on |
 | `frozen/` | submitted CSV and its lineage, corpus metadata |
-| `demo/` | static answer explorer |
-| `tests/` | pytest suite. `python -m pytest` runs the clean-clone suite that CI runs; `--assets` adds tests that need local data. Linux/macOS |
-| `research_archive/` | reports and scripts of every research run |
+| `tests/` | tests of the final pipeline. `python -m pytest` runs what CI runs; `--assets` adds tests that need local data. Linux/macOS |
+| `demo/` | static answer explorer (GitHub Pages) |
+| `scripts/`, `tools/` | environment setup, index building, the offline submission check |
+| `archive/` | everything that is not the final pipeline: earlier candidates, research stages, experiments, their tests ([README](archive/README.md)) |
 | `docs/` | documentation; `docs/history/` holds earlier phase notes |
+
+Inside `src/wattbot/`, in pipeline order:
+
+| Package | Stage |
+|---|---|
+| `corpus/` | PDF download and parsing, chunking, BM25 index, table extraction |
+| `retrieval/` | BM25/BM25L/Jina hybrid retrieval, fusion, query expansion, role-based retrieval; `packing/` builds the context |
+| `evidence/` | evidence selection and recovery (tables, units, same document); `post_packer/` orders it and places it in the prompt |
+| `visual/` | optional figure reading: figure inventory, RAFR reranker, Qwen figure extraction (GPU) |
+| `generation/` | planner, prompts, LLM transport with a budget ledger, the answer stage |
+| `grounding/` | citation validation and lock, tolerance-aware E5 vote, deterministic verifier, numeric checks |
+| `submission/` | CSV export, numeric serialization, `finalize` and `verify` |
+| `pipeline/` | the run itself: configuration, per-question runner, sharded submission run, recovery passes |
+| `native/` | the KohakuRAG/PaperQA backbone runners that the pipeline's request builder is built on |
 
 ## Citation
 

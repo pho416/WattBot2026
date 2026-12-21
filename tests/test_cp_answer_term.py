@@ -1,6 +1,6 @@
 import json
-from wattbot.cp_scope_v2 import (answer_term_applies, make_answer_term_request, make_scope_v2_request, ANSWER_TERM_INSTRUCTIONS, SCOPE_V2_INSTRUCTIONS)
-from wattbot.cp_inference import run_cp_answer_stage
+from wattbot.generation.scope_prompt import answer_term_applies, make_answer_term_request, make_scope_v2_request, ANSWER_TERM_INSTRUCTIONS, SCOPE_V2_INSTRUCTIONS
+from wattbot.generation.answer_stage import run_cp_answer_stage
 
 REQ = {'model': 'm', 'messages': [{'role': 'system', 'content': 'base system'}, {'role': 'user', 'content': '[ref_id=a2020] some text'}], 'max_tokens': 100}
 
@@ -35,7 +35,7 @@ def _stage(question, unit, answer_term):
         return {'choices': [{'finish_reason': 'stop', 'message': {'content': json.dumps({'answer_value': 'x', 'ref_id': ['a2020']})}}]}
     parse = lambda raw, q, u, deterministic_v2=True: {'answer_value': 'x', 'ref_id': 'a2020'}
     ground = lambda p, visible_refs, metadata_index: (p, {})
-    run_cp_answer_stage(REQ, question, unit, candidate_v2=True, metadata_index={}, dispatch=dispatch, parse_native_answer=parse,
+    run_cp_answer_stage(REQ, question, unit, metadata_index={}, dispatch=dispatch, parse_native_answer=parse,
                         validate_and_ground_citations=ground, serialize=lambda g: g, answer_term=answer_term)
     return seen
 

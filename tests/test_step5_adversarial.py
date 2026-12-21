@@ -3,8 +3,8 @@ from dataclasses import replace
 import pytest
 
 from wattbot.contracts import Question
-from wattbot.evidence_chains import EvidenceAssessment, EvidenceChainAssembler, canonical_kohaku_evidence
-from wattbot.semantic_proof_integration import prepare_view
+from wattbot.evidence.chains import EvidenceAssessment, EvidenceChainAssembler, canonical_kohaku_evidence
+from wattbot.evidence.semantic_navigation import prepare_view
 from step5_cases import RELATION_CASES, NUMERIC_CASES
 from test_evidence_chains import source_evidence
 from test_semantic_proof_integration import proof_contract
@@ -44,7 +44,7 @@ def test_numeric_requirement_cannot_borrow_other_assertions(name, text, supporte
     ('population', 'adults', 'Model A for children was compared with Model B for adults.', False),
 ])
 def test_scope_is_bound_to_the_requested_entity_clause(dimension, phrase, source, supported):
-    from wattbot.question_requirements import ScopeRequirement
+    from wattbot.evidence.question_requirements import ScopeRequirement
     question = Question('scope', 'What is Model A parameter count ' + phrase + '?', 'parameters')
     contract = replace(proof_contract(question), facts=(), relations=(), numerical_requirements=(), dependencies=(),
         scopes=(ScopeRequirement('scope', dimension, phrase, 'e_model', True),))

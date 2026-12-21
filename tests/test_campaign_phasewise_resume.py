@@ -1,13 +1,9 @@
 from decimal import Decimal
 
-from repro.full_development_evaluation.campaign_phasewise_resume import (
-    _bind_phasewise_preflight, _rebind_live_preflight_to_phase_hold,
-    _canonical_hash, answer_phase_shared_capacity, persist_rebuilt_prompt_schedule,
-    phase_reservation_fits, remaining_unique_reservation,
-)
+from wattbot.native.campaign_phasewise import _bind_phasewise_preflight, _rebind_live_preflight_to_phase_hold, _canonical_hash, answer_phase_shared_capacity, persist_rebuilt_prompt_schedule, phase_reservation_fits, remaining_unique_reservation
 import json
 
-from wattbot.api_budget import SharedBudget
+from wattbot.generation.api_budget import SharedBudget
 from wattbot.common import file_hash
 from wattbot.storage import save
 

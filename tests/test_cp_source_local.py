@@ -1,7 +1,7 @@
 import sqlite3
 import pytest
-from wattbot.cp_source_local import source_local_recover
-from repro.cp_runtime import pipeline_config as pc
+from wattbot.retrieval.source_local import source_local_recover
+from wattbot.pipeline import config as pc
 
 TAIL = '\n\nReturn STRICT JSON with the following keys\n\nJSON Answer:'
 
@@ -54,9 +54,9 @@ def test_unrecognized_layout_and_empty_queries_are_no_ops(fts):
     assert source_local_recover(r2, [], fts_db_path=fts)[0] is r2
 
 
-def test_registry_switch_is_opt_in_and_frozen_cp_refuses_it():
-    assert pc.resolve_effective_config('candidate_v2', source_local_mode='off')['fingerprint'] == pc.resolve_effective_config('candidate_v2', packer_mode='on', source_local_mode='off')['fingerprint']
-    on = pc.resolve_effective_config('candidate_v2', source_local_mode='on')
+def test_registry_switch_is_opt_in():
+    assert pc.resolve_effective_config('final', source_local_mode='off')['fingerprint'] == pc.resolve_effective_config('final', packer_mode='on', source_local_mode='off')['fingerprint']
+    on = pc.resolve_effective_config('final', source_local_mode='on')
     assert on['components']['source_local_recovery']['config']['llm_calls'] == 0 and on['source_local_mode'] == 'on'
     with pytest.raises(pc.ConfigDriftError):
         pc.resolve_effective_config('frozen_cp', source_local_mode='on')

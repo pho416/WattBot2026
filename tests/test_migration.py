@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from wattbot.api_budget import SharedBudget
+from wattbot.generation.api_budget import SharedBudget
 from wattbot.common import digest, workspace_path
 from wattbot.contracts import ContractError
-from wattbot.generation import BudgetSpec, BudgetedOpenRouter
+from wattbot.generation.reservations import BudgetSpec, BudgetedOpenRouter
 
 
 @pytest.mark.parametrize('original', [
@@ -106,7 +106,7 @@ def test_migration_cannot_redirect_canonical_budget(tmp_path):
 
 def test_legacy_paid_client_cannot_bypass_global_guard(tmp_path, monkeypatch):
     monkeypatch.setenv('OPENROUTER_API_KEY', 'synthetic-migration-test-key')
-    monkeypatch.setattr('wattbot.generation.bounded_call',
+    monkeypatch.setattr('wattbot.generation.reservations.bounded_call',
                         lambda *args, **kwargs: pytest.fail('Unguarded paid dispatch'))
     spec = BudgetSpec()
     client = BudgetedOpenRouter(tmp_path, spec, approved_digest=digest(asdict(spec)),
@@ -121,8 +121,8 @@ def test_legacy_paid_client_cannot_bypass_global_guard(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize('present', [True, False])
 def test_native_paperqa_gate_uses_migrated_index_without_rebuild(tmp_path, monkeypatch, present):
-    from wattbot import paperqa_agent
-    from wattbot.paperqa_sources import UPSTREAM_COMMIT
+    from wattbot.native import paperqa_agent
+    from wattbot.native.paperqa_sources import UPSTREAM_COMMIT
 
     boundary = tmp_path / 'boundary'
     boundary.mkdir()
@@ -164,7 +164,7 @@ def encoder_versions():
 
 
 def test_torch_index_does_not_require_inactive_onnx_libraries():
-    from wattbot.neural_backend import encoder_libraries_match
+    from wattbot.retrieval.neural_backend import encoder_libraries_match
     indexed = encoder_versions()
     installed = indexed | {'onnxruntime': '1.32.0', 'optimum-onnx': None}
     assert encoder_libraries_match(indexed, 'torch', installed)
@@ -174,7 +174,7 @@ def test_torch_index_does_not_require_inactive_onnx_libraries():
 
 @pytest.mark.parametrize('library', ['sentence-transformers', 'transformers', 'torch', 'tokenizers'])
 def test_migration_still_requires_exact_active_encoder_versions(library):
-    from wattbot.neural_backend import encoder_libraries_match
+    from wattbot.retrieval.neural_backend import encoder_libraries_match
     indexed = encoder_versions()
     assert not encoder_libraries_match(indexed, 'torch', indexed | {library: 'different'})
     assert not encoder_libraries_match(indexed, 'torch', indexed | {library: None})
@@ -182,6 +182,6 @@ def test_migration_still_requires_exact_active_encoder_versions(library):
 
 
 def test_encoder_migration_rejects_unknown_backend():
-    from wattbot.neural_backend import encoder_libraries_match
+    from wattbot.retrieval.neural_backend import encoder_libraries_match
     with pytest.raises(ValueError, match='Unknown encoder backend'):
         encoder_libraries_match(encoder_versions(), 'unknown', encoder_versions())

@@ -1,9 +1,9 @@
 import json, re
 from decimal import Decimal
-from repro.cp_runtime.conditional_scope import routing
-from repro.cp_runtime.mock_pipeline import MODEL
-from repro.cp_runtime.profiles import CPProfileRun
-from experiments.model_probe_v1.test_layer2_runner import REQ, RAW, META
+from wattbot.generation.conditional_scope import routing
+from wattbot.pipeline.dispatch import MODEL
+from wattbot.pipeline.runtime import CPProfileRun
+from layer2_fixture import REQ, RAW, META
 
 ROW = {'id': 'syn', 'question': 'Which model is named?', 'answer_unit': 'name'}
 
@@ -34,7 +34,7 @@ def _run(tmp_path, values, policy):
         req = json.loads(json.dumps(REQ)); req['model'] = MODEL; req['reasoning'] = {'enabled': True, 'effort': 'medium'}
         return req, {'visible_ref_ids': sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', req['messages'][1]['content'])))}
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.5'), transport=send)
-    return run.run_profile_case(ROW, profile='candidate_v2', build_cp_request=builder, metadata_index=META, scope_policy=policy), seen
+    return run.run_profile_case(ROW, profile='final', build_cp_request=builder, metadata_index=META, scope_policy=policy), seen
 
 
 def test_profile_runs_one_scope_v21_stage_only_when_both_gates_hold(tmp_path):

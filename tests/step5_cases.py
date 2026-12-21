@@ -4,7 +4,7 @@ import hashlib
 from types import SimpleNamespace
 
 from wattbot.contracts import Question
-from wattbot.question_requirements import parse_requirement_response
+from wattbot.evidence.question_requirements import parse_requirement_response
 from test_question_requirements import blank_response
 
 

@@ -5,14 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from wattbot.api_budget import ContractError, digest
-from wattbot.openrouter_resume import WaferLimit
-from repro.stage9.native_ab_runner import (RunBudgetNativeAdapter,
-    append_live_preflight_receipt, append_live_route_receipt,
-    bind_run_authorization, serialize_prediction, serialized_request_sizes,
-    validate_exact_schedule_budget)
-from wattbot.run_budget import (expected_run_candidates, latest_live_preflight,
-    latest_offline_validation, valid_authorization_successor)
+from wattbot.generation.api_budget import ContractError, digest
+from wattbot.generation.openrouter_resume import WaferLimit
+from wattbot.native.answer_contract_runner import RunBudgetNativeAdapter, append_live_preflight_receipt, append_live_route_receipt, bind_run_authorization, serialize_prediction, serialized_request_sizes, validate_exact_schedule_budget
+from wattbot.generation.run_budget import expected_run_candidates, latest_live_preflight, latest_offline_validation, valid_authorization_successor
 from wattbot.contracts import Question
 
 
@@ -57,7 +53,7 @@ def test_legacy_run_budget_candidate_defaults_remain_unchanged():
 
 
 def test_authorization_protocol_rebind_is_append_only_and_scope_locked(tmp_path, monkeypatch):
-    import repro.stage9.native_ab_runner as runner
+    import wattbot.native.answer_contract_runner as runner
     monkeypatch.setattr(runner, 'RUN', tmp_path)
     base = tmp_path / 'authorization.json'
     original = {'protocol_sha256': 'old', 'question_ids': ['q001'],
@@ -131,7 +127,7 @@ def test_exact_remaining_schedule_must_fit_every_budget_ceiling():
 
 
 def test_route_receipts_append_fresh_check_but_reject_identity_change(tmp_path, monkeypatch):
-    import repro.stage9.native_ab_runner as runner
+    import wattbot.native.answer_contract_runner as runner
     monkeypatch.setattr(runner, 'RUN', tmp_path)
     route = {'model': 'locked-model', 'provider': 'Wafer', 'checked_at': 't1',
         'pricing': {'prompt': '0.038', 'completion': '0.5'}}
@@ -144,7 +140,7 @@ def test_route_receipts_append_fresh_check_but_reject_identity_change(tmp_path, 
 
 
 def test_live_preflight_rebind_is_append_only_and_preserves_allocation(tmp_path, monkeypatch):
-    import repro.stage9.native_ab_runner as runner
+    import wattbot.native.answer_contract_runner as runner
     monkeypatch.setattr(runner, 'RUN', tmp_path)
     old = {'protocol_sha256': 'p1', 'authorization_sha256': 'a1',
         'remaining_allocation_required': '0.60', 'metadata_gets': 3, 'inference_requests': 0}
@@ -160,7 +156,7 @@ def test_live_preflight_rebind_is_append_only_and_preserves_allocation(tmp_path,
 
 
 def test_run_budget_resolves_and_verifies_append_only_preflight_chain(tmp_path, monkeypatch):
-    import repro.stage9.native_ab_runner as runner
+    import wattbot.native.answer_contract_runner as runner
     monkeypatch.setattr(runner, 'RUN', tmp_path)
     append_live_preflight_receipt({'protocol_sha256': 'p1', 'authorization_sha256': 'a1',
         'remaining_allocation_required': '0.60', 'metadata_gets': 3, 'inference_requests': 0})

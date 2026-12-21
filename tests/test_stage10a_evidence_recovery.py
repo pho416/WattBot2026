@@ -3,12 +3,7 @@ import hashlib
 import pytest
 
 from wattbot.contracts import ContractError
-from wattbot.stage10a_evidence_recovery import (
-    AuthenticatedTextSpan,
-    append_bounded_source_spans,
-    authenticated_page_spans,
-    ranked_source_neighbors,
-)
+from wattbot.evidence.same_document_recovery import AuthenticatedTextSpan, append_bounded_source_spans, authenticated_page_spans, ranked_source_neighbors
 
 
 def span(doc, page, text, *, span_id="s1"):

@@ -5,9 +5,9 @@ falls back to the deterministic clause decomposition.
 """
 import json
 from decimal import Decimal
-from repro.cp_runtime.mock_pipeline import MODEL
-from repro.cp_runtime.profiles import CPProfileRun
-from experiments.model_probe_v1.test_layer2_runner import REQ, RAW, META
+from wattbot.pipeline.dispatch import MODEL
+from wattbot.pipeline.runtime import CPProfileRun
+from layer2_fixture import REQ, RAW, META
 
 QUESTION = ("Which consumes more energy per query, the Zeta retrieval system or the Eta ranking system, "
             "and by how many times does one exceed the other?")
@@ -34,7 +34,7 @@ def run_case(tmp_path, planner_response, *, p1=None, preset='P0'):
         return req, {'visible_ref_ids': ids}
 
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.2'), transport=send)
-    rec = run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=builder, metadata_index=META, p1_queries_by_q=p1, planner_preset=preset)
+    rec = run.run_profile_case(ROW, profile='final', build_cp_request=builder, metadata_index=META, p1_queries_by_q=p1, planner_preset=preset)
     planner_calls = [e for e in run.ledger._read()['entries'] if e['arm_id'] == 'planner']
     return {'planner_calls': len(planner_calls), 'planner_bodies': [b for b in bodies[:len(planner_calls)]], 'repair': rec['planner_repair'], 'builder_queries': seen_queries[0]}
 

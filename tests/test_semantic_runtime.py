@@ -3,11 +3,11 @@ import json
 
 import pytest
 
-from wattbot.api_budget import ModelLimit
+from wattbot.generation.api_budget import ModelLimit
 from wattbot.common import digest
 from wattbot.contracts import ContractError, Question
-from wattbot.question_requirements import QuestionRequirementPlanner
-from wattbot.semantic_runtime import BudgetedRequirementCompletion, BudgetedSemanticRelationAssessor
+from wattbot.evidence.question_requirements import QuestionRequirementPlanner
+from wattbot.evidence.semantic_runtime import BudgetedRequirementCompletion, BudgetedSemanticRelationAssessor
 from test_question_requirements import model_count_response
 
 

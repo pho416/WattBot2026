@@ -1,5 +1,9 @@
 # Authoritative pipeline (restored, verified offline)
 
+> Written on 2026-12-01, before the source reorganization. `candidate_v2` below is now profile `final` in
+> `configs/pipeline.json`; `frozen_cp` and the registry quoted here are in `archive/candidates/`. Module paths are the
+> old ones: see `archive/RENAMES.md`.
+
 Authoritative configuration: `configs/authoritative_pipeline.json`; resolved per run by `repro/cp_runtime/pipeline_config.py` (fingerprint written to `EFFECTIVE_CONFIG.json` before any dispatch; the run refuses to continue in a directory started with a different fingerprint, and refuses when live code constants differ from the registry).
 
 ## What the accepted baseline actually is

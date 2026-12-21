@@ -1,8 +1,8 @@
-from wattbot.chunking import chunk_document, split_text, token_count
-from wattbot.parsing import structure_document
+from wattbot.corpus.chunking import chunk_document, split_text, token_count
+from wattbot.corpus.parsing import structure_document
 import pymupdf
 from wattbot.common import write_csv
-from wattbot.parsing import parse_corpus
+from wattbot.corpus.parsing import parse_corpus
 
 
 def test_section_page_table_caption_and_stable_ids():
@@ -69,7 +69,7 @@ def test_page_cache_resume_failure_retry_and_source_invalidation(tmp_path, monke
             {"class": "section-header", "bbox": [0, 0, 1, 1], "pos": [0, boundary]},
             {"class": "text", "bbox": [0, 1, 1, 2], "pos": [boundary, len(text)]}]}]
 
-    monkeypatch.setattr("wattbot.parsing.pymupdf4llm.to_markdown", fake)
+    monkeypatch.setattr("wattbot.corpus.parsing.pymupdf4llm.to_markdown", fake)
     output = tmp_path / "processed"
     first = parse_corpus(metadata, papers, output)
     assert first["partial_or_failed"] == ["paper"]
