@@ -37,7 +37,7 @@ Check a rebuild against production with `sha256sum -c docs/asset_sha256.txt`. Tr
 **Dependencies.** `pyproject.toml` is the one place that declares what the package needs (extras: `test`, `onnx`, `live`).
 The exact, hash-critical Linux pins are in `repro/migration/requirements-core-linux.txt`, which `scripts/setup_env.sh` installs.
 The optional GPU visual mode has its own pins (`repro/cp_runtime/visual_manifest.json`, torch 2.7.1+cu118) in a separate venv.
-Older requirement files are kept only as history in `repro/legacy/` and `repro/requirements-*.txt`.
+Older requirement files are kept only as history in `repro/legacy/` and `repro/checkpoint_20261118/requirements-*.txt`.
 
 ### 1.2 Optional: multimodal (visual) mode
 `bash scripts/setup_visual.sh` (delegates to `python -m repro.cp_runtime.visual_setup install/verify`): separate venv, Qwen3.5-9B (A1-E0 figure

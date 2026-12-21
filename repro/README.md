@@ -1,17 +1,14 @@
-# WattBot2026 reproducible research checkpoint
+# repro/
 
-This checkpoint preserves the current Step 01–05 implementation, tests, configurations and selected research evidence on 2026-11-18.
+Runtime and stage code for the production pipeline and the research stages.
 
-Start with [LOCAL_REPRODUCTION.md](LOCAL_REPRODUCTION.md). Read [REPRODUCIBILITY_STATUS.md](REPRODUCIBILITY_STATUS.md) before interpreting test receipts.
-
-## Reproduction levels
-
-- Level A covers included source, synthetic fixtures, pinned MIT pure helpers and selected deterministic offline checks.
-- Level B additionally requires authorized original corpus, parse outputs, native/BM25 indexes and permitted saved-source fixtures.
-- Level C additionally requires separately authorized models, provider credentials and budgets, with unresolved Step 05 gates completed before promotion.
-
-The packaging smoke passed three existing deterministic tests on GPU154. Full Step 05 validation remains blocked as recorded in its handoff. Windows/WSL2 setup and fresh dependency installation remain unverified.
-
-Current production Python files and tests were preserved byte-exactly. Preexisting tracked deletions were excluded from staging, so obsolete parent-tree files remain in the published history/tree. [TEST_SELECTION.json](TEST_SELECTION.json) captures the actual current research test set and excludes those absent legacy test files explicitly.
-
-[FILE_ALLOWLIST.json](FILE_ALLOWLIST.json) defines publication paths. [ARTIFACTS_MANIFEST.json](ARTIFACTS_MANIFEST.json) records payload identities. [EXTERNAL_ASSETS.json](EXTERNAL_ASSETS.json) defines restoration requirements. [PUSH_MANIFEST.md](PUSH_MANIFEST.md) records strategy and exclusions.
+| Path | Content |
+|---|---|
+| `cp_runtime/` | production runner (`run_profile`, `submission`, `pipeline_config`, `profiles`, regeneration modules) |
+| `stage*/` | stage implementations; production uses stage8d, 8f, 9, 11a, 12, 13, 14_gave, 14_rafr, 15, 16, 17, 18a–18c, 18f |
+| `migration/` | Linux environment pins (`requirements-core-linux.txt` is the exact lock used by `scripts/setup_env.sh`) |
+| `local/`, `scripts/` | local helpers and verification scripts |
+| `legacy/` | historical requirement files |
+| `checkpoint_20261118/` | manifests and receipts of the 2026-11-18 reproducibility checkpoint |
+| `receipts/` | run and audit receipts |
+| others | research-only experiment code |

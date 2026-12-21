@@ -25,6 +25,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[test]"
+      - name: Lint (errors only)
+        run: pip install ruff && ruff check .
       - name: Verify the frozen 0.904 submission
         run: python tools/verify_final_submission.py
       - name: Offline test suite

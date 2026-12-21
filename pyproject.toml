@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wattbot"
-version = "0.1.0"
+version = "1.0.0"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 dependencies = [
@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.6"]
 onnx = ["optimum-onnx[onnxruntime]==0.1.0"]
 # Live pipeline extras (imported lazily). KohakuRAG itself is cloned from source by scripts/setup_env.sh.
 live = ["openai==2.29.0", "kohakuvault==1.1.0", "einops==0.8.2", "huggingface_hub==0.36.2"]
@@ -28,3 +29,12 @@ include = ["wattbot*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = ["research_archive", "repro/checkpoint_20261118"]
+
+[tool.ruff.lint]
+# Errors only: syntax errors, undefined names, invalid comparisons. Style rules are not enforced on the existing code.
+select = ["E9", "F63", "F7", "F82"]
