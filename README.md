@@ -33,6 +33,8 @@ git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026      # pri
 # B. offline, free, no assets needed (any Python >= 3.9):
 python tools/verify_final_submission.py
 python frozen/assemble_portable.py /tmp/final.csv        # prints sha256 ... MATCH
+# browse all 317 answers in a static web page (no assets, no key):
+python demo/build_data.py && python -m http.server -d demo 8000
 # A. live inference (after section 4):
 python -m wattbot ask --check
 python -m wattbot ask --question "How much water does training GPT-3 consume?" --unit liters --budget-usd 0.05 --visual off --dry-run
