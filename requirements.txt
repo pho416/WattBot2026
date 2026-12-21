@@ -1,4 +1,35 @@
-# Convenience entry point. The source of truth is pyproject.toml; the exact Linux lock
-# is requirements-linux.lock.txt (used by scripts/setup_env.sh).
-# CPU torch: pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
--e .[test,onnx]
+# EviWatt: every Python package needed to install the package, run the live pipeline and run the tests.
+#   pip install -r requirements.txt          (Python 3.11; CPU PyTorch comes from the PyTorch index below)
+# The same dependencies are declared in pyproject.toml (extras: test, dev, onnx, live). The exact environment that
+# produced the submission is pinned in requirements-linux.lock.txt and installed by scripts/setup_env.sh.
+# KohakuRAG is not on PyPI: scripts/setup_env.sh clones it at the pinned commit. The optional GPU figure-reading mode
+# has its own pins in src/wattbot/visual/visual_manifest.json (bash scripts/setup_visual.sh).
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Core: PDF parsing, lexical and dense retrieval
+pymupdf4llm==2.1
+bm25s==0.3.16
+numpy>=1.24
+pandas>=2
+torch==2.9.1
+sentence-transformers==5.1.2
+transformers==4.57.6
+faiss-cpu==1.13.2
+psutil>=7
+python-dotenv>=1
+
+# Live pipeline: LLM API client (OpenRouter), KohakuRAG index store, Jina model loading
+openai==2.29.0
+kohakuvault==1.1.0
+einops==0.8.2
+huggingface_hub==0.36.2
+
+# ONNX runtime for the embedding model
+optimum-onnx[onnxruntime]==0.1.0
+
+# Tests and lint
+pytest>=8
+ruff>=0.6
+
+# The wattbot package itself (python -m wattbot ...)
+-e .
