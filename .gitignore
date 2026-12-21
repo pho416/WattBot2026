@@ -1,31 +1,21 @@
-.venv/
-.venv-phase2/
-data/phase2/
-__pycache__/
-.pytest_cache/
-*.egg-info/
-data/papers/
-data/processed/
-indexes/
-outputs/
-.env
-*.pem
-*.key
-
-# Python environments and caches
+# Python environments, caches and build output
 .venv/
 .venv-*/
 .step5-local-env/
 __pycache__/
-.pytest_cache/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+step*_pytest_tmp/
 
-# Competition datasets and artifacts
+# Competition data, indexes and run outputs (obtain or rebuild; see docs/ASSET_MANIFEST.md)
 data/
 indexes/
 outputs/
 artifacts/
 runs/
+/wt_*/
+*.log
 
 # Models and binary artifacts
 *.pdf
@@ -37,23 +27,20 @@ runs/
 *.npy
 *.npz
 
-# Secrets
+# Secrets and local credentials
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+.aws/
 .codex/credential_access.local.json
 
 # GPU154 migration archive (unzipped inside the repository root; never tracked)
 /WattBot2026_GPU154_Update/
 /WattBot2026_GPU154_Update.zip
 
-# Final archive: symlinks to server assets and local worktree artifacts
-/data
-/outputs
-/wt_*/
-*.log
+# Tracked exceptions to the rules above
 !archive/*.tar.zst
 !frozen/**/*.csv
 !research_archive/**

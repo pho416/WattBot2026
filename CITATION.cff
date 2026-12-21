@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "WattBot2026: scientific question answering over AI-sustainability papers"
+abstract: >-
+  Retrieval-augmented question answering system for the WattBot 2026 Kaggle challenge on the energy, water and
+  carbon footprint of AI. Hybrid BM25/dense retrieval over KohakuRAG nodes, evidence recovery, citation grounding
+  and a deterministic verifier; final leaderboard score 0.904.
+type: software
+authors:
+  - family-names: "Bùi Cao"
+    given-names: "Trí"
+repository-code: "https://github.com/pho416/WattBot2026"
+license: MIT
+version: "0.904"
+date-released: "2026-12-03"
+keywords:
+  - retrieval-augmented generation
+  - question answering
+  - AI sustainability
+  - Kaggle
