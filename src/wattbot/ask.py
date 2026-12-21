@@ -1,4 +1,4 @@
-"""User-facing wrapper around the frozen ``candidate_v2`` production pipeline.
+"""User-facing wrapper around the final pipeline.
 
     python -m wattbot ask --check
     python -m wattbot ask --question "..." [--unit kWh] --budget-usd 0.10 --yes-spend
@@ -7,7 +7,7 @@
     add --dry-run to prepare everything and print the exact commands WITHOUT any API call.
 
 This module implements no retrieval or generation. It prepares the per-question input files and runs, one process per
-question and sharing one run directory/ledger, the existing command ``python -m wattbot cp run --profile candidate_v2``
+question and sharing one run directory/ledger, the command ``python -m wattbot pipeline run``
 (the same loop ``wattbot.pipeline.sharded`` uses), then formats the checkpoint records.
 
 Visual modes: ``--visual auto`` (default) is the production pipeline with conditional RAFR visual evidence (needs the optional
@@ -195,7 +195,7 @@ def prepare_inputs(rows: list[dict], out: Path) -> dict[str, Path]:
 
 
 def build_command(input_path: Path, out: Path, ledger_cap: Decimal, visual: str, python: str = sys.executable) -> list[str]:
-    cmd = [python, '-m', 'wattbot', 'cp', 'run', '--profile', 'candidate_v2', '--input', str(input_path), '--out', str(out / 'run'),
+    cmd = [python, '-m', 'wattbot', 'pipeline', 'run', '--input', str(input_path), '--out', str(out / 'run'),
            '--cap-usd', str(ledger_cap), '--existing-reservation-usd', '0', '--visual', visual, '--live', '--i-authorize-paid-calls']
     return cmd
 
@@ -257,7 +257,7 @@ def format_record(record: dict, question: dict, meta: dict | None, visual_mode: 
     else:
         lines.append('  reference   : (none)')
     lines.append(f"  explanation : {pred.get('explanation', '')}")
-    lines.append(f"  mode        : candidate_v2, {visual_status(record, visual_mode)}")
+    lines.append(f"  mode        : final pipeline, {visual_status(record, visual_mode)}")
     return '\n'.join(lines)
 
 
@@ -328,7 +328,7 @@ def finish(rows, recs, out: Path, visual: str, root: Path, as_json: bool) -> int
             continue
         pred = rec.get('prediction') or {}
         results.append({'id': r['id'], 'question': r['question'], 'answer_value': pred.get('answer_value'), 'answer_unit': pred.get('answer_unit'),
-                        'ref_id': pred.get('ref_id'), 'explanation': pred.get('explanation'), 'pipeline': 'candidate_v2',
+                        'ref_id': pred.get('ref_id'), 'explanation': pred.get('explanation'), 'pipeline': 'final',
                         'visual': visual_status(rec, visual)})
     (out / 'answers.json').write_text(json.dumps(results, indent=1, ensure_ascii=False))
     if len(rows) <= 20 and not as_json:

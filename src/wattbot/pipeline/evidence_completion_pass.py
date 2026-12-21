@@ -206,7 +206,7 @@ def assemble(a):
     replaced rows; strict export; numeric normalization."""
     sys.path.insert(0, str(ROOT))
     ec = _load('cp_evidence_completion', W / 'src/wattbot/evidence/completion.py')
-    pa = _load('pa', W / 'wattbot/cp_primary_attribution.py'); nn = _load('nn', W / 'src/wattbot/submission/numeric_normalize.py')
+    pa = _load('pa', W / 'src/wattbot/grounding/primary_attribution.py'); nn = _load('nn', W / 'src/wattbot/submission/numeric_normalize.py')
     from wattbot.retrieval import lexical_ranking as lr
     from wattbot.pipeline.builder import export_submission_csv, load_metadata_index
     dest = Path(a.dest); dest.mkdir(parents=True, exist_ok=False)

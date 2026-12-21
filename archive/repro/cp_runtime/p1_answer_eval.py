@@ -28,7 +28,7 @@ def answer_stage(run: CPProfileRun, request: dict, row: dict, metadata_index: di
         is_l2 = body['messages'][0]['content'] == CITATION_VERIFIER_SYSTEM
         response, _ = run._dispatch(body, qid=qid, stage=f"{'layer2' if is_l2 else 'm1'}:{counter['n']}")
         return response
-    return run_cp_answer_stage(request, row['question'], row.get('answer_unit') or 'is_blank', candidate_v2=True, metadata_index=metadata_index,
+    return run_cp_answer_stage(request, row['question'], row.get('answer_unit') or 'is_blank', metadata_index=metadata_index,
                                dispatch=dispatch, parse_native_answer=parse_native_answer,
                                validate_and_ground_citations=validate_and_ground_citations, serialize=lambda g: g)
 

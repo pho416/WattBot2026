@@ -1,4 +1,4 @@
-"""Integration of the deterministic verifier into the candidate_v2 answer stage (synthetic; no gold, no network)."""
+"""Integration of the deterministic verifier into the final answer stage (synthetic; no gold, no network)."""
 import json
 from functools import partial
 
@@ -32,7 +32,7 @@ def run(question, unit, ctx, content, *, enabled, l2=None):
         visible = {'srcA', 'srcB', 'srcC', 'srcD'}
         return apply_verifier(effective, selected, question, unit, parse_native_answer=parse_native_answer,
                               validate_and_ground_citations=validate_and_ground_citations, visible=visible, metadata_index=META)
-    out = run_cp_answer_stage(request(question, unit, ctx), question, unit, candidate_v2=True, metadata_index=META, dispatch=dispatch,
+    out = run_cp_answer_stage(request(question, unit, ctx), question, unit, metadata_index=META, dispatch=dispatch,
                               parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
                               serialize=lambda g: g, verifier=verifier if enabled else None)
     return out, seen
@@ -111,18 +111,8 @@ def test_blank_answer_is_not_verified():
 
 
 def test_verifier_disabled_default_and_config_isolation():
-    off = resolve_effective_config('candidate_v2', verifier_mode='off', packer_mode='off', source_local_mode='off')
+    off = resolve_effective_config('final', verifier_mode='off', packer_mode='off', source_local_mode='off')
     assert 'verifier_mode' not in off and 'deterministic_verifier' not in off['components']
-    assert off['fingerprint'].startswith('33cff655') and resolve_effective_config('frozen_cp')['fingerprint'].startswith('96e80359')
-    on = resolve_effective_config('candidate_v2', verifier_mode='on', packer_mode='off', source_local_mode='off')
+    assert off['fingerprint'].startswith('6a174453')
+    on = resolve_effective_config('final', verifier_mode='on', packer_mode='off', source_local_mode='off')
     assert on['fingerprint'] != off['fingerprint'] and on['components']['deterministic_verifier']['config']['llm_calls'] == 0
-    with pytest.raises(ConfigDriftError):
-        resolve_effective_config('frozen_cp', verifier_mode='on')
-
-
-def test_frozen_cp_run_refuses_the_verifier(tmp_path):
-    from decimal import Decimal
-    from wattbot.pipeline.runtime import CPProfileRun
-    r = CPProfileRun(out_dir=tmp_path, cap=Decimal('1'), transport=lambda *_: (_ for _ in ()).throw(AssertionError('no dispatch')), existing_reservation=Decimal('0'))
-    with pytest.raises(ValueError, match='candidate_v2 component'):
-        r.run_profile_case({'id': 'q', 'question': 'x', 'answer_unit': 'kWh'}, profile='frozen_cp', build_cp_request=None, metadata_index={}, verifier=True)

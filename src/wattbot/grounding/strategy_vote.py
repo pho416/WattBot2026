@@ -50,7 +50,7 @@ def _with_strategy(effective: dict, addendum: str | None) -> dict:
 
 def run_evirag_answer_stage(request, question, unit, *, metadata_index, dispatch, parse_native_answer, validate_and_ground_citations,
                             serialize, verifier=None, graph_lite=False, embed=None, graph_boost=()):
-    """Drop-in for wattbot.generation.answer_stage.run_cp_answer_stage(candidate_v2=True) with strategy-diverse samples."""
+    """Drop-in for wattbot.generation.answer_stage.run_cp_answer_stage with strategy-diverse samples."""
     effective = make_scope_v2_request(request, enabled=True)
     visible = set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', effective['messages'][1]['content']))
     samples, decision, selected = [], None, None

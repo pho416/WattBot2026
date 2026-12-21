@@ -1,6 +1,16 @@
 import copy, csv, json, os
 import pytest
+from pathlib import Path
 from wattbot.pipeline import config as pc
+
+# Historical registry with the frozen_cp and candidate_v2 profiles (configs/pipeline.json now holds only 'final').
+ARCHIVED_REGISTRY = Path(__file__).resolve().parents[1] / 'candidates' / 'authoritative_pipeline_20261201.json'
+_load = pc.load_registry
+
+
+@pytest.fixture(autouse=True)
+def archived_registry(monkeypatch):
+    monkeypatch.setattr(pc, 'load_registry', lambda path=ARCHIVED_REGISTRY: _load(path))
 
 GATE3 = 'outputs/research/stage17_finalization/stage17_20261126/gate3_ind_val_60q/ledger_validate.json'
 

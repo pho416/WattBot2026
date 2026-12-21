@@ -1,6 +1,6 @@
-"""Single authoritative configuration source for the canonical CP profiles.
+"""Configuration of the final pipeline.
 
-``configs/authoritative_pipeline.json`` records what was historically executed/promoted and what each profile may use.
+``configs/pipeline.json`` records every component, its configuration and the defaults of the ``final`` profile.
 ``resolve_effective_config`` returns the fully resolved configuration plus a fingerprint; ``validate_live_matches_registry``
 fails explicitly when the live code constants differ from the registry (undocumented override / drift). Nothing here dispatches
 requests or alters pipeline behaviour.
@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-REGISTRY_PATH = REPO / "configs" / "authoritative_pipeline.json"
+REGISTRY_PATH = REPO / "configs" / "pipeline.json"
 
 
 class ConfigDriftError(RuntimeError):
@@ -56,11 +56,11 @@ def validate_live_matches_registry(registry: dict | None = None, live: dict | No
         elif live.get(k) != v:
             diffs.append(f"{k}: registry={v!r} live={live.get(k)!r}")
     if diffs:
-        raise ConfigDriftError("live configuration differs from configs/authoritative_pipeline.json: " + "; ".join(diffs))
+        raise ConfigDriftError("live configuration differs from configs/pipeline.json: " + "; ".join(diffs))
 
 
 def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mode: str | None = None, registry: dict | None = None, verifier_mode: str | None = None, packer_mode: str | None = None, source_local_mode: str | None = None, slot_mode: str | None = None) -> dict:
-    """repair_mode / verifier_mode None -> the profile's registered default (frozen_cp: historical/off, candidate_v2: live_p1/registry)."""
+    """repair_mode / verifier_mode None -> the default registered in configs/pipeline.json."""
     reg = registry or load_registry()
     if profile not in reg["profiles"]:
         raise ConfigDriftError(f"undocumented profile {profile!r}; registry profiles: {sorted(reg['profiles'])}")
@@ -103,7 +103,7 @@ def resolve_effective_config(profile: str, planner_preset: str = "P0", repair_mo
            "planner_preset_config": presets[planner_preset]["config"],
            "components": {cid: {"status": c["status"], "config": c["config"]} for cid, c in comps.items()}}
     if repair_mode != "historical":
-        # repair-mode keys only for non-historical modes, so the historical (frozen_cp) fingerprint is unchanged
+        # repair-mode keys only for non-historical modes (keeps fingerprints comparable with the archived profiles)
         eff["planner_repair_mode"] = repair_mode
         eff["planner_repair_mode_status"] = modes[repair_mode]["status"]
         eff["components"]["planner_repair_live_p1"] = {"status": reg["components"]["planner_repair_live_p1"]["status"], "config": reg["components"]["planner_repair_live_p1"]["config"]}

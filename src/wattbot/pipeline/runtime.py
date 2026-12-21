@@ -1,7 +1,7 @@
-"""Opt-in canonical CP profiles sharing one upstream runtime (P0 -> guarded repair -> Stage 17 CP build -> answer stage).
+"""The per-question runtime of the final pipeline: P0 planner -> guarded planner repair -> CP request build -> answer stage.
 
-  frozen_cp    = Frozen CP + original M1 + Exact Adaptive E5
-  candidate_v2 = Frozen CP + M1-Scope v2 + Tolerance-Aware Adaptive E5 + Layer 2 Answer-Locked Citation
+The answer stage uses the scope prompt, the tolerance-aware E5 vote and the Layer 2 answer-locked citation
+(see wattbot.generation.answer_stage). The only profile is ``final``; earlier profiles are in archive/candidates/.
 
 Every provider call (P0, each M1 sample, Layer 2) goes through ``MockCPRun._dispatch``: pinned provider/model, full-context
 reservation, hard cap, settle-or-uncertain, no retry. The transport is injected; this module never creates a network client.
@@ -24,10 +24,7 @@ from wattbot.common import digest
 from wattbot.grounding.citation_packet import CITATION_VERIFIER_SYSTEM
 from wattbot.generation.answer_stage import run_cp_answer_stage
 
-PROFILES = {
-    'frozen_cp': {'candidate_v2': False},
-    'candidate_v2': {'candidate_v2': True},
-}
+PROFILES = {'final': {}}
 
 
 class CPProfileRun(MockCPRun):
@@ -37,11 +34,8 @@ class CPProfileRun(MockCPRun):
         """``p1_queries_by_q``: optional saved P1 candidate queries for the guarded repair (default none: unchanged)."""
         if profile not in PROFILES:
             raise ValueError(f'unknown profile {profile!r}; expected {sorted(PROFILES)}')
-        v2 = PROFILES[profile]['candidate_v2']
         if planner_preset not in ('P0', 'P1'):
             raise ValueError(f'undocumented planner preset {planner_preset!r}; allowed: P0 (historical baseline), P1 (opt-in challenger)')
-        if verifier and not v2:
-            raise ValueError('the deterministic verifier is a candidate_v2 component; frozen_cp must not enable it')
         if scope_policy not in ('v2', 'conditional_v21'):
             raise ValueError(f'undocumented scope policy {scope_policy!r}')
         if planner_repair not in ('historical', 'live_p1'):
@@ -94,8 +88,6 @@ class CPProfileRun(MockCPRun):
             raise ValueError('missing visible source receipt')
         source_local_receipt = None
         if source_local:
-            if not v2:
-                raise ValueError('source-local recovery is a candidate_v2 component; frozen_cp must not enable it')
             from wattbot.retrieval import lexical_ranking as _lr
             from wattbot.retrieval.source_local import source_local_recover
             request, source_local_receipt = source_local_recover(request, queries, fts_db_path=_lr.FTS)
@@ -117,25 +109,23 @@ class CPProfileRun(MockCPRun):
                                       visible=set(_re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', effective['messages'][1]['content'])), metadata_index=metadata_index)
         slot_fn = None
         if slot_verifier:
-            if not v2:
-                raise ValueError('the slot verifier is a candidate_v2 component; frozen_cp must not enable it')
             from wattbot.grounding.slot_verifier import apply_slot_verifier
 
             def slot_fn(effective, raw):
                 return apply_slot_verifier(effective, raw, q, unit, dispatch=dispatch)
         out = run_cp_answer_stage(
-            request, q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
+            request, q, unit, metadata_index=metadata_index, dispatch=dispatch,
             parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
             serialize=lambda g: g, verifier=verifier_fn, slot_verifier=slot_fn)
         scope_routing = None
-        if scope_policy == 'conditional_v21' and v2:
+        if scope_policy == 'conditional_v21':
             from wattbot.generation.conditional_scope import routing, stage1_summary
             scope_routing = routing(unit, out['selection'])
             if scope_routing['eligible']:
                 from wattbot.generation.scope_prompt import make_scope_v21_request
                 scope_routing['stage1'] = stage1_summary(out)
                 out = run_cp_answer_stage(
-                    make_scope_v21_request(request, enabled=True), q, unit, candidate_v2=v2, metadata_index=metadata_index, dispatch=dispatch,
+                    make_scope_v21_request(request, enabled=True), q, unit, metadata_index=metadata_index, dispatch=dispatch,
                     parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations, serialize=lambda g: g, verifier=verifier_fn)
                 scope_routing['final_stage'] = 'scope_v2.1'
             else:

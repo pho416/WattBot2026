@@ -41,14 +41,12 @@ def test_B_applies_only_answer_value_and_A_keeps():
     assert not calls                                                       # no LLM call unless the gate fires
 
 
-def test_registry_default_off_keeps_fingerprint_and_frozen_cp_refuses():
+def test_registry_default_off_keeps_fingerprint():
     import pytest
     from wattbot.pipeline import config as pc
-    assert pc.resolve_effective_config('candidate_v2')['fingerprint'].startswith('7c9078d4')            # default unchanged
-    on = pc.resolve_effective_config('candidate_v2', slot_mode='on')
-    assert on['slot_mode'] == 'on' and on['fingerprint'] != pc.resolve_effective_config('candidate_v2')['fingerprint']
-    with pytest.raises(pc.ConfigDriftError):
-        pc.resolve_effective_config('frozen_cp', slot_mode='on')
+    assert pc.resolve_effective_config('final')['fingerprint'].startswith('fcd6d7be')            # default unchanged
+    on = pc.resolve_effective_config('final', slot_mode='on')
+    assert on['slot_mode'] == 'on' and on['fingerprint'] != pc.resolve_effective_config('final')['fingerprint']
 
 
 def test_answer_stage_slot_hook_runs_after_layer2_and_changes_only_the_answer_value():
@@ -59,9 +57,9 @@ def test_answer_stage_slot_hook_runs_after_layer2_and_changes_only_the_answer_va
     parse = lambda raw, q, u, deterministic_v2=True: json.loads(raw)
     ground = lambda p, visible_refs, metadata_index: (p, {})
     hook = lambda eff, raw: apply_slot_verifier(eff, raw, Q441, 'is_blank', dispatch=_dispatch('B'))
-    out = run_cp_answer_stage(req, Q441, 'is_blank', candidate_v2=True, metadata_index={}, dispatch=disp, parse_native_answer=parse,
+    out = run_cp_answer_stage(req, Q441, 'is_blank', metadata_index={}, dispatch=disp, parse_native_answer=parse,
                               validate_and_ground_citations=ground, serialize=lambda g: g, slot_verifier=hook)
     assert out['output']['answer_value'] == 'renewable energy capacity' and out['output']['ref_id'] == ['a2020'] and out['slot_verifier']['applied']
-    base = run_cp_answer_stage(req, Q441, 'is_blank', candidate_v2=True, metadata_index={}, dispatch=disp, parse_native_answer=parse,
+    base = run_cp_answer_stage(req, Q441, 'is_blank', metadata_index={}, dispatch=disp, parse_native_answer=parse,
                                validate_and_ground_citations=ground, serialize=lambda g: g)
     assert base['output']['answer_value'] == 'global renewable energy capacity' and base['slot_verifier'] is None

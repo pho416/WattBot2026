@@ -149,14 +149,15 @@ def test_request_exhaustion_and_transport_failure_are_fail_closed(tmp_path, monk
 def test_wattbot_cli_is_noninteractive_without_dispatch(args, exit_code):
     environment = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
     environment.pop('OPENROUTER_API_KEY', None)
-    result = subprocess.run([sys.executable, '-B', '-m', 'wattbot', *args], cwd=ROOT,
+    environment['PYTHONPATH'] = os.pathsep.join([str(ROOT / 'archive'), str(ROOT / 'src'), str(ROOT)])
+    result = subprocess.run([sys.executable, '-B', '-m', 'wattbot_research.cli', *args], cwd=ROOT,
         input='', text=True, capture_output=True, timeout=5, env=environment)
     assert result.returncode == exit_code
     assert 'Traceback' not in result.stderr
 
 
 def test_real_cli_requires_explicit_authorization_before_runtime(monkeypatch):
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     from wattbot.native import submission_run
     monkeypatch.setattr(submission_run, 'canonical_load', lambda *_args: {'profile': 'candidate'})
     monkeypatch.setattr(submission_run, 'canonical_run', lambda *_args: pytest.fail('Missing authorization dispatched runtime'))

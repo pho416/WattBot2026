@@ -35,7 +35,7 @@ def _stage(question, unit, answer_term):
         return {'choices': [{'finish_reason': 'stop', 'message': {'content': json.dumps({'answer_value': 'x', 'ref_id': ['a2020']})}}]}
     parse = lambda raw, q, u, deterministic_v2=True: {'answer_value': 'x', 'ref_id': 'a2020'}
     ground = lambda p, visible_refs, metadata_index: (p, {})
-    run_cp_answer_stage(REQ, question, unit, candidate_v2=True, metadata_index={}, dispatch=dispatch, parse_native_answer=parse,
+    run_cp_answer_stage(REQ, question, unit, metadata_index={}, dispatch=dispatch, parse_native_answer=parse,
                         validate_and_ground_citations=ground, serialize=lambda g: g, answer_term=answer_term)
     return seen
 

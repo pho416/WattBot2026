@@ -23,7 +23,6 @@ assets tests/test_cp_mock_pipeline.py::test_orchestrator_connects_to_stage17_bui
 assets tests/test_cp_offline_review.py::test_review_package_integrity_and_counts
 assets tests/test_cp_offline_review.py::test_saved_replay_keeps_answers_and_coverage
 assets tests/test_cp_packer_query_top1.py::test_frozen_b5_wrapper_forwards_the_flag_only_when_enabled
-assets tests/test_cp_vote_canonical.py::test_saved_exposed_baseline_selection_parity
 assets tests/test_evidence_gap_recovery.py::test_index_hierarchy_reads_are_counted_with_real_adapter_receipt_shape[12]
 assets tests/test_evidence_gap_recovery.py::test_index_hierarchy_reads_are_counted_with_real_adapter_receipt_shape[24]
 assets tests/test_evidence_gap_recovery.py::test_q243_saved_diagnostic_and_ambiguous_identity_are_not_retrieval_targets
@@ -174,3 +173,7 @@ known  tests/test_step5_percentages.py::test_efficiency_canonical_refine_keeps_s
 known  tests/test_step5_percentages.py::test_efficiency_canonical_refine_keeps_source_proof_and_off_prompt[True]  # AttributeError: 'KohakuWattBot' object has no attribute 'reject_native_fallback'
 known  tests/test_step5_scientific_acceptance.py::test_canonical_bridge_acceptance[unrelated_valid]  # AttributeError: 'KohakuWattBot' object has no attribute 'reject_native_fallback'
 known  tests/test_step5_scientific_acceptance.py::test_canonical_bridge_acceptance[valid_bridge]  # AttributeError: 'KohakuWattBot' object has no attribute 'reject_native_fallback'
+assets tests/test_cli.py::test_frozen_b5_config_applies_and_restores
+assets tests/test_cli.py::test_rafr_cache_seed_is_validated_and_default_off
+assets tests/test_native_multiarm_visual_subrow_groups.py::test_pinned_runner_still_reproduces_the_original_build_failure
+assets tests/test_native_multiarm_visual_subrow_groups.py::test_visual_subrows_are_emitted_as_complete_detector_row_groups

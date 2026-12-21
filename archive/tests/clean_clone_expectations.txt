@@ -27,8 +27,6 @@ assets archive/tests/test_canonical_inference.py::test_semantic_candidate_is_can
 assets archive/tests/test_canonical_inference.py::test_stage2_scope_fallback_profile_is_separate_fail_closed_opt_in
 assets archive/tests/test_capability_dispatch_budget.py::test_8k_cap_and_settlement
 assets archive/tests/test_capability_dispatch_budget.py::test_8k_reservation_and_no_retry
-assets archive/tests/test_cp_cli.py::test_frozen_b5_config_applies_and_restores
-assets archive/tests/test_cp_cli.py::test_rafr_cache_seed_is_validated_and_default_off
 assets archive/tests/test_cp_scope_v2_canonical.py::test_scope_v2_matches_frozen_request_and_is_idempotent
 assets archive/tests/test_cp_slot_posthoc.py::test_apply_changes_only_answer_value_with_provenance_and_keeps_original
 assets archive/tests/test_cp_slot_posthoc.py::test_identity_mismatch_is_skipped_and_incomplete_or_unbudgeted_runs_refuse
@@ -48,11 +46,8 @@ assets archive/tests/test_m1_constructor_adapter.py::test_partition_and_assembly
 assets archive/tests/test_m1_constructor_runner.py::test_freeze_eight_dependent_requests
 assets archive/tests/test_m1_constructor_runner.py::test_frozen_and_prior
 assets archive/tests/test_m1_constructor_runner.py::test_invalid_constructor_preserves_and_no_resolver
-assets archive/tests/test_native_multiarm_visual_subrow_groups.py::test_pinned_runner_still_reproduces_the_original_build_failure
-assets archive/tests/test_native_multiarm_visual_subrow_groups.py::test_visual_subrows_are_emitted_as_complete_detector_row_groups
 assets archive/tests/test_phase_b2.py::test_phase_b2_evaluator_classifications
 assets archive/tests/test_phase_c_prep.py::test_phase_c_pool_origin_blindness_and_dual_orderings
-assets archive/tests/test_runner.py::test_frozen_working_ids_and_reserved_cohort
 assets archive/tests/test_stage18a_serializer_lineage.py::test_official_scorer_accepts_repaired_q171_q515[q171-100,000-100000-gallons per day-Above what daily withdrawal capacity, in gallons per day, must a water user register?]
 assets archive/tests/test_stage18a_serializer_lineage.py::test_official_scorer_accepts_repaired_q171_q515[q515-15,14.6-(15,14.6)-GW-What are the 2006 and 2024 values, in GW?]
 assets archive/tests/test_stage18b_planner_ecll.py::test_historical_fallback_counts_match_stage18_audit
@@ -63,3 +58,5 @@ assets archive/tests/test_stage8d_ax_pilot.py::test_selection_is_reproducible_an
 known  archive/tests/test_cp_graph_lite.py::test_integration_replaces_evidence_centric_sample_only_for_gated_questions  # AssertionError: assert (['production'...ence_centric'] == ['production', 'graph_lite']
 known  archive/tests/test_modelapi_budget.py::test_native_restart_replays_exact_completed_call_without_charging  # wattbot.contracts.ContractError: REPLAY_INTEGRITY_UNAVAILABLE: historical response lacks completion-time diges
 known  archive/tests/test_modelapi_prepaid.py::test_completed_native_call_replays_without_another_paid_call  # wattbot.contracts.ContractError: REPLAY_INTEGRITY_UNAVAILABLE: historical response lacks completion-time diges
+assets archive/tests/test_runner.py::test_frozen_working_ids_and_reserved_cohort
+assets archive/tests/test_cp_vote_canonical.py::test_saved_exposed_baseline_selection_parity

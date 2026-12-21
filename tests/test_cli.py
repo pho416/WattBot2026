@@ -1,17 +1,18 @@
 import subprocess, sys
 
-def test_official_cli_exposes_cp_profiles_and_fails_closed():
-    out = subprocess.run([sys.executable, '-m', 'wattbot', 'cp', 'run', '--profile', 'candidate_v2', '--input', 'x', '--out', 'y', '--cap-usd', '0.01'],
+def test_cli_lists_only_final_commands_and_paid_run_fails_closed():
+    out = subprocess.run([sys.executable, '-m', 'wattbot', 'pipeline', 'run', '--input', 'x', '--out', 'y', '--cap-usd', '0.01'],
                          capture_output=True, text=True)
     assert out.returncode != 0 and 'refusing: paid dispatch needs both --live and --i-authorize-paid-calls' in out.stderr
     h = subprocess.run([sys.executable, '-m', 'wattbot', '--help'], capture_output=True, text=True)
-    assert ' cp ' in h.stdout
+    for command in ('ask', 'pipeline', 'submit', 'recover', 'visual', 'finalize', 'verify', 'download', 'parse', 'index'):
+        assert command in h.stdout
+    assert 'candidate_v2' not in h.stdout and 'frozen_cp' not in h.stdout
 
-def test_default_native_inference_profiles_unchanged():
-    from wattbot import cli
-    import argparse
-    src = open(cli.__file__).read()
-    assert "default='candidate'" in src and 'frozen_cp' not in src.split("sub.add_parser('inference'")[1].split("for name in ('run'")[0]
+
+def test_verify_command_checks_the_frozen_submission():
+    out = subprocess.run([sys.executable, '-m', 'wattbot', 'verify'], capture_output=True, text=True)
+    assert out.returncode == 0 and 'OK' in out.stdout
 
 
 def test_assemble_input_validates_pinned_visual_revision():

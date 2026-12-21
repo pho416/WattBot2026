@@ -368,7 +368,7 @@ def test_live_journal_unknown_liabilities_and_scope_are_not_reclassified(tmp_pat
 
 def test_stable_cli_does_not_call_legacy_trial_export(monkeypatch, tmp_path):
     import wattbot.native.submission_run as runner
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     seen = []
     monkeypatch.setattr(runner, 'canonical_main', lambda root, args: seen.append((args.action, args.profile, args.cohort)) or {'offline': True})
     monkeypatch.setattr(runner, 'export', lambda *args: (_ for _ in ()).throw(AssertionError('legacy export forbidden')))
@@ -377,7 +377,7 @@ def test_stable_cli_does_not_call_legacy_trial_export(monkeypatch, tmp_path):
 
 
 def test_cli_exposes_opt_in_semantic_q243_singleton(monkeypatch, tmp_path):
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     seen = []
     monkeypatch.setattr('wattbot.native.submission_run.canonical_main',
         lambda root, args: seen.append((args.action, args.profile, args.cohort, args.output)) or {'offline': True})
@@ -387,7 +387,7 @@ def test_cli_exposes_opt_in_semantic_q243_singleton(monkeypatch, tmp_path):
 
 
 def test_semantic_runtime_scope_covers_full_smoke_and_authorized_development_cohorts():
-    from wattbot.cli import _semantic_development_cohort
+    from wattbot_research.cli import _semantic_development_cohort
     for cohort in ('full', 'smoke', 'development-manifest:outputs/research/pilot', 'development-singleton:q222',
                    'development-singleton:q243', 'development-singleton:q133'):
         assert _semantic_development_cohort(cohort)
@@ -399,7 +399,7 @@ def test_semantic_runtime_scope_covers_full_smoke_and_authorized_development_coh
 
 def test_semantic_smoke_cli_connects_existing_cache_adapter_and_guard(monkeypatch, tmp_path):
     from contextlib import contextmanager
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     seen = []
 
     @contextmanager
@@ -421,7 +421,7 @@ def test_semantic_smoke_cli_connects_existing_cache_adapter_and_guard(monkeypatc
 
 def test_semantic_full_cli_connects_existing_cache_adapter_and_guard(monkeypatch, tmp_path):
     from contextlib import contextmanager
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     seen = []
 
     @contextmanager
@@ -443,7 +443,7 @@ def test_semantic_full_cli_connects_existing_cache_adapter_and_guard(monkeypatch
 
 def test_candidate_cli_can_opt_into_cache_adapter_without_semantic_guard(monkeypatch, tmp_path):
     from contextlib import contextmanager
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     seen = []
 
     @contextmanager
@@ -463,7 +463,7 @@ def test_candidate_cli_can_opt_into_cache_adapter_without_semantic_guard(monkeyp
 
 
 def test_semantic_smoke_run_requires_cache_and_step01_guard(monkeypatch, tmp_path):
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     with pytest.raises(SystemExit):
         main(['inference', 'smoke', '--profile', 'semantic_candidate', '--cohort', 'smoke',
               '--output', str(tmp_path), '--authorization', str(tmp_path / 'authorization.json'),
@@ -475,7 +475,7 @@ def test_semantic_smoke_run_requires_cache_and_step01_guard(monkeypatch, tmp_pat
 
 
 def test_cli_defaults_remain_feature_off_candidate(monkeypatch, tmp_path):
-    from wattbot.cli import main
+    from wattbot_research.cli import main
     seen = []
     monkeypatch.setattr('wattbot.native.submission_run.canonical_main',
         lambda root, args: seen.append((args.profile, args.cohort)) or {'offline': True})

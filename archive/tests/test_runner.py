@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from wattbot import cli; from wattbot.native import runner
+import wattbot_research.cli as cli; from wattbot.native import runner
 from wattbot.native.benchmark import load_inputs, eligible
 from wattbot.common import digest, write_csv
 from wattbot.contracts import ContractError, Question

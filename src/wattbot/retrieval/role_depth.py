@@ -7,41 +7,28 @@ query) and BD_C2 / source-local recovery. The one role-specific change is in DEN
 with its upstream budget (precision 3, recall 5, skeptic 4, counterfactual 3) instead of the production per-query depth (16), so the
 roles add complementary evidence without flooding the context. The frequency rerank, de-duplication and parent expansion are unchanged.
 
-``install_oversize_trim`` loads the committed fix ddf9a53 (fix-oversize-base: a native base context that already exceeds the 256 000 B
-contract is tail-trimmed instead of failing the build) under the production module name, without touching the main checkout.
+``install_oversize_trim`` installs the dense hook on the BD_C2 builder (which includes the oversize trim, fix ddf9a53).
 """
 from __future__ import annotations
 
 import contextlib
-import subprocess
 import sys
-import types
 from pathlib import Path
 
 OVERSIZE_FIX_COMMIT = 'ddf9a53'
 _STATE = {'depths': {}}
 
 
-def install_oversize_trim(main_root: Path, commit: str = OVERSIZE_FIX_COMMIT) -> str:
-    name = 'wattbot.native.bd_c2_builder'
-    if name in sys.modules and getattr(sys.modules[name], '_OVERSIZE_FIX', None):
-        return sys.modules[name]._OVERSIZE_FIX
-    if name in sys.modules:
-        raise RuntimeError('builder module already imported; install the oversize fix first')
-    src = subprocess.run(['git', '-C', str(main_root), 'show', f'{commit}:src/wattbot/native/bd_c2_builder.py'], check=True,
-                         capture_output=True, text=True).stdout
-    if '_trim_oversize_contexts' not in src:
-        raise RuntimeError('oversize fix not found in commit')
-    import repro.native_a_vs_bd_c2 as pkg
-    mod = types.ModuleType(name)
-    mod.__file__ = str(Path(main_root) / 'src/wattbot/native/bd_c2_builder.py')          # ROOT resolves to the asset repo
-    mod.__package__ = 'repro.native_a_vs_bd_c2'
-    sys.modules[name] = mod
-    try:
-        exec(compile(src, mod.__file__, 'exec'), mod.__dict__)
-    except BaseException:
-        sys.modules.pop(name, None); raise
-    pkg.eval = mod
+def install_oversize_trim(main_root: Path | None = None, commit: str = OVERSIZE_FIX_COMMIT) -> str:
+    """Install the role-depth dense hook on the BD_C2 request builder (idempotent).
+
+    The oversize trim itself (fix ddf9a53: a native base context that already exceeds the 256 000 B contract is
+    tail-trimmed instead of failing the build) is part of ``wattbot.native.bd_c2_builder``. Earlier versions loaded
+    it from that commit at run time; ``main_root`` is accepted for compatibility and ignored.
+    """
+    import wattbot.native.bd_c2_builder as mod
+    if getattr(mod, '_OVERSIZE_FIX', None):
+        return mod._OVERSIZE_FIX
     mod._OVERSIZE_FIX = commit
     original_open = mod.Builder.open
 

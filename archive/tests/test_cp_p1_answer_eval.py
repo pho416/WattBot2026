@@ -34,7 +34,7 @@ def test_answer_stage_is_identical_to_the_pipeline_answer_stage(tmp_path):
         calls.append(body)
         return resp('["model name"]') if len(calls) == 1 else resp(RAW)
     b = CPProfileRun(out_dir=tmp_path / 'b', cap=Decimal('.5'), transport=send)
-    rec = b.run_profile_case(ROW, profile='candidate_v2', build_cp_request=lambda q: (req(), {'visible_ref_ids': ['first', 'second']}), metadata_index=META)
+    rec = b.run_profile_case(ROW, profile='final', build_cp_request=lambda q: (req(), {'visible_ref_ids': ['first', 'second']}), metadata_index=META)
     assert out['selected_index'] == rec['selected_index'] and out['selection'] == rec['selection'] and out['output'] == rec['prediction'] and out['layer2'] == rec['layer2']
 
 
@@ -45,7 +45,7 @@ def test_run_question_uses_saved_arm_b_context_makes_no_planner_call_and_persist
                           transport=lambda b: (bodies.append(b), resp(RAW))[1], cap='.5', floor='.0', metadata_index=META)
     assert rec['arm_A_identity_verified'] and rec['arm_B_request_sha256'] == 'bsha' and rec['m1_calls'] >= 3
     assert all(b['max_tokens'] != 256 for b in bodies)               # no planner (P0/P1) request
-    assert 'Scope and citation discipline' in bodies[0]['messages'][0]['content']      # candidate_v2 Scope v2 applied
+    assert 'Scope and citation discipline' in bodies[0]['messages'][0]['content']      # scope prompt applied
     assert (tmp_path / 'o' / 'p1_answer_eval.jsonl').read_text().count('\n') == 1
     with pytest.raises(ValueError, match='Arm A context identity'):
         pe.run_question(qid='syn', row=ROW, build_b=tmp_path / 'bB', build_a=tmp_path / 'bA', arm_a_request_sha256='other', out_dir=tmp_path / 'o2',

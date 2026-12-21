@@ -1,4 +1,4 @@
-"""Sharded full-submission runner for the production candidate_v2 profile.
+"""Sharded full-submission runner for the final pipeline.
 
   python -m wattbot.pipeline.sharded prepare --out DIR --shards K
   python -m wattbot.pipeline.sharded run-shard --out DIR --shard I --budget-usd B [--gpu N]   (paid)
@@ -8,7 +8,7 @@
 Safety model
 - Every shard has its OWN run directory, ledger and checkpoint (no shared ledger/checkpoint between processes). Shard i's ledger is
   created with cap = B/K + one maximum reservation and floor 0, so the sum of committed spend over all shards can never exceed B.
-- One fresh ``wattbot cp run`` process per question (runner constraint). Completed questions are skipped (checkpoint), and a
+- One fresh ``wattbot pipeline run`` process per question (runner constraint). Completed questions are skipped (checkpoint), and a
   completed paid call is never repeated (ledger + response cache identity).
 - No automatic paid retry: on the first failure the shard stops. An uncertain reservation blocks further calls in that shard's
   ledger by design; rerun the remaining ids in a fresh shard directory with ``--resume-into`` (see ``status``).
@@ -101,7 +101,7 @@ def run_shard(a):
         if qid in _done(sd):
             continue
         t0 = time.time()
-        cmd = [PY, '-m', 'wattbot', 'cp', 'run', '--profile', 'candidate_v2', '--input', str(src_inputs / f'IN_{qid}.json'),
+        cmd = [PY, '-m', 'wattbot', 'pipeline', 'run', '--input', str(src_inputs / f'IN_{qid}.json'),
                '--out', str(sd / 'run'), '--cap-usd', str(cap), '--existing-reservation-usd', '0', '--rafr-cache-seed', str(RAFR_SEED),
                '--live', '--i-authorize-paid-calls']
         with (sd / 'logs' / f'{qid}.txt').open('w') as log:

@@ -34,7 +34,7 @@ def _run(tmp_path, values, policy):
         req = json.loads(json.dumps(REQ)); req['model'] = MODEL; req['reasoning'] = {'enabled': True, 'effort': 'medium'}
         return req, {'visible_ref_ids': sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', req['messages'][1]['content'])))}
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.5'), transport=send)
-    return run.run_profile_case(ROW, profile='candidate_v2', build_cp_request=builder, metadata_index=META, scope_policy=policy), seen
+    return run.run_profile_case(ROW, profile='final', build_cp_request=builder, metadata_index=META, scope_policy=policy), seen
 
 
 def test_profile_runs_one_scope_v21_stage_only_when_both_gates_hold(tmp_path):

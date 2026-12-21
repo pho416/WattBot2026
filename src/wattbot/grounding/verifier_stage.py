@@ -1,4 +1,4 @@
-"""Answer-stage hook for the deterministic contrastive verifier (candidate_v2 only; no LLM calls, no new heuristics).
+"""Answer-stage hook for the deterministic contrastive verifier (no LLM calls, no new heuristics).
 
 Position: after E5 selection, before the Layer 2 citation lock. ``apply_verifier`` never raises and never weakens the original:
 KEEP / UNRESOLVED / any failed correction check returns the original raw response unchanged. A CORRECT decision is applied only

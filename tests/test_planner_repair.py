@@ -1,4 +1,4 @@
-"""Conditional live P1 repair (opt-in challenger). Mocked transport only: verifies wiring and contracts, not retrieval effectiveness."""
+"""Conditional live P1 planner repair, part of the final pipeline (planner_repair_mode live_p1). Mocked transport only: checks wiring and contracts, not retrieval quality."""
 import json
 import re
 from decimal import Decimal
@@ -9,7 +9,7 @@ from wattbot.pipeline.runtime import CPProfileRun
 from wattbot.generation import planner_repair as lp
 from wattbot.evidence.post_packer.unified import resolve_prv_planner_queries
 from wattbot.generation import planner as pcn
-from experiments.model_probe_v1.test_layer2_runner import REQ, RAW, META
+from layer2_fixture import REQ, RAW, META
 
 Q = ("Which consumes more energy per query, the Zeta retrieval system or the Eta ranking system, "
      "and by how many times does one exceed the other?")
@@ -47,7 +47,7 @@ def run_case(tmp_path, p0, p1=None, *, mode='live_p1', row=ROW, receipts=None, c
 
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal(cap), transport=send)
     try:
-        rec = run.run_profile_case(row, profile='frozen_cp', build_cp_request=builder, metadata_index=META, planner_repair=mode, p1_receipts=receipts)
+        rec = run.run_profile_case(row, profile='final', build_cp_request=builder, metadata_index=META, planner_repair=mode, p1_receipts=receipts)
     except Exception as exc:
         return {'error': exc, 'bodies': bodies, 'entries': run.ledger._read()['entries']}
     entries = run.ledger._read()['entries']
@@ -161,18 +161,18 @@ def test_resume_does_not_repeat_completed_paid_planner_calls(tmp_path):
     n_calls = len(first['bodies'])
     seen = []
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.2'), transport=lambda b: seen.append(b))
-    rec = run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='live_p1')
+    rec = run.run_profile_case(ROW, profile='final', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='live_p1')
     assert rec['planner_repair_mode'] == 'live_p1' and not seen and n_calls >= 3
 
 
 def test_live_p1_requires_authenticated_receipts_not_raw_queries_and_p0_planner(tmp_path):
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.2'), transport=lambda b: None)
     with pytest.raises(ValueError, match='live_p1'):
-        run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='live_p1', p1_queries_by_q={'x': ['y']})
+        run.run_profile_case(ROW, profile='final', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='live_p1', p1_queries_by_q={'x': ['y']})
     with pytest.raises(ValueError, match='live_p1'):
-        run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='live_p1', planner_preset='P1')
+        run.run_profile_case(ROW, profile='final', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='live_p1', planner_preset='P1')
     with pytest.raises(ValueError, match='undocumented planner repair mode'):
-        run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='nope')
+        run.run_profile_case(ROW, profile='final', build_cp_request=lambda q: (None, None), metadata_index=META, planner_repair='nope')
 
 
 FIXTURE = Path('tests/fixtures/cp/q221_fresh_p0_truncated.json')
@@ -209,7 +209,7 @@ def test_partial_resume_after_paid_planner_calls_does_not_repay(tmp_path):
         raise RuntimeError('crash after both paid planner calls settled')
     run = CPProfileRun(out_dir=tmp_path, cap=Decimal('.2'), transport=send1)
     with pytest.raises(RuntimeError, match='crash'):
-        run.run_profile_case(ROW, profile='frozen_cp', build_cp_request=crash, metadata_index=META, planner_repair='live_p1')
+        run.run_profile_case(ROW, profile='final', build_cp_request=crash, metadata_index=META, planner_repair='live_p1')
     assert [e['arm_id'] for e in run.ledger._read()['entries']] == ['planner', 'planner_p1'] and len(calls) == 2
     more = []
     run2 = CPProfileRun(out_dir=tmp_path, cap=Decimal('.2'), transport=lambda b: (more.append(b), resp(RAW))[1])
@@ -219,25 +219,6 @@ def test_partial_resume_after_paid_planner_calls_does_not_repay(tmp_path):
         built.append(list(queries))
         req = json.loads(json.dumps(REQ)); req['model'] = MODEL; req['reasoning'] = {'enabled': True, 'effort': 'medium'}
         return req, {'visible_ref_ids': sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', req['messages'][1]['content'])))}
-    rec = run2.run_profile_case(ROW, profile='frozen_cp', build_cp_request=ok, metadata_index=META, planner_repair='live_p1')
+    rec = run2.run_profile_case(ROW, profile='final', build_cp_request=ok, metadata_index=META, planner_repair='live_p1')
     assert not any('reasoning' not in b or b.get('reasoning') == {'enabled': False} for b in more if b.get('max_tokens') == 256)   # no planner request repeated
     assert built[0] == [Q] + P1_VALID and rec['planner_repair']['execution_source'] == 'live_p1_candidate'
-
-
-def test_pilot_generate_replays_recorded_p0_and_makes_one_live_p1_call(tmp_path):
-    from repro.cp_runtime import p1_pilot
-    fx = json.loads(FIXTURE.read_text())
-    row = {'id': fx['question_id'], 'question': fx['question'], 'answer_unit': fx['answer_unit']}
-    bodies = []
-
-    def send(body):
-        bodies.append(body)
-        return listj(["BLOOM pre-training energy megawatt-hours estimate", "BLOOM energy consumption two documents"])
-    res = p1_pilot.generate([row], {'q221': fx}, out_dir=tmp_path, transport=send, cap='.2', floor='.0')
-    assert len(bodies) == 1 and bodies[0]['reasoning'] == {'enabled': False}          # P0 was replayed from the recording, never re-sent
-    r = res['q221']
-    assert r['p1_calls'] == 1 and r['arm_A_repair']['source'] == 'deterministic_clause_fallback' and r['arm_B_repair']['execution_source'] == 'live_p1_candidate'
-    assert r['arm_A_queries'] != r['arm_B_queries'] and (tmp_path / 'pilot_q221.json').exists()
-    tampered = dict(fx, recorded_request_sha256='bad')
-    with pytest.raises(ValueError, match='not authenticated'):
-        p1_pilot.generate([row], {'q221': tampered}, out_dir=tmp_path / 't', transport=send, cap='.2', floor='.0')

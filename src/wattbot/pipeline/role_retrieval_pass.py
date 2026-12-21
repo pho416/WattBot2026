@@ -232,7 +232,7 @@ def assemble(a):
     def load(n, p):
         s = iu.spec_from_file_location(n, p); m = iu.module_from_spec(s); s.loader.exec_module(m); return m
     W = Path(__file__).resolve().parents[3]
-    pa = load('pa', W / 'wattbot/cp_primary_attribution.py'); nn = load('nn', W / 'src/wattbot/submission/numeric_normalize.py')
+    pa = load('pa', W / 'src/wattbot/grounding/primary_attribution.py'); nn = load('nn', W / 'src/wattbot/submission/numeric_normalize.py')
     from wattbot.retrieval import lexical_ranking as lr
     from wattbot.pipeline.builder import export_submission_csv, load_metadata_index
     out = Path(a.out)

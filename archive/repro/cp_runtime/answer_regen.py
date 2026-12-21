@@ -103,7 +103,7 @@ def run(a):
                                           parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
                                           serialize=lambda x: x, verifier=vfn, graph_lite=graph, embed=globals().get('_EMBED') if graph else None)
         else:
-            res = run_cp_answer_stage(it['request'], it['question'], unit, candidate_v2=True, metadata_index=meta, dispatch=dispatch,
+            res = run_cp_answer_stage(it['request'], it['question'], unit, metadata_index=meta, dispatch=dispatch,
                                       parse_native_answer=parse_native_answer, validate_and_ground_citations=validate_and_ground_citations,
                                       serialize=lambda x: x, verifier=vfn)
         visible = sorted(set(re.findall(r'\[ref_id=([A-Za-z0-9_.-]+)', it['request']['messages'][1]['content'])))

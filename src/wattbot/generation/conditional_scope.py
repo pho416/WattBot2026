@@ -1,6 +1,6 @@
 """Conditional Scope v2.1 policy (two gates, gold-blind).
 
-Stage 1 is the unchanged candidate_v2 answer stage (Scope v2). A second answer stage with Scope v2.1 runs at most once, and only if
+Stage 1 is the unchanged final answer stage (scope prompt). A second answer stage with Scope v2.1 runs at most once, and only if
   Gate A: the question's answer_unit is not is_blank (a quantity or count is requested), AND
   Gate B: the stage-1 E5 trajectory did not reach a 3-vote quorum on its first three samples (needed >3 samples, or fell back).
 The v2.1 result then replaces the stage-1 result; the stage-1 result is kept for fallback/diagnostics. No ids, gold, categories or correctness are used.
