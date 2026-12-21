@@ -1,8 +1,10 @@
 <div align="center">
 
-# WattBot2026
+# EviWatt
 
-**Retrieval-augmented question answering over 122 papers on the energy, water and carbon footprint of AI**
+**An evidence-centric RAG system for cited question answering on the environmental impact of AI**
+
+*EviWatt: Hệ thống hỏi đáp RAG hướng bằng chứng về tác động môi trường của AI*
 
 [![tests](https://github.com/pho416/WattBot2026/actions/workflows/tests.yml/badge.svg)](https://github.com/pho416/WattBot2026/actions/workflows/tests.yml)
 ![Kaggle private leaderboard](https://img.shields.io/badge/Kaggle%20private%20LB-0.932%20%C2%B7%20top%2010-e0115f)
@@ -15,6 +17,12 @@
 <img src="docs/assets/demo-overview.jpg" alt="WattBot2026 answer explorer: key results, leaderboard progression and the pipeline" width="880">
 
 </div>
+
+EviWatt answers questions about the energy, water and carbon footprint of AI from a fixed corpus of 122 scientific
+papers and reports. Every answer comes with a value, its unit and the documents that support it, or the system declines
+when the corpus holds no evidence. It was built for the Kaggle WattBot 2026 challenge (hence the repository name) as the
+course project of *Các kỹ thuật lập trình trong Trí tuệ nhân tạo* (AI Programming Techniques), University of
+Information Technology, VNU-HCM; instructor Đặng Văn Thìn; author Bùi Cao Trí.
 
 ## Results
 
@@ -70,6 +78,33 @@ The submitted file is **not** the output of a single live run. It combines the r
 post-production steps: EviRAG-derived regeneration, two answers recovered from figures, and a rule that writes `>600` as
 `600`. Live runs are also stochastic. The full lineage is in
 [`frozen/submission_final_20261203/PROVENANCE.md`](frozen/submission_final_20261203/PROVENANCE.md).
+
+## Requirements
+
+What you need depends on what you want to run:
+
+| Task | Python | OS | Hardware | Other |
+|---|---|---|---|---|
+| Check and rebuild the submitted file (`verify_final_submission.py`, `assemble_portable.py`) | ≥ 3.9, standard library only | any | any | nothing |
+| Browse the answers locally (`demo/`) | ≥ 3.9, standard library only | any | any | a web browser |
+| Install the package, run `wattbot finalize` and the test suite | 3.11 | Linux or macOS (CI: Ubuntu) | 4+ cores | `pip install -r requirements.txt` |
+| Live pipeline (`wattbot ask`), text-only | 3.11 | Linux x86_64 | 4+ cores, ≥ 16 GB RAM, ≈ 4 GB disk | OpenRouter API key, corpus and indexes (below) |
+| Live pipeline with figure reading | 3.11 | Linux x86_64 | NVIDIA GPU, ≈ 24 GB VRAM (estimate), + ≈ 25 GB disk | `bash scripts/setup_visual.sh` |
+
+Python dependencies:
+
+- [`requirements.txt`](requirements.txt) lists every package, with versions, for the package, the live pipeline and the
+  tests: `pip install -r requirements.txt` (CPU PyTorch is fetched from the PyTorch index).
+- [`requirements-linux.lock.txt`](requirements-linux.lock.txt) pins the exact Linux environment that produced the
+  submission; [`scripts/setup_env.sh`](scripts/setup_env.sh) installs it into `.venv` and clones KohakuRAG at the pinned
+  commit `f3d27c8d`.
+- [`pyproject.toml`](pyproject.toml) declares the same dependencies as extras: `test`, `dev`, `onnx`, `live`.
+
+The live pipeline also needs data that is not in Git: the competition files (`train_QA.csv`, `test_Q.csv`, downloaded
+from Kaggle into `data/raw/`), the 122 corpus PDFs (`bash scripts/prepare_corpus.sh`), the Jina embeddings v3 model
+(`bash scripts/prepare_models.sh`) and the indexes (`python scripts/build_indexes.py native` and `sidecar`). Put the API
+key in `.env.openrouter` (copy `.env.example`) or export `OPENROUTER_API_KEY`. `python -m wattbot ask --check` lists
+whatever is still missing. Full steps are in [`docs/USAGE.md`](docs/USAGE.md).
 
 ## Quick start
 
@@ -150,7 +185,7 @@ Inside `src/wattbot/`, in pipeline order:
 ```bibtex
 @software{wattbot2026,
   author = {Bùi Cao, Trí},
-  title  = {WattBot2026: scientific question answering over AI-sustainability papers},
+  title  = {EviWatt: An Evidence-Centric RAG System for Cited Question Answering on the Environmental Impact of AI},
   year   = {2026},
   url    = {https://github.com/pho416/WattBot2026}
 }
