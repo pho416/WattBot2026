@@ -50,7 +50,7 @@ the full retrieval/generation path was last run on the original server before it
 |---|---|---|
 | Python env + pinned deps + KohakuRAG@`f3d27c8d` | `bash scripts/setup_env.sh` | creates `.venv`, installs CPU torch stack, clones KohakuRAG into `outputs/research/linux_migration_20261115/upstream/kohaku` |
 | OpenRouter key | `cp .env.example .env.openrouter` and fill in, or `export OPENROUTER_API_KEY=...` | never committed (git-ignored) |
-| Competition files | download `train_QA.csv`, `test_Q.csv`, `Score.py` from Kaggle into `data/raw/` | not redistributed; only needed for `--id/--ids/--all` and scoring |
+| Competition files | download `train_QA.csv` and `test_Q.csv` from Kaggle into `data/raw/` | not redistributed; only needed for `--id/--ids/--all` and scoring. The official scorer `Score.py` is already at the repo root, unchanged (see `THIRD_PARTY_NOTICES.md`) |
 | Corpus, parsing, BM25 | `bash scripts/prepare_corpus.sh` | downloads 122 PDFs (~320 MB) from the public sources in `frozen/corpus/metadata.csv`, parses, builds `indexes/bm25` |
 | Jina embeddings v3 | `bash scripts/prepare_models.sh` | ~1.4 GB, revision `ab036b02…` |
 | Native KohakuRAG index | `python scripts/build_indexes.py native` | **slow, unverified** (embeds the whole corpus on CPU; wraps `wattbot.kohaku_live.prepare`) |
@@ -153,3 +153,8 @@ post-production interventions.
 
 
 Restoring the archived project: `docs/RESTORE.md`. Upstreams and licenses: `docs/UPSTREAM.md`.
+
+## License
+
+The WattBot2026 code is released under the MIT License (`LICENSE`). `Score.py`, the competition data, the corpus papers,
+model weights and third-party code keep their own terms; see `THIRD_PARTY_NOTICES.md`.
