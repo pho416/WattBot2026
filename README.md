@@ -64,6 +64,11 @@ the full retrieval/generation path was last run on the original server before it
 from the originals; if the hash gates fail, the rebuilt index is not the production index and results may differ. The original index
 bundle was not archived in this repository (it is ~0.5 GB and rebuildable in principle). Treat the index rebuild as the least-verified step.
 
+**Dependencies.** `pyproject.toml` is the one place that declares what the package needs (extras: `test`, `onnx`, `live`).
+The exact, hash-critical Linux pins are in `repro/migration/requirements-core-linux.txt`, which `scripts/setup_env.sh` installs.
+The optional GPU visual mode has its own pins (`repro/cp_runtime/visual_manifest.json`, torch 2.7.1+cu118) in a separate venv.
+Older requirement files are kept only as history in `repro/legacy/` and `repro/requirements-*.txt`.
+
 ### 4.2 Optional: multimodal (visual) mode
 `bash scripts/setup_visual.sh` (delegates to `python -m repro.cp_runtime.visual_setup install/verify`): separate venv, Qwen3.5-9B (A1-E0 figure
 extraction) and Qwen3-VL-Reranker-2B (RAFR), pins in `repro/cp_runtime/visual_manifest.json`. Without it use `--visual off`.

@@ -17,7 +17,7 @@ python -m venv --system-site-packages .venv
 ./.venv/Scripts/python.exe -m pytest -q
 ```
 
-For the exact dependency versions used in this run, install `requirements-baseline.txt`
+For the exact dependency versions used in this run, install `repro/legacy/requirements-baseline.txt`
 in the virtual environment before running the commands. The baseline needs only local
 CPU inference and bm25s; it does not download embedding models or tokenizers.
 
