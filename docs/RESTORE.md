@@ -8,7 +8,7 @@ python tools/verify_final_submission.py            # integrity of the 0.904 CSV
 python frozen/assemble_portable.py /tmp/out.csv    # re-derive it (offline)
 ```
 Competition data: download `train_QA.csv` and `test_Q.csv` from Kaggle into `data/raw/` (`Score.py` is already at the repo root); copy `frozen/corpus/metadata.csv` there;
-`python download_corpus.py` fetches the PDFs. Rebuild parsed corpus / BM25 / Kohaku native index per `docs/ASSET_MANIFEST.md`
+`python scripts/download_corpus.py` (or `python -m wattbot download`) fetches the PDFs. Rebuild parsed corpus / BM25 / Kohaku native index per `docs/ASSET_MANIFEST.md`
 (hash-checked). Clone upstreams at the SHAs in `docs/UPSTREAM.md` (KohakuRAG → `references/upstream/kohakurag`).
 Model weights (jina-embeddings-v3 etc.) download from Hugging Face on first use.
 

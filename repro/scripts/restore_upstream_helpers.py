@@ -10,7 +10,7 @@ def main():
     parser.add_argument('--install', action='store_true', help='Create missing sibling helper files, retaining existing files')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    helpers = json.loads((root / 'repro/UPSTREAM_HELPERS.json').read_text())
+    helpers = json.loads((root / 'repro/checkpoint_20261118/UPSTREAM_HELPERS.json').read_text())
     results = []
     for item in helpers:
         source = root / item['bundled_path']

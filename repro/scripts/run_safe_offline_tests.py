@@ -72,7 +72,7 @@ def main():
             receipt = four_mode_receipt(patch)
         print(json.dumps(receipt, indent=2))
         return 0
-    selections = json.loads((ROOT / 'repro/TEST_SELECTION.json').read_text())
+    selections = json.loads((ROOT / 'repro/checkpoint_20261118/TEST_SELECTION.json').read_text())
     with tempfile.TemporaryDirectory(prefix='packaging-smoke-', dir=ROOT / 'repro/receipts') as scratch:
         return pytest.main(['-p', 'no:cacheprovider', '--basetemp', scratch, '-q',
                             *selections[args.suite]], plugins=[Deadlines()])

@@ -97,7 +97,7 @@ def _classify_baseline_failure(
     return "relevant_figure_absent_from_shortlist"
 
 
-def run_diagnosis(root: Path = ROOT) -> dict[str, Any]:
+def run_diagnosis(root: pathlib.Path = ROOT) -> dict[str, Any]:
     out_dir = root / "outputs/research/stage14_raster_visual_understanding/rafr_20261126"
     out_dir.mkdir(parents=True, exist_ok=True)
     inv_path = out_dir / "figure_inventory_v1.json"

@@ -3,6 +3,15 @@
 Notable changes to this repository. Research decisions and negative results are in `docs/research/DECISION_LOG.md`;
 the repair-phase log is `docs/history/REPAIR_CHANGELOG.md`.
 
+## 2026-12-21: layout cleanup (batch 1)
+
+- Moved five superseded docs and the Stage 8B README to `docs/history/`; `download_corpus.py` to `scripts/`.
+- Moved eight `wattbot` modules that nothing imports to `research_archive/wattbot_unused/`. `experiments/` stays: nine
+  production tests take fixtures from it and check parity against its historical implementations.
+- Gathered the 2026-11-18 checkpoint manifests from the root of `repro/` into `repro/checkpoint_20261118/`; added
+  `repro/README.md`.
+- Version 1.0.0; `ruff` (errors only) in a `dev` extra and in CI; fixed the three undefined names it found.
+
 ## 2026-12-21: README refresh
 
 - New README: results first (private leaderboard 0.932, top 10; public 0.904), example answers, pipeline diagram,

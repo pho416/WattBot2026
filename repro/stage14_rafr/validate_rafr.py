@@ -120,7 +120,7 @@ def _build_offline_bm25_body(
     return body, node_ids
 
 
-def run_validation(root: Path = ROOT) -> dict[str, Any]:
+def run_validation(root: pathlib.Path = ROOT) -> dict[str, Any]:
     t0 = time.monotonic()
     out_dir = root / "outputs/research/stage14_raster_visual_understanding/rafr_20261126"
     out_dir.mkdir(parents=True, exist_ok=True)

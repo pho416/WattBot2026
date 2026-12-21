@@ -39,7 +39,7 @@ def test_split_context_keeps_inline_ref_mentions_in_block():
 
 def fake_embed(texts):
     keys = ['energy', 'criticism', 'population', 'water']
-    return [[1.0 + t.lower().count(k) * 5 if j == i else 0.1 for j in range(4)] if False else [t.lower().count(k) + 0.01 for k in keys] for i, t in enumerate(texts)]
+    return [[t.lower().count(k) + 0.01 for k in keys] for t in texts]
 
 
 def test_role_select_preserves_original_excludes_visible_and_tracks_provenance():

@@ -19,7 +19,7 @@ def main():
     parser.add_argument('--external', action='store_true', help='Explicitly hash restored external assets, potentially large')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    manifest = json.loads((root / 'repro/ARTIFACTS_MANIFEST.json').read_text())
+    manifest = json.loads((root / 'repro/checkpoint_20261118/ARTIFACTS_MANIFEST.json').read_text())
     errors = []
     checked = 0
     for item in manifest['files']:
@@ -36,7 +36,7 @@ def main():
         checked += 1
     external = []
     if args.external:
-        assets = json.loads((root / 'repro/EXTERNAL_ASSETS.json').read_text())['assets']
+        assets = json.loads((root / 'repro/checkpoint_20261118/EXTERNAL_ASSETS.json').read_text())['assets']
         for item in assets:
             expected = item.get('sha256', 'UNVERIFIED')
             if expected == 'UNVERIFIED':
