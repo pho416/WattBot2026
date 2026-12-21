@@ -29,10 +29,12 @@ credited in `docs/UPSTREAM.md`; no original contribution is claimed for them.
 
 ## 3. Quick start
 ```bash
-git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026      # private repo: needs access
+git clone https://github.com/pho416/WattBot2026.git && cd WattBot2026
 # B. offline, free, no assets needed (any Python >= 3.9):
 python tools/verify_final_submission.py
 python frozen/assemble_portable.py /tmp/final.csv        # prints sha256 ... MATCH
+# browse all 317 answers in a static web page (no assets, no key):
+python demo/build_data.py && python -m http.server -d demo 8000
 # A. live inference (after section 4):
 python -m wattbot ask --check
 python -m wattbot ask --question "How much water does training GPT-3 consume?" --unit liters --budget-usd 0.05 --visual off --dry-run
@@ -50,7 +52,7 @@ the full retrieval/generation path was last run on the original server before it
 |---|---|---|
 | Python env + pinned deps + KohakuRAG@`f3d27c8d` | `bash scripts/setup_env.sh` | creates `.venv`, installs CPU torch stack, clones KohakuRAG into `outputs/research/linux_migration_20261115/upstream/kohaku` |
 | OpenRouter key | `cp .env.example .env.openrouter` and fill in, or `export OPENROUTER_API_KEY=...` | never committed (git-ignored) |
-| Competition files | download `train_QA.csv`, `test_Q.csv`, `Score.py` from Kaggle into `data/raw/` | not redistributed; only needed for `--id/--ids/--all` and scoring |
+| Competition files | download `train_QA.csv` and `test_Q.csv` from Kaggle into `data/raw/` | not redistributed; only needed for `--id/--ids/--all` and scoring. The official scorer `Score.py` is already at the repo root, unchanged (see `THIRD_PARTY_NOTICES.md`) |
 | Corpus, parsing, BM25 | `bash scripts/prepare_corpus.sh` | downloads 122 PDFs (~320 MB) from the public sources in `frozen/corpus/metadata.csv`, parses, builds `indexes/bm25` |
 | Jina embeddings v3 | `bash scripts/prepare_models.sh` | ~1.4 GB, revision `ab036b02…` |
 | Native KohakuRAG index | `python scripts/build_indexes.py native` | **slow, unverified** (embeds the whole corpus on CPU; wraps `wattbot.kohaku_live.prepare`) |
@@ -60,7 +62,13 @@ the full retrieval/generation path was last run on the original server before it
 **Important caveat on indexes.** The original native index was built from a specific corpus snapshot and is bound by hash
 (`docs/ASSET_MANIFEST.md`: chunks `190cc354…`, parse manifest `34ef6121…`, index manifest `33b17c7e…`). Re-downloaded PDFs may differ
 from the originals; if the hash gates fail, the rebuilt index is not the production index and results may differ. The original index
-bundle was not archived in this repository (it is ~0.5 GB and rebuildable in principle). Treat the index rebuild as the least-verified step.
+bundle is kept private by the author and not distributed, because it contains the extracted full text of the corpus papers.
+Check a rebuild against production with `sha256sum -c docs/asset_sha256.txt`. Treat the index rebuild as the least-verified step.
+
+**Dependencies.** `pyproject.toml` is the one place that declares what the package needs (extras: `test`, `onnx`, `live`).
+The exact, hash-critical Linux pins are in `repro/migration/requirements-core-linux.txt`, which `scripts/setup_env.sh` installs.
+The optional GPU visual mode has its own pins (`repro/cp_runtime/visual_manifest.json`, torch 2.7.1+cu118) in a separate venv.
+Older requirement files are kept only as history in `repro/legacy/` and `repro/requirements-*.txt`.
 
 ### 4.2 Optional: multimodal (visual) mode
 `bash scripts/setup_visual.sh` (delegates to `python -m repro.cp_runtime.visual_setup install/verify`): separate venv, Qwen3.5-9B (A1-E0 figure
@@ -145,7 +153,7 @@ post-production interventions.
 | `repro/stage*/` | stage implementations used by production (stage13 builder, stage14 RAFR/GAVE visual, stage16 packer, stage17 pipeline, stage18a lineage) and research stages |
 | `repro/post_oracle`, `repro/m1_scn`, `experiments/`, … | research-only experiment code |
 | `configs/` | frozen production configurations |
-| `tests/` | pytest suite (offline) |
+| `tests/` | pytest suite (offline). `python -m pytest` runs the clean-clone suite (CI); `--assets` adds tests that need local data/indexes/outputs. Linux/macOS (some modules use `fcntl`). See `tests/conftest.py` |
 | `frozen/` | final submission, lineage CSVs, corpus manifest (`corpus/metadata.csv`) |
 | `archive/` | `research_outputs_light.tar.zst` (all small receipts/reports/ledgers under the former `outputs/`, 28,659 files) |
 | `research_archive/` | Markdown reports and Python scripts of every research run (same relative layout as the former `outputs/`) |
@@ -153,3 +161,8 @@ post-production interventions.
 
 
 Restoring the archived project: `docs/RESTORE.md`. Upstreams and licenses: `docs/UPSTREAM.md`.
+
+## License
+
+The WattBot2026 code is released under the MIT License (`LICENSE`). `Score.py`, the competition data, the corpus papers,
+model weights and third-party code keep their own terms; see `THIRD_PARTY_NOTICES.md`.
