@@ -14,6 +14,8 @@ the repair-phase log is `docs/history/REPAIR_CHANGELOG.md`.
   requirement files moved to `repro/legacy/`.
 - Layout: phase notes moved from the root to `docs/history/`; files under `outputs/` that were tracked despite
   `.gitignore` moved to `research_archive/`; `.gitignore` deduplicated; added `CITATION.cff` and `.mailmap`.
+- Assets: the production corpus/index bundle stays private (it holds the papers' full text); `docs/asset_sha256.txt`
+  lets a rebuild be checked against it.
 
 ## 0.904: final submission (2026-12-03)
 
