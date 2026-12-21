@@ -10,6 +10,8 @@
 ![Python](https://img.shields.io/badge/python-3.11-3776ab)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+**[Live demo: browse all 317 answers →](https://pho416.github.io/WattBot2026/)**
+
 <img src="docs/assets/demo-overview.jpg" alt="WattBot2026 answer explorer: key results, leaderboard progression and the pipeline" width="880">
 
 </div>
@@ -43,7 +45,7 @@ Real answers from the final submission:
 | For every medium-length GPT-3 completion, roughly how many 500 mL bottles of water does the model "drink"? | **0.02 – 0.1** bottles | `li2025b` |
 | How many liters of water were used for cooling during OpenAI's GPT-4 training run? | **not in the corpus** | none |
 
-Browse all 317 with the [answer explorer](#demo).
+Browse all 317 in the [live demo](https://pho416.github.io/WattBot2026/).
 
 ## How it works
 
@@ -91,7 +93,8 @@ A live answer costs about USD 0.003. Spending is refused unless you pass both `-
 
 ## Demo
 
-`demo/` is a static page that explores the 317 submitted answers. You can search them, filter by answer type or cited
+**[pho416.github.io/WattBot2026](https://pho416.github.io/WattBot2026/)**: a static page, built from `demo/` and deployed
+by GitHub Pages on every change, that explores the 317 submitted answers. You can search them, filter by answer type or cited
 paper, and read each answer with its unit, explanation and links to the sources. It needs nothing beyond this repository.
 
 <img src="docs/assets/demo-explorer.jpg" alt="Answer explorer: question list on the left, the selected answer with its explanation and source on the right" width="880">
