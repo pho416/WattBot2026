@@ -3,7 +3,18 @@
 Notable changes to this repository. Research decisions and negative results are in `docs/research/DECISION_LOG.md`;
 the repair-phase log is `docs/history/REPAIR_CHANGELOG.md`.
 
-## Unreleased: repository cleanup
+## 2026-12-21: README refresh
+
+- New README: results first (private leaderboard 0.932, top 10; public 0.904), example answers, pipeline diagram,
+  quick start and demo screenshots. Detailed instructions moved to `docs/USAGE.md`.
+- `archive/` removed from the tree and `*.tar.zst` ignored.
+
+## 2026-12-21: history rewrite
+
+- Removed `archive/research_outputs_light.tar.zst` (57 MB) from all history; the repository shrinks from 62 MB to
+  about 6 MB. Tags keep their names but point to rewritten commits (old and new SHAs: `docs/RESTORE.md`).
+
+## 2026-12-21: repository cleanup (PR #1)
 
 - Added an MIT `LICENSE`; `THIRD_PARTY_NOTICES.md` now labels each third-party notice (the unlabelled MIT block was
   BensonAnalyst/wattbot-2026's license) and adds EviRAG, KohakuRAG and the competition scorer `Score.py`.
