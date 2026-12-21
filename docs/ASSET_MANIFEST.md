@@ -51,3 +51,19 @@ The historical native index directory contains backup and diagnostic files in
 addition to `native.db`; full historical replay requires the exact directory
 because the frozen protocol includes its files in integrity validation. Do not
 share the unrelated BGE index as if it were a compatible native index.
+
+## Production asset bundle: kept private
+
+The parsed corpus (`data/processed/`), the BM25 index (`indexes/bm25/`) and the Kohaku native index
+(`outputs/research/backbone_duel_20261114/kohaku_index/`) that produced the 0.904 submission are **not distributed**,
+in Git or as a release: they contain the extracted full text of the 122 corpus papers and reports, which belong to
+their authors and publishers. The author keeps a private copy. Everyone else rebuilds them (Section "Rebuilding" and
+README 4.1) and can tell whether the rebuild is byte-identical to production with:
+
+```bash
+sha256sum -c docs/asset_sha256.txt    # run from the repository root
+```
+
+The hashes in `docs/asset_sha256.txt` were checked on 2026-12-21 against the author's preserved copy; they agree with
+the fingerprints in the table above. A rebuild from re-downloaded PDFs may differ (see the caveat in README 4.1); in
+that case results can differ from the 0.904 submission.
