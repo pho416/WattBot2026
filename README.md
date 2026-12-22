@@ -162,6 +162,7 @@ against it.
 | `frozen/` | submitted CSV and its lineage, corpus metadata |
 | `tests/` | tests of the final pipeline. `python -m pytest` runs what CI runs; `--assets` adds tests that need local data. Linux/macOS |
 | `demo/` | static answer explorer (GitHub Pages) |
+| `demo_evidence/` | local replay from a question to the highlighted evidence in the cited PDF |
 | `scripts/`, `tools/` | environment setup, index building, the offline submission check |
 | `archive/` | everything that is not the final pipeline: earlier candidates, research stages, experiments, their tests ([README](archive/README.md)) |
 | `docs/` | documentation; `docs/history/` holds earlier phase notes |
