@@ -3,7 +3,8 @@
 Replays eight test questions step by step: question, search queries, retrieved documents, the cited PDF opened at the
 right page, the highlighted evidence, the three samples and the final answer. The interface is in Vietnamese.
 
-It is a replay, not a live run. Queries, documents, samples and answers come from the frozen log of the submitted run.
+It is a replay, not a live run. The system samples each question 3 to 5 times and stops once three answers agree; all eight
+questions shown here stopped after three. Queries, documents, samples and answers come from the frozen log of the submitted run.
 The system cites documents, not passages: `build_demo.py` finds the highlighted passages again in the cited PDFs. The
 last question has no supported answer, so its page only shows the closest figure in the corpus.
 
